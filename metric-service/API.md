@@ -567,14 +567,14 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 
 ## 11. 实际生成、确认、登记与客户端限制
 
-当前实际时序，不是一次“生成并原子登记”：
+实际时序（登记已纳入受控函数，但仍不是跨系统的“生成并原子登记”）：
 
-1. AI HTTP/WS 直接执行受控函数，分析后由报告工具**先写 PDF** 到项目 `reports`，返回 GeneratedReportPayload 字符串；此时尚未登记业务分析/报告。
-2. 浏览器“确认分析”调用 `POST /analyses`，采用返回的持久化分析 ID；确认状态主要由前端/会话维护，不等于已核实资质的医生签署。
-3. 浏览器“生成报表”实际将**已生成报告**的元数据、文件路径和保存后的分析 ID 发送到 `POST /reports`；此步骤不是重新生成 PDF。
-4. 登记成功后可用报告数据库 ID 请求 `/reports/{id}/file`。
+1. AI HTTP/WS 直接执行受控函数；报告工具**先写 PDF** 到项目 `reports`，随后在**单个数据库事务**内 upsert `analysis_results` 与 `reports`（含 `filePath`、`fileSize`、状态与时间），再返回 GeneratedReportPayload 字符串。
+2. 浏览器“确认分析”仍可调用 `POST /analyses`；分析 ID 相同，登记接口按 upsert 处理，重复提交不会新建记录。确认状态主要由前端/会话维护，不等于已核实资质的医生签署。
+3. 浏览器“生成报表”仍可调用 `POST /reports`，同样是同 ID upsert，此步骤不是重新生成 PDF。
+4. 报告数据库 ID 用于请求 `/reports/{id}/file`。
 
-`metricReportStrategy` 的“登记”节点只打印日志，实际路由也不运行它。PDF、Python 工件、会话文件、分析登记和报告登记之间没有统一事务、全链路幂等或可靠恢复；中途失败可能留下孤立 PDF，重试可能产生新分析 ID/多个 PDF。不能盲目重放并把它称作恢复原运行。
+登记失败时，受控函数删除本次刚生成的 PDF，并按既有失败语义返回人工复核提示，不再留下“有文件无记录”。`metricReportStrategy` 图仍未被实际路由执行；其“登记正式报告”节点现在调用与执行路径相同的真实登记函数。PDF 写入与数据库事务仍不是一个原子操作，进程崩溃/断电等非异常中断仍可能留下孤立文件；重试会生成新的分析与报告 ID，没有 requestId 级幂等、取消/恢复或跨步骤恢复，不能把重试称为恢复原运行。
 
 现有前端还存在以下兼容限制，不应写成已经修复：
 

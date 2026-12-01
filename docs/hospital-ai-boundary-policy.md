@@ -75,7 +75,7 @@ tags: [medical-safety, policy]
 
 ## 3. 目标受控执行约束
 
-以下是职责与校验的目标约束，不是当前Koog执行轨迹、医院上线证明或登记事务保证。当前路由直接调用受控函数，生成后由浏览器另行发起持久化；实际实现见第5节和 `med-collab-architecture`。
+以下是职责与校验的目标约束，不是当前Koog执行轨迹、医院上线证明或完整恢复保证。当前路由直接调用受控函数；受控函数在报告校验通过后以单个数据库事务登记分析与报告，登记失败会删除本次PDF。仍无requestId级幂等、取消/恢复或进程崩溃后的可靠恢复。实际实现见第5节和 `med-collab-architecture`。
 
 ```mermaid
 flowchart LR
@@ -129,7 +129,7 @@ flowchart LR
 - 受控结构化分析子图
 - 正式报告生成子图
 
-策略图与实际运行入口复用受控分析和报告工具函数，但实际 HTTP / WebSocket 入口直接执行 `executeControlledMetricReportPipeline`，并未运行 `metricReportStrategy` 图。图内“登记正式报告”节点当前只打印日志，不代表业务数据库登记；实际生成、确认及登记关系见 `med-collab-architecture`。
+策略图与实际运行入口复用受控分析和报告工具函数，但实际 HTTP / WebSocket 入口直接执行 `executeControlledMetricReportPipeline`，并未运行 `metricReportStrategy` 图。图仍不由路由执行；其“登记正式报告”节点现在调用与执行路径相同的真实登记函数（单事务 upsert 分析与报告，失败删除本次PDF）。实际生成、确认及登记关系见 `med-collab-architecture`。
 
 ### 5.2 路由入口
 

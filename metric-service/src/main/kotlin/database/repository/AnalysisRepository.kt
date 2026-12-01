@@ -26,40 +26,47 @@ class AnalysisRepository {
      */
     suspend fun createResult(result: AnalysisResultDto.AnalysisResultComplete): String {
         return try {
-            val id = normalizeIdentifier(result.id)
-            val imageId = normalizeIdentifier(result.imageId)
-            val persistedStatus = normalizeStatus(result.status, result.errorMessage)
-            transaction {
-                val existing = AnalysisResultEntity.findById(id)
-                if (existing != null) {
-                    existing.hospitalId = result.hospitalId
-                    existing.imageId = imageId
-                    existing.patientId = result.patientId
-                    existing.patientName = result.patientName
-                    existing.metrics = storageJson.encodeToString(MetricDto.serializer(), result.metrics)
-                    existing.status = persistedStatus
-                    existing.errorMessage = result.errorMessage
-                    existing.completedAt = parseDateTime(result.completedAt)
-                    existing.isDeleted = false
-                } else {
-                    AnalysisResults.insert {
-                        it[AnalysisResults.id] = id
-                        it[AnalysisResults.hospitalId] = result.hospitalId
-                        it[AnalysisResults.imageId] = imageId
-                        it[AnalysisResults.patientId] = result.patientId
-                        it[AnalysisResults.patientName] = result.patientName
-                        it[AnalysisResults.metrics] = storageJson.encodeToString(MetricDto.serializer(), result.metrics)
-                        it[AnalysisResults.status] = persistedStatus
-                        it[AnalysisResults.errorMessage] = result.errorMessage
-                        it[AnalysisResults.isDeleted] = false
-                        it[AnalysisResults.completedAt] = parseDateTime(result.completedAt)
-                    }
-                }
-            }
-            id
-        }catch (e: Exception){
+            transaction { upsertResult(result) }
+        } catch (e: Exception) {
             throw Exception("生成分析结果失败: ${e.message}")
         }
+    }
+
+    /**
+     * Upsert an analysis row without opening a transaction.
+     * Callers must already be inside an ambient transaction.
+     */
+    internal fun upsertResult(result: AnalysisResultDto.AnalysisResultComplete): String {
+        val id = normalizeIdentifier(result.id)
+        val imageId = normalizeIdentifier(result.imageId)
+        val persistedStatus = normalizeStatus(result.status, result.errorMessage)
+
+        val existing = AnalysisResultEntity.findById(id)
+        if (existing != null) {
+            existing.hospitalId = result.hospitalId
+            existing.imageId = imageId
+            existing.patientId = result.patientId
+            existing.patientName = result.patientName
+            existing.metrics = storageJson.encodeToString(MetricDto.serializer(), result.metrics)
+            existing.status = persistedStatus
+            existing.errorMessage = result.errorMessage
+            existing.completedAt = parseDateTime(result.completedAt)
+            existing.isDeleted = false
+        } else {
+            AnalysisResults.insert {
+                it[AnalysisResults.id] = id
+                it[AnalysisResults.hospitalId] = result.hospitalId
+                it[AnalysisResults.imageId] = imageId
+                it[AnalysisResults.patientId] = result.patientId
+                it[AnalysisResults.patientName] = result.patientName
+                it[AnalysisResults.metrics] = storageJson.encodeToString(MetricDto.serializer(), result.metrics)
+                it[AnalysisResults.status] = persistedStatus
+                it[AnalysisResults.errorMessage] = result.errorMessage
+                it[AnalysisResults.isDeleted] = false
+                it[AnalysisResults.completedAt] = parseDateTime(result.completedAt)
+            }
+        }
+        return id
     }
 
     /**
