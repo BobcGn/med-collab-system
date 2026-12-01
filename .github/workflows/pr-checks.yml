@@ -91,6 +91,7 @@ jobs:
     outputs:
       kotlin: ${{ steps.filter.outputs.kotlin }}
       python: ${{ steps.filter.outputs.python }}
+      research: ${{ steps.filter.outputs.research }}
       frontend: ${{ steps.filter.outputs.frontend }}
       docker: ${{ steps.filter.outputs.docker }}
       shared: ${{ steps.filter.outputs.shared }}
@@ -115,6 +116,9 @@ jobs:
             python:
               - 'segmentation-service/**'
               - '.github/scripts/check_python_training_tests.py'
+              - '.github/workflows/pr-checks.yml'
+            research:
+              - 'research/**'
               - '.github/workflows/pr-checks.yml'
             frontend:
               - 'frontend/**'
@@ -227,7 +231,52 @@ jobs:
           retention-days: 7
 
   # =========================================================================
-  # Job 4: Frontend Checks
+  # Job 4: Isolated MoE-U-Net Research Package
+  # =========================================================================
+  research-checks:
+    name: '🧪 Research MoE-U-Net'
+    needs: changed-files
+    if: needs.changed-files.outputs.research == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955 # v4.3.0
+
+      - name: Setup Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@0b93645e9fea7318ecaed2b359559ac225c90a2b # v5.3.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Cache pip packages
+        uses: actions/cache@1bd1e32a3bdc45362d1e726936510720a7c30a57 # v4.2.0
+        with:
+          path: ~/.cache/pip
+          key: pip-research-${{ runner.os }}-${{ env.PYTHON_VERSION }}-${{ hashFiles('research/moe-unet/requirements.txt') }}
+          restore-keys: |
+            pip-research-${{ runner.os }}-${{ env.PYTHON_VERSION }}-
+
+      - name: Install CPU torch and pinned research dependencies
+        run: |
+          python -m pip install 'torch>=2.4.0,<3.0.0' --index-url https://download.pytorch.org/whl/cpu
+          # The research pin targets an Apple Silicon environment; CI uses the CPU wheel.
+          grep -viE '^(torch|#)' research/moe-unet/requirements.txt > "$RUNNER_TEMP/research-requirements.txt"
+          python -m pip install -r "$RUNNER_TEMP/research-requirements.txt"
+          python -c "import torch; assert torch.version.cuda is None; print('cpu torch', torch.__version__)"
+
+      - name: Run research unit tests
+        working-directory: research/moe-unet
+        run: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -m pytest tests -q -ra --junitxml=var/ci/pytest.xml
+
+      - name: Upload research test results
+        if: always()
+        uses: actions/upload-artifact@b4b15b8c7c6ac21ea08fcf65892d2ee8f75cf882 # v4.4.3
+        with:
+          name: test-results-research
+          path: research/moe-unet/var/ci/pytest.xml
+          retention-days: 7
+
+  # =========================================================================
+  # Job 5: Frontend Checks
   # =========================================================================
   frontend-checks:
     name: '⚛️ Frontend Build'
@@ -339,7 +388,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
-    needs: [commit-lint, kotlin-checks, python-checks, frontend-checks, security-scan, docker-check]
+    needs: [commit-lint, kotlin-checks, python-checks, research-checks, frontend-checks, security-scan, docker-check]
     if: always() && github.event_name == 'pull_request'
 
     steps:
@@ -352,6 +401,7 @@ jobs:
             const commitLint = '${{ needs.commit-lint.result }}';
             const kotlin = '${{ needs.kotlin-checks.result }}';
             const python = '${{ needs.python-checks.result }}';
+            const research = '${{ needs.research-checks.result }}';
             const frontend = '${{ needs.frontend-checks.result }}';
             const security = '${{ needs.security-scan.result }}';
             const docker = '${{ needs.docker-check.result }}';
@@ -378,6 +428,7 @@ jobs:
             lines.push(`| 📝 Commit Message 规范 | ${statusEmoji(commitLint)} | commit-message-formatter |`);
             lines.push(`| 🔷 Kotlin 编译 & 测试 | ${statusEmoji(kotlin)} | backend-code-review |`);
             lines.push(`| 🐍 Python Lint & 测试 | ${statusEmoji(python)} | python-code-review |`);
+            lines.push(`| 🧪 研究 MoE-U-Net | ${statusEmoji(research)} | testing-best-practices |`);
             lines.push(`| ⚛️ Frontend 构建 | ${statusEmoji(frontend)} | linting-code-style-inspector |`);
             lines.push(`| 🔒 安全扫描 (CodeQL) | ${statusEmoji(security)} | codeql-security-scanner |`);
             lines.push(`| 🐳 Docker 构建 | ${statusEmoji(docker)} | container-infra |`);
