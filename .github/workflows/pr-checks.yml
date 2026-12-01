@@ -263,6 +263,10 @@ jobs:
           python -m pip install -r "$RUNNER_TEMP/research-requirements.txt"
           python -c "import torch; assert torch.version.cuda is None; print('cpu torch', torch.__version__)"
 
+      - name: Ruff lint research package
+        working-directory: research/moe-unet
+        run: ruff check .
+
       - name: Run research unit tests
         working-directory: research/moe-unet
         run: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python -m pytest tests -q -ra --junitxml=var/ci/pytest.xml
@@ -297,6 +301,10 @@ jobs:
       - name: Install dependencies
         working-directory: frontend
         run: npm ci
+
+      - name: Run client contract tests
+        working-directory: frontend
+        run: npm test
 
       - name: Build check
         working-directory: frontend
