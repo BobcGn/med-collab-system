@@ -27,46 +27,51 @@ class ReportRepository {
      */
     suspend fun createReport(report: ReportDto.ReportComplete): String {
         return try {
-            val id = normalizeIdentifier(report.id)
-            val normalizedAnalysisIds = report.analysisIds.map(::normalizeIdentifier)
-            val persistedStatus = normalizeStatus(report.status, report.errorMessage)
-
-            transaction {
-                val existing = ReportEntity.findById(id)
-                if (existing != null) {
-                    existing.hospitalId = report.hospitalId
-                    existing.patientId = report.patientId
-                    existing.patientName = report.patientName
-                    existing.analysisIds = storageJson.encodeToString(ListSerializer(String.serializer()), normalizedAnalysisIds)
-                    existing.reportType = report.reportType
-                    existing.filePath = report.filePath
-                    existing.fileSize = report.fileSize
-                    existing.status = persistedStatus
-                    existing.errorMessage = report.errorMessage
-                    existing.generatedAt = parseDateTime(report.generatedAt)
-                    existing.isDeleted = false
-                } else {
-                    Reports.insert {
-                        it[Reports.id] = id
-                        it[Reports.hospitalId] = report.hospitalId
-                        it[Reports.patientId] = report.patientId
-                        it[Reports.patientName] = report.patientName
-                        it[Reports.analysisIds] = storageJson.encodeToString(ListSerializer(String.serializer()), normalizedAnalysisIds)
-                        it[Reports.reportType] = report.reportType
-                        it[Reports.filePath] = report.filePath
-                        it[Reports.fileSize] = report.fileSize
-                        it[Reports.status] = persistedStatus
-                        it[Reports.errorMessage] = report.errorMessage
-                        it[Reports.generatedAt] = parseDateTime(report.generatedAt)
-                        it[Reports.isDeleted] = false
-                    }
-                }
-            }
-
-            id
+            transaction { upsertReport(report) }
         } catch (e: Exception) {
             throw Exception("创建报表失败: ${e.message}")
         }
+    }
+
+    /**
+     * Upsert a report row without opening a transaction.
+     * Callers must already be inside an ambient transaction.
+     */
+    internal fun upsertReport(report: ReportDto.ReportComplete): String {
+        val id = normalizeIdentifier(report.id)
+        val normalizedAnalysisIds = report.analysisIds.map(::normalizeIdentifier)
+        val persistedStatus = normalizeStatus(report.status, report.errorMessage)
+
+        val existing = ReportEntity.findById(id)
+        if (existing != null) {
+            existing.hospitalId = report.hospitalId
+            existing.patientId = report.patientId
+            existing.patientName = report.patientName
+            existing.analysisIds = storageJson.encodeToString(ListSerializer(String.serializer()), normalizedAnalysisIds)
+            existing.reportType = report.reportType
+            existing.filePath = report.filePath
+            existing.fileSize = report.fileSize
+            existing.status = persistedStatus
+            existing.errorMessage = report.errorMessage
+            existing.generatedAt = parseDateTime(report.generatedAt)
+            existing.isDeleted = false
+        } else {
+            Reports.insert {
+                it[Reports.id] = id
+                it[Reports.hospitalId] = report.hospitalId
+                it[Reports.patientId] = report.patientId
+                it[Reports.patientName] = report.patientName
+                it[Reports.analysisIds] = storageJson.encodeToString(ListSerializer(String.serializer()), normalizedAnalysisIds)
+                it[Reports.reportType] = report.reportType
+                it[Reports.filePath] = report.filePath
+                it[Reports.fileSize] = report.fileSize
+                it[Reports.status] = persistedStatus
+                it[Reports.errorMessage] = report.errorMessage
+                it[Reports.generatedAt] = parseDateTime(report.generatedAt)
+                it[Reports.isDeleted] = false
+            }
+        }
+        return id
     }
 
     /**

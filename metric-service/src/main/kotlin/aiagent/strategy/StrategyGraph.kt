@@ -2,6 +2,9 @@ package aiagent.strategy
 
 import ai.koog.agents.core.dsl.builder.forwardTo
 import ai.koog.agents.core.dsl.builder.strategy
+import aiagent.registration.DatabaseMetricReportRegistration
+import aiagent.registration.MetricReportRegistration
+import aiagent.registration.deleteGeneratedReportFile
 import aiagent.tools.GeneratedReportPayload
 import aiagent.tools.MedicalImageAnalysisPayload
 import aiagent.tools.MedicalImageAnalyzerTool
@@ -13,7 +16,6 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.LocalDateTime
 
 internal object ClinicalPipelineBoundaryPolicy {
@@ -90,11 +92,14 @@ internal fun parseInput(input: String): ClinicalAnalysisRequest {
     )
 }
 
-internal suspend fun executeControlledMetricReportPipeline(input: String): String {
+internal suspend fun executeControlledMetricReportPipeline(
+    input: String,
+    registration: MetricReportRegistration? = null,
+): String {
     val acceptedRequest = acceptClinicalAnalysisRequest(parseInput(input))
     val analysis = runDeterministicClinicalAnalysis(acceptedRequest)
     val report = generateControlledClinicalReport(analysis)
-    return toolJson.encodeToString(GeneratedReportPayload.serializer(), report.payload)
+    return persistStructuredClinicalReport(report, registration)
 }
 
 private fun parseLooseField(input: String, fieldName: String): String {
@@ -274,14 +279,17 @@ private fun decodeToolError(rawOutput: String, stage: String) {
     }
 }
 
-private fun persistStructuredClinicalReport(report: StructuredClinicalReport): String {
-    transaction {
-        println(
-            "登记正式报告: analysisAuthority=${report.analysis.request.analysisAuthority}, " +
-                "reportAuthority=${report.analysis.request.reportAuthority}, " +
-                "llmAuthority=${report.analysis.request.llmAuthority}, " +
-                "analysisId=${report.payload.analysisId}, reportId=${report.payload.report.id}"
-        )
+private suspend fun persistStructuredClinicalReport(
+    report: StructuredClinicalReport,
+    registration: MetricReportRegistration? = DatabaseMetricReportRegistration,
+): String {
+    if (registration != null) {
+        try {
+            registration.register(report.payload)
+        } catch (failure: Exception) {
+            deleteGeneratedReportFile(report.payload.report.filePath)
+            throw IllegalStateException("正式报告数据库登记失败: ${failure.message}", failure)
+        }
     }
 
     return toolJson.encodeToString(GeneratedReportPayload.serializer(), report.payload)

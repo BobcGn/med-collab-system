@@ -1,5 +1,6 @@
 package com.example
 
+import aiagent.registration.DatabaseMetricReportRegistration
 import aiagent.strategy.executeControlledMetricReportPipeline
 import aiagent.tools.GeneratedReportPayload
 import aiagent.tools.MedicalImageAnalysisPayload
@@ -554,7 +555,10 @@ private fun buildImageFallbackResponse(
 }
 
 private suspend fun runLocalMetricPipeline(request: MetricAiSocketRequest): String {
-    return executeControlledMetricReportPipeline(request.toAgentInput())
+    return executeControlledMetricReportPipeline(
+        request.toAgentInput(),
+        DatabaseMetricReportRegistration,
+    )
 }
 
 private fun decodeAnalysisResult(rawBody: String): AnalysisResultDto.AnalysisResultComplete {
