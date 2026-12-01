@@ -23,7 +23,7 @@
 | 独立 Python 推理 | FastAPI 服务已存在；包含栅格读取、预处理、仓库内 UNet2D、原尺寸概率恢复、阈值化、四连通 BFS、区域组装、质量门禁及工件写入，不再是“待新增服务” | [Python 入口](../segmentation-service/app/main.py)、[推理流水线](../segmentation-service/app/inference/pipelines/segmentation_pipeline.py) |
 | 训练与研究包 | 本地 BUSI 准备、训练、原尺寸评测和最佳模型包自动导出已实现；已有本机 MPS 训练、封存内部评测及真实 Python/Kotlin 工具链生成科研 PDF 的历史证据。无患者独立或临床效度证据，不是本轮重测结论 | [训练 SPEC](../segmentation-service/app/training/SPEC.md)、[训练入口](../segmentation-service/app/training/train.py) |
 | HTTP / WebSocket | `POST /ai/analyze-and-report` 与 `/ws/ai-agent` 的图像分支经包装函数直接调用 `executeControlledMetricReportPipeline`，执行分析、校验、报告生成与报告校验 | [Routing.kt](../metric-service/src/main/kotlin/Routing.kt)、[受控函数](../metric-service/src/main/kotlin/aiagent/strategy/StrategyGraph.kt) |
-| Koog 策略图 | `metricReportStrategy` 已定义，但实际路由不运行此图；图内“登记正式报告”仅在事务块中打印日志，不写业务记录 | [StrategyGraph.kt](../metric-service/src/main/kotlin/aiagent/strategy/StrategyGraph.kt) |
+| Koog 策略图 | `metricReportStrategy` 已定义，但实际路由不运行此图；图内“登记正式报告”节点现在调用与执行路径相同的真实登记函数。路由执行的是受控函数 | [StrategyGraph.kt](../metric-service/src/main/kotlin/aiagent/strategy/StrategyGraph.kt) |
 | 文本分支与 LLM | 范围守卫按有图/关键词分类；文本回复是固定说明拼接，不调用 LLM，也没有绑定真实报告证据的多轮解释。DeepSeek/Koog Provider 配置只是能力预留 | [范围守卫](../metric-service/src/main/kotlin/aiagent/validation/MetricAiConversationGuard.kt)、[Routing.kt](../metric-service/src/main/kotlin/Routing.kt)、[Application.kt](../metric-service/src/main/kotlin/Application.kt) |
 | 远程分割开关 | metric 的 `METRIC_SEGMENTATION_SERVICE_ENABLED` 源码默认 `false`；显式启用才经 `SegmentationServiceClient` 调用 Python。只启动 Python 或加载权重不会自动切换 metric | [配置解析](../metric-service/src/main/kotlin/MetricAiSupport.kt)、[分割客户端](../metric-service/src/main/kotlin/aiagent/tools/SegmentationServiceClient.kt)、[操作手册](segmentation-service-operation-manual.md) |
 | 默认旧启发式 | 开关关闭时仍走本地灰度/边缘/常量规则，可生成带“正式分析报告”字样的 PDF；HU-like、毫米、血流/组织和风险等派生值并非有效医学测量。旧 `unspecified` 远程 mask 分支也复用部分规则，启用远程不自动修正这些语义 | [分析工具](../metric-service/src/main/kotlin/aiagent/tools/MedicalImageAnalyzerTool.kt)、[Agent SPEC](../metric-service/src/main/kotlin/aiagent/SPEC.md) |
@@ -67,16 +67,16 @@
 | 分割专用表、完整工件治理、图节点可靠登记与审计 | 未形成原设想的完整链路；文件、业务记录与会话分离，元数据保留有损，见下节 |
 | Phase 0–4 及后续 Agent 多轮实施路线 | 原排期退役，不在本页另设阶段、验收承诺或时间表。用户确认但未实现的解释、受控编排、可靠性与可追踪目标只查 [Agent SPEC](../metric-service/src/main/kotlin/aiagent/SPEC.md) |
 
-## 6. 生成、确认、登记不是同一事务
+## 6. 生成、确认、登记的关系与限制
 
 实际顺序见[架构](../architecture.md)及[metric API](../metric-service/API.md)：
 
-1. 受控函数执行分析；若启用 Python，分割工件可能已先写入。metric 报告工具随后**先生成 PDF**，再返回工具 payload。
-2. 浏览器“确认结果”调用 `POST /analyses` 登记分析；以返回的持久化 ID 为准。确认状态不是已核实资质医生的签署。
-3. 浏览器“生成报表”实际调用 `POST /reports` 登记**已经生成的报告**及关联分析 ID，不是在此时首次生成 PDF。
-4. 登记后的报告数据库 ID 才用于文件下载接口。图内日志不能替代以上业务写入。
+1. 受控函数执行分析；若启用 Python，分割工件可能已先写入。metric 报告工具随后**先生成 PDF**。
+2. 报告载荷校验通过后，受控函数在**单个数据库事务**内 upsert `analysis_results` 与 `reports`（含文件路径、大小、状态与时间），再返回工具 payload。
+3. 浏览器仍可调用 `POST /analyses` 与 `POST /reports`；因使用相同 ID，两者都是 upsert，不是首次登记。确认状态不是已核实资质医生的签署。
+4. 登记后的报告数据库 ID 用于文件下载接口。
 
-PDF、Python 工件、分析/报告登记及会话文件没有跨步骤原子事务、全链路幂等或可靠恢复保证。中途失败可留下孤立/部分文件，重试可生成新 ID 与多个 PDF；重复工件 ID 拒绝覆盖也不是缓存命中或恢复原运行。
+登记失败会删除本次刚生成的 PDF 并返回失败，不留“有文件无记录”。但 PDF 写入与数据库事务仍非原子，进程崩溃等非异常中断可留下孤立文件；没有 requestId 级幂等或跨步骤恢复，重试会生成新 ID 与多个 PDF。
 
 ## 7. 仍未实现或未验收的边界
 
