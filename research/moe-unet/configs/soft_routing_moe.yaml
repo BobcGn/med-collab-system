@@ -1,0 +1,13 @@
+experiment: E3
+base_channels: 32
+expert_width: 64
+router_hidden: 32
+input_size: 256
+batch_size: 2
+learning_rate: 0.001
+max_epochs: 30
+patience: 8
+probability_threshold: 0.5
+augment: true
+num_threads: 4
+device: mps
