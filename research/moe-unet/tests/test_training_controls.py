@@ -15,7 +15,8 @@ from torch import nn
 def test_configs_differ_only_by_experiment():
     root = Path(__file__).resolve().parents[1] / "configs"
     values = [yaml.safe_load(path.read_text()) for path in sorted(root.glob("*.yaml"))]
-    assert {v.pop("experiment") for v in values} == {"E0", "E1", "E2", "E3"}
+    experiments = {v.pop("experiment") for v in values}
+    assert experiments == {"E0", "E1", "E2", "E3"}
     assert all(v == values[0] for v in values)
     assert values[0]["max_epochs"] == 30
     assert values[0]["patience"] == 8
