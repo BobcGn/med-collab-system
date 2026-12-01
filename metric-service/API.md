@@ -576,6 +576,8 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 
 登记失败时，受控函数删除本次刚生成的 PDF，并按既有失败语义返回人工复核提示，不再留下“有文件无记录”。`metricReportStrategy` 图仍未被实际路由执行；其“登记正式报告”节点现在调用与执行路径相同的真实登记函数。PDF 写入与数据库事务仍不是一个原子操作，进程崩溃/断电等非异常中断仍可能留下孤立文件；重试会生成新的分析与报告 ID，没有 requestId 级幂等、取消/恢复或跨步骤恢复，不能把重试称为恢复原运行。
 
+同一次登记事务还会写入版本化参考报告草稿（见第 13 节）；它不改写正式报告登记语义，审批与晋升流程尚未在当前版本提供。
+
 现有前端还存在以下兼容限制，不应写成已经修复：
 
 - [App.jsx](../frontend/src/App.jsx) 的结构化结果转换未保留顶层 `intendedUse`，高亮转换未保留 `pixelCount/widthPx/heightPx`；保留的指标/报告类型或 PDF 文本不等于完整科研审计链。
@@ -585,6 +587,27 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 
 ## 12. 核对范围与未验收项
 
-已按源码列出 16 个 HTTP 方法/路径组合与 1 个 WS 路径，字段以实际 DTO、解码器、service/repository、序列化配置和客户端为依据；没有添加未实现的分页、上传、签署、授权、流式 token、取消或恢复接口。
+已按源码列出 18 个 HTTP 方法/路径组合与 1 个 WS 路径，字段以实际 DTO、解码器、service/repository、序列化配置和客户端为依据；没有添加未实现的分页、上传、签署、授权、流式 token、取消或恢复接口。
 
 仍需另行在隔离测试环境验收：异构 Map/InsertStatement 的实际 HTTP 编码、影像创建缺陷的数据库表现、完整浏览器确认/两次登记/文件下载、跨主机路径与部署前缀、医院隔离与资源授权、并发/重试/失败恢复。本次没有运行这些验收，不能用本文替代测试证据。
+
+## 13. 参考报告版本（只读）
+
+受控流水线在登记分析与报告的**同一事务**内写入 `reference_reports` 草稿：
+
+- `payload` 是 `GeneratedReportPayload` 的 canonical JSON（该 DTO 不含图像字节），`payload_sha256` 为其 SHA-256，`schema_version=1`；
+- 字段：`id`、`analysis_id`（规范化 UUID，与 `analysis_results.id` 对齐）、`hospital_id`、`patient_id`、`patient_name`、`intended_use`、`report_type`、`status`（当前为 `draft`）、`created_by`（JWT subject，信息性，非实时校验）、`created_at`/`updated_at`；
+- 同一 `analysis_id` + `payload_sha256` 重复登记为幂等，不新增版本；登记失败时整个事务回滚，不留下孤立版本。
+
+只读接口（`authenticate("jwt")`；实时校验账号/医院，按医院范围过滤；响应 `Cache-Control: private, no-store`）：
+
+| 方法/路径 | 说明 |
+| --- | --- |
+| `GET /reference-reports?analysisId={id}` | 列出该分析在当前医院的参考报告版本 |
+| `GET /reference-reports/{id}` | 返回单条版本，含解析后的 `payload` 对象、`payloadSha256`、`schemaVersion`、`status`、`createdBy`、`createdAt` |
+
+`analysisId` 可传带前缀形式（如 `ANL-<uuid>`）或裸 UUID，服务端按 UUID 归一化查询。
+
+错误：`400 INVALID_REFERENCE_REQUEST`、`401 REFERENCE_IDENTITY_INVALID`、`404 REFERENCE_REPORT_NOT_FOUND`、`503 REFERENCE_IDENTITY_UNAVAILABLE` / `REFERENCE_UNAVAILABLE`。
+
+当前版本只提供存储与读取；审批、责任人和正式报告晋升不在本节，也不改变既有 `POST /analyses`、`POST /reports` 语义。
