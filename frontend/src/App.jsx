@@ -12,6 +12,7 @@ import {
 import './app.css'
 import { authApi, metricApi, patientApi } from './lib/api'
 import { authStore } from './lib/auth'
+import ResearchSegmentationPage from './pages/ResearchSegmentationPage.jsx'
 import {
   getUnreadNotificationCount,
   loadSystemNotifications,
@@ -936,6 +937,8 @@ function AppRoot() {
   )
 }
 
+const RESEARCH_ENABLED = import.meta.env.VITE_RESEARCH_ENABLED === 'true'
+
 function resolveRoute(pathname) {
   const routes = {
     '/login': { title: '登录', component: LoginPage, requiresAuth: false },
@@ -952,6 +955,9 @@ function resolveRoute(pathname) {
     '/patients/list': { title: '患者列表', component: PatientListPage, requiresAuth: true },
     '/registration': { title: '患者登记', component: RegistrationPage, requiresAuth: true },
     '/reports': { title: '报表管理', component: ReportManagePage, requiresAuth: true },
+    ...(RESEARCH_ENABLED
+      ? { '/research/segmentation': { title: '科研分割演示', component: ResearchSegmentationPage, requiresAuth: true } }
+      : {}),
     '/metric/images': { title: '医学影像管理', component: MedicalImageManagePage, requiresAuth: true },
     '/metric/images/chat': { title: '医学影像分析', component: MedicalImageChatPage, requiresAuth: true },
     '/metric/analyses': { title: '分析结果管理', component: AnalysisResultManagePage, requiresAuth: true },
@@ -1081,6 +1087,9 @@ function AppShell({ routeTitle, children }) {
         <aside className="shell-sidebar">
           <div className="sidebar-section">
             <SidebarButton label="工作台" active={location.pathname === '/dashboard'} onClick={() => navigate('/dashboard')} />
+            {RESEARCH_ENABLED && (
+              <SidebarButton label="科研分割演示" active={location.pathname === '/research/segmentation'} onClick={() => navigate('/research/segmentation')} />
+            )}
 
             {isAdmin ? (
               <>
