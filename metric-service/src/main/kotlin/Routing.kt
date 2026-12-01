@@ -457,7 +457,7 @@ private suspend fun buildAiResponse(
     }
 
     val pipelineExecution = runCatching {
-        runLocalMetricPipeline(normalizedRequest)
+        runLocalMetricPipeline(normalizedRequest, user.userId)
     }
 
     if (pipelineExecution.isSuccess) {
@@ -554,10 +554,14 @@ private fun buildImageFallbackResponse(
     }
 }
 
-private suspend fun runLocalMetricPipeline(request: MetricAiSocketRequest): String {
+private suspend fun runLocalMetricPipeline(
+    request: MetricAiSocketRequest,
+    actorUserId: String?,
+): String {
     return executeControlledMetricReportPipeline(
         request.toAgentInput(),
         DatabaseMetricReportRegistration,
+        actorUserId,
     )
 }
 

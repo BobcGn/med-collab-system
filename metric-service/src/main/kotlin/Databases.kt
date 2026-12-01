@@ -2,6 +2,7 @@ package com.example
 
 import database.table.AnalysisResults
 import database.table.MedicalImages
+import database.table.ReferenceReports
 import database.table.Reports
 import database.table.ResearchArtifacts
 import database.table.ResearchAssociationEvents
@@ -48,6 +49,7 @@ fun Application.configureDatabases() {
             MedicalImages,
             AnalysisResults,
             Reports,
+            ReferenceReports,
         )
         if (ResearchSettings.fromEnvironment().enabled) {
             SchemaUtils.createMissingTablesAndColumns(ResearchResults, ResearchArtifacts, ResearchAssociationEvents)

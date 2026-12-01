@@ -95,11 +95,12 @@ internal fun parseInput(input: String): ClinicalAnalysisRequest {
 internal suspend fun executeControlledMetricReportPipeline(
     input: String,
     registration: MetricReportRegistration? = null,
+    actorUserId: String? = null,
 ): String {
     val acceptedRequest = acceptClinicalAnalysisRequest(parseInput(input))
     val analysis = runDeterministicClinicalAnalysis(acceptedRequest)
     val report = generateControlledClinicalReport(analysis)
-    return persistStructuredClinicalReport(report, registration)
+    return persistStructuredClinicalReport(report, registration, actorUserId)
 }
 
 private fun parseLooseField(input: String, fieldName: String): String {
@@ -282,10 +283,11 @@ private fun decodeToolError(rawOutput: String, stage: String) {
 private suspend fun persistStructuredClinicalReport(
     report: StructuredClinicalReport,
     registration: MetricReportRegistration? = DatabaseMetricReportRegistration,
+    actorUserId: String? = null,
 ): String {
     if (registration != null) {
         try {
-            registration.register(report.payload)
+            registration.register(report.payload, actorUserId)
         } catch (failure: Exception) {
             deleteGeneratedReportFile(report.payload.report.filePath)
             throw IllegalStateException("正式报告数据库登记失败: ${failure.message}", failure)
