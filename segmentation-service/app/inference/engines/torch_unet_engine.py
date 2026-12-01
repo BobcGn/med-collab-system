@@ -13,6 +13,8 @@ from app.core.config.settings import (
 from app.core.errors.exceptions import DependencyMissingError, InferenceUnavailableError
 from app.domain.entities.model import ModelDescriptor
 from app.inference.model_bundle import file_sha256, load_bundle
+from app.inference.moe_bundle import ARCHITECTURE as MOE_ARCHITECTURE
+from app.inference.moe_bundle import require_mps_device
 from app.schemas.internal.segmentation import BackendPrediction, PreparedModelInput
 
 
@@ -53,6 +55,8 @@ class TorchUNetEngine:
 
     def describe_model(self) -> ModelDescriptor:
         manifest = self.settings.bundle_manifest
+        identity = manifest.get("model_identity", {}) if manifest else {}
+        execution = manifest.get("execution", {}) if manifest else {}
         return ModelDescriptor(
             name=self.settings.model_name,
             version=self.settings.model_version,
@@ -69,6 +73,18 @@ class TorchUNetEngine:
             supported_image_types=list(manifest["model_config"]["supported_image_types"])
             if manifest
             else [],
+            architecture_id=manifest["architecture"] if manifest else None,
+            routing_mode=identity.get("routing_mode"),
+            experiment=identity.get("experiment"),
+            seed=identity.get("seed"),
+            checkpoint_epoch=identity.get("epoch"),
+            checkpoint_sha256=manifest["weights"]["sha256"] if manifest else None,
+            training_source_sha256=identity.get("source_sha256"),
+            training_manifest_sha256=identity.get("manifest_sha256"),
+            dtype=str(next(self.model.parameters()).dtype).removeprefix("torch."),
+            min_region_pixels=self.settings.min_region_pixels,
+            inference_batch_size=execution.get("inference_batch_size", 1),
+            single_image_policy=execution.get("single_image_policy"),
         )
 
     def predict(self, prepared_input: PreparedModelInput) -> BackendPrediction:
@@ -83,11 +99,24 @@ class TorchUNetEngine:
                 message="Prepared input shape does not match the configured model bundle"
             )
         tensor = self.torch.from_numpy(prepared_input.tensor).unsqueeze(0).to(self.device)
+        moe = (self.settings.bundle_manifest is not None
+               and self.settings.bundle_manifest["architecture"] == MOE_ARCHITECTURE)
+        if moe:
+            tensor = self.torch.cat((tensor, tensor), dim=0)
         self._synchronize_device()
         start = time.perf_counter()
         with self.torch.inference_mode():
             logits = self.model(tensor)
-            if self.settings.output_classes == 1:
+            if moe and (
+                logits.shape != (2, 1, self.settings.input_height, self.settings.input_width)
+                or logits.dtype != self.torch.float32
+                or not self.torch.isfinite(logits).all().item()
+            ):
+                raise InferenceUnavailableError(message="Invalid frozen E3 logits")
+            if moe:
+                probabilities = self.torch.sigmoid(logits)[:1, 0, :, :]
+                class_index = 0
+            elif self.settings.output_classes == 1:
                 probabilities = self.torch.sigmoid(logits[:, 0, :, :])
                 class_index = 0
             else:
@@ -113,6 +142,13 @@ class TorchUNetEngine:
 
     def _resolve_device(self):  # noqa: ANN202 - Torch runtime object is backend-specific.
         requested = self.settings.device.lower()
+        if (self.settings.bundle_manifest is not None
+                and self.settings.bundle_manifest["architecture"] == MOE_ARCHITECTURE):
+            try:
+                require_mps_device(requested)
+            except ValueError as error:
+                raise InferenceUnavailableError(message=str(error)) from error
+            return self.torch.device("mps")
         if requested.startswith("cuda") and self.torch.cuda.is_available():
             return self.torch.device(requested)
         if (

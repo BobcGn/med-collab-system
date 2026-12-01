@@ -31,6 +31,15 @@ def get_segmentation_orchestrator() -> SegmentationOrchestrator:
     )
 
 
+def require_legacy_model_profile() -> None:
+    from app.core.errors.exceptions import InferenceUnavailableError
+    from app.inference.moe_bundle import ARCHITECTURE
+
+    settings = effective_model_settings(get_settings())
+    if (settings.bundle_manifest or {}).get("architecture") == ARCHITECTURE:
+        raise InferenceUnavailableError(message="E3 is available only through private research RPC")
+
+
 def get_runtime_settings() -> Settings:
     """Expose the resolved settings as a dependency."""
 

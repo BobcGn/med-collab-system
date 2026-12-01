@@ -1,5 +1,7 @@
 package aiagent.tools
 
+import com.example.research.requireNonResearchLocalFile
+
 import ai.koog.agents.core.tools.Tool
 import ai.koog.agents.core.tools.annotations.LLMDescription
 import dto.MetricDto
@@ -433,6 +435,7 @@ private fun loadReportSourceImage(reference: String): BufferedImage? {
     }
 
     val path = runCatching { resolveReportSourcePath(normalized) }.getOrNull() ?: return null
+    requireNonResearchLocalFile(path)
     if (!Files.exists(path) || !Files.isReadable(path)) {
         return null
     }

@@ -4,6 +4,7 @@ import ai.koog.ktor.Koog
 import ai.koog.prompt.executor.clients.deepseek.DeepSeekModels
 import ai.koog.prompt.llm.LLMProvider
 import aiagent.tools.MedicalImageAnalyzerTool
+import com.example.research.configureResearchRoutes
 import io.ktor.server.application.*
 import io.ktor.server.netty.EngineMain
 import kotlin.time.Duration.Companion.minutes
@@ -72,4 +73,5 @@ fun Application.module() {
     configureSerialization()
     configureDatabases()
     configureRouting()
+    configureResearchRoutes()
 }

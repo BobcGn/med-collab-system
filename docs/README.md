@@ -7,7 +7,8 @@
 1. [根 README](../README.md)：模块、前提、本地启动及当前能力边界。
 2. [API 参考总入口](api-reference.md)：五个服务的真实路由、字段、状态、WS 和已知接口缺口。
 3. [分割服务操作手册](segmentation-service-operation-manual.md)：环境准备、模型包部署、训练/评测及排错；基于当前实现维护，不再是待创建文件清单。
-4. [医院 AI 职责边界](hospital-ai-boundary-policy.md)：不可越过的模型、报告与 LLM 职责约束，不是医院上线证书。
+4. [E3 seed42私有科研查看](e3-seed42-research-serving.md)：独立模型包、私有API/历史、真实像素、批策略授权与未完成验收；不生成临床登记。
+5. [医院 AI 职责边界](hospital-ai-boundary-policy.md)：不可越过的模型、报告与 LLM 职责约束，不是医院上线证书。
 
 ## 模块入口
 
@@ -26,7 +27,7 @@
 - [产品目标](../goal-and-requirements.md) → [总体架构](../architecture.md) → 各模块 `SPEC.md`。
 - [受控工具与 Agent 边界](../metric-service/src/main/kotlin/aiagent/SPEC.md)：当前走受控函数，Koog 图未实际执行，文本回复不是已上线 LLM Agent。
 - [UNet 训练与封存实验](../segmentation-service/app/training/SPEC.md)：数据来源、划分、模型选择、内部结果与限制。测试集已封存，不能据已见结果继续调参。
-- 现有12个耐久规格节点仍为 `draft`，等待人工审阅；本次文档同步没有激活规格、改变医疗政策或授予临床资格。
+- 耐久规格状态以各frontmatter为准，新增推断规格保持draft等待人工审阅；文档同步不自动激活或授予临床资格。
 
 规格承载边界和设计理由；README/API/手册提供对应实现的使用事实，不建立第二套相互矛盾的规则。若发现源码与规格冲突，应显式核对，而不是照抄旧文档扩大能力。
 

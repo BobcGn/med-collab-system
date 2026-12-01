@@ -2,12 +2,17 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies.services import get_segmentation_orchestrator
+from app.api.dependencies.services import (
+    get_segmentation_orchestrator,
+    require_legacy_model_profile,
+)
 from app.schemas.requests.segmentation import BatchSegmentationRequest, SegmentationRequest
 from app.schemas.responses.segmentation import BatchSegmentationResponse, SegmentationResponse
 from app.services.orchestration.segmentation import SegmentationOrchestrator
 
-router = APIRouter(prefix="/segment", tags=["segmentation"])
+router = APIRouter(
+    prefix="/segment", tags=["segmentation"], dependencies=[Depends(require_legacy_model_profile)]
+)
 
 
 @router.post("", response_model=SegmentationResponse)

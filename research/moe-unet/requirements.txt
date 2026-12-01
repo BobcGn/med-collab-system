@@ -1,0 +1,8 @@
+# Versions used in this isolated Apple Silicon research environment.
+torch==2.15.0
+numpy==2.4.6
+pillow==11.3.0
+pyyaml==6.0.3
+scipy==1.15.3
+pytest==8.4.2
+ruff==0.11.13

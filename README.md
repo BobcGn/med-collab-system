@@ -13,6 +13,7 @@
 - metric 默认 `METRIC_SEGMENTATION_SERVICE_ENABLED=false`，使用旧本地启发式。该分支仍可能生成正式样式 PDF，但灰度、常量间距、血流/风险等派生值不构成有效医学测量。
 - 显式开启远程分割后才调用 Python。失败、LIMITED、mock、未加载权重等结果不进入受控报告，也不由 LLM 补结论。
 - 课程包仅支持 `research` / `ULTRASOUND`，返回像素量与未经临床校准的前景概率，生成明确非诊断的科研 PDF；无标定毫米或固定临床置信度。
+- 新默认关闭的[E3 seed42私有科研查看](docs/e3-seed42-research-serving.md)提供真实mask像素与上传者专属历史，明确固定batch2单图策略、未校准null和可选虚构档案关联；不调用旧分析/报告登记或PDF。实际医院账号/MySQL/浏览器验收仍未完成。
 - **生成 PDF、用户确认分析、登记报告是不同步骤**。PDF 通常已在确认前生成；浏览器随后分别调用分析/报告持久化 API。没有跨步骤事务、可靠幂等、执行恢复或医生资质签署证明。
 
 职责原则由[医院 AI 政策](docs/hospital-ai-boundary-policy.md)统一规定；现有 JWT、结构化结果、质量 PASS、权重加载和 CI 成功都不代表完整医院授权或医学正确性。

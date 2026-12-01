@@ -100,6 +100,10 @@ eggs/
 *.tar.gz
 *.rar
 
+### Raw research datasets (never commit images or masks) ###
+/BUSBRA/
+/Dataset_BUSI_with_GT/
+
 ### OS generated files ###
 Thumbs.db
 ehthumbs.db

@@ -2,11 +2,16 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends
 
-from app.api.dependencies.services import get_segmentation_orchestrator
+from app.api.dependencies.services import (
+    get_segmentation_orchestrator,
+    require_legacy_model_profile,
+)
 from app.schemas.responses.models import ModelInfoResponse
 from app.services.orchestration.segmentation import SegmentationOrchestrator
 
-router = APIRouter(prefix="/models", tags=["models"])
+router = APIRouter(
+    prefix="/models", tags=["models"], dependencies=[Depends(require_legacy_model_profile)]
+)
 
 
 @router.get("/current", response_model=ModelInfoResponse)

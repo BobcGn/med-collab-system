@@ -30,17 +30,21 @@ Kotlin 2.2.21 / Ktor 3.3.2 服务使用 Java 21、Gradle、Exposed 与 MySQL 协
 
 调用方当前要求身份/模态匹配、completed + PASS、weights_loaded、非 mock 且区域非空；这只是运行接收条件，不是模型准确率或临床适用性证明。更严格的模型与测量语义见 `segmentation-service`。课程模型的 research 用途须贯穿 Python、Kotlin payload 和报告，不得因丢失标记而进入旧临床指标映射；其职责边界归 `hospital-ai-boundary`。
 
+独立科研路径不复用上述受控报告接收分支：浏览器登录后访问网关`/metric/research`（显式直连配置用metric `/research`，服务保留`/metric/research`别名）；metric通过HTTP/1.1调用Python私有`/api/v1/research/segment`。两端独立缺省关闭，内部服务token与用户JWT分离。Python返回无文件路径的内存PNG、原尺寸像素与来源；metric验证契约/栅格后以专用记录和私有blob保存，React消费camelCase且保留null。新路径不调用Koog/LLM、旧分析登记或PDF。用途与医疗边界仍归`hospital-ai-boundary`，具体模型/像素归`segmentation-service`，资源权属归`metric-service`，客户端校验归`research-segmentation-client`。
+
 修改接口时必须一起检查 Python schema、Kotlin 客户端、工具 payload、相关 shared DTO 和前端消费者；边界原则以 `hospital-ai-boundary` 为准。当前工具/写入和普通 GET 的多态序列化并不统一，不能假设 DTO 名称相同就能跨边界原样回传，具体约定归 `shared`。不要让前端重新拼造模型结论，也不要把 GPU/Python 依赖直接塞入业务 JVM。
 
 ## 工件与登记不是同一事务
 
-Python 将 mask、overlay 和结果快照写入服务端目录；metric 的报告工具先生成 PDF 并返回 payload。浏览器随后通过确认分析和登记报告分别调用持久化 API。Koog 图中的“登记”节点目前仅在事务内打印，不写业务记录；实际路由也不执行该节点。
+旧分割路径将mask、overlay和结果快照写入Python目录；metric的报告工具先生成PDF并返回payload。独立科研RPC仅在内存编码，实际新副本由metric私有存储持有，不能套用旧路径/登记说明。浏览器随后通过确认分析和登记报告分别调用持久化 API。Koog 图中的“登记”节点目前仅在事务内打印，不写业务记录；实际路由也不执行该节点。
 
 因此“生成成功”“用户已确认”“数据库已登记”是不同事实；没有全链路事务、幂等执行或可靠恢复保证。工具 payload、shared 持久化 DTO 和前端转换保留的信息不同，不构成完整科研审计链；具体缺口由对应模块说明。现有会话 JSON 也不是 Agent checkpoint。共享路径只在显式挂载/同机约定下可跨服务使用，工件路径不等于可公开下载的 URL。
 
 ## 安全与验证边界
 
-代码包含 JWT、部分角色检查、路径检查和质量门禁，但不能声称已实现完整医院隔离。用户已确认身份范围校验、审计与登记可靠性需补强；metric 请求仍接受客户端身份并填充 unknown 默认值，Python 原始影像路径、远程 URL 和访问身份仍缺少完整受控范围约束；工件命名与覆盖约束已由分割模块收紧，但不构成服务鉴权。
+代码包含 JWT、部分角色检查、路径检查和质量门禁，但不能声称已实现完整医院隔离。用户已确认身份范围校验、审计与登记可靠性需补强；旧metric请求仍接受客户端身份并填充unknown默认值，旧Python原始影像路径、远程URL和访问身份仍缺少完整受控范围约束；工件命名与覆盖约束已由分割模块收紧，但不构成服务鉴权。
+
+新科研资源另有JWT、实时auth账号/医院校验和owner AND hospital资源谓词，不能据此声称旧CRUD或全医院隔离已完成。持久化仍跨SQL与文件系统，不承诺全局原子事务或可靠恢复；缺省关闭、合成/H2验证及公开Validation像素门禁也不是实际医院账号、MySQL、浏览器和部署验收。
 
 现有启发式指标与真实训练模型必须可区分；“确定性”只说明执行方式，不自动证明医学含义。当前源码中的默认本地启发式结果仍可生成标为正式的 PDF，这一事实不构成对其临床使用的认可。
 

@@ -149,12 +149,18 @@ flowchart LR
 
 当前远程分割接收分支已对接独立 Python `segmentation-service`：
 
-- 仅在显式启用 `METRIC_SEGMENTATION_SERVICE_ENABLED=true` 后，`metric-service` 才调用 `segmentation-service` 的 `POST /api/v1/segment`；当前默认关闭，使用本地启发式像素分析，并非默认使用已训练 U-Net
+- 旧受控工具链仅在显式启用 `METRIC_SEGMENTATION_SERVICE_ENABLED=true` 后，`metric-service` 才调用 `segmentation-service` 的 `POST /api/v1/segment`；当前默认关闭，使用本地启发式像素分析，并非默认使用已训练 U-Net
 - 分割服务返回的结构化区域、质量门禁、模型摘要和工件存在信息会映射为分析 payload；research 已保留用途、包哈希及部分模型/门禁 keyIndicators，但不保留完整工件路径或原始模型响应。shared 持久化与前端转换还会进一步缩减字段，不能称为完整审计链
 - 分割服务不可用、契约不匹配、质量门禁失败或无结构化区域时，链路失败并进入人工复核提示
 - 不允许在分割服务失败时回退到 LLM 生成医学结论
 
 上述规则描述远程分割启用后的接收边界，不表示默认本地启发式链路或任何已加载权重已经过医学有效性验证。确定性算法、`weights_loaded=true` 和 PDF 生成成功均不能独立证明临床可用性；已确认的指标语义限制见 `segmentation-service` 和 `metric-agent-harness`。
+
+#### 独立MoE科研查看路径
+
+新科研查看不进入上述旧报告链：`METRIC_RESEARCH_SEGMENTATION_ENABLED`与Python `SEGMENTATION_RESEARCH_ENABLED`均缺省关闭，用户JWT/当前医院验证与后端内部token分离。它保留真实像素PNG、研究来源、单位与显式未校准null；质量FAIL/空mask/服务失败仅是私有研究历史或复核证据，不能转为正式分析、PDF、诊断或LLM成功替代。
+
+仅上传者且处于经验证所属医院可访问新历史、原图、mask、overlay、元数据及关联/删除操作。可选关联只限明确批准的既有虚构测试UUID/医院，不证明公开影像属于该人、不分享、不重推理或修改来源。旧本地影像/PDF文件入口也不得读取私有科研目录来绕过资源授权。具体实现/已知恢复限制归`metric-service`，模型/像素契约归`segmentation-service`，不据此声称旧业务医院授权完整或临床验证已完成。
 
 ### 5.4 LLM 配置
 

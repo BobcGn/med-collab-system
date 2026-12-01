@@ -8,6 +8,8 @@ import tempfile
 from pathlib import Path
 from typing import Any
 
+from app.inference.moe_bundle import ARCHITECTURE as MOE_ARCHITECTURE
+from app.inference.moe_bundle import load_moe_checkpoint, validate_moe_manifest
 from app.preprocessing.transforms import PREPROCESSING_NAME
 
 BUNDLE_SCHEMA_VERSION = 1
@@ -49,7 +51,7 @@ def read_bundle_manifest(manifest_path: Path | str) -> dict[str, Any]:
         manifest = json.load(stream)
     if not isinstance(manifest, dict) or manifest.get("schema_version") != BUNDLE_SCHEMA_VERSION:
         raise ValueError("Unsupported model bundle schema")
-    if manifest.get("architecture") != "unet2d_v1":
+    if manifest.get("architecture") not in ("unet2d_v1", MOE_ARCHITECTURE):
         raise ValueError("Unsupported model architecture")
     if manifest.get("intended_use") != "research":
         raise ValueError("Coursework model must be marked for research use")
@@ -80,6 +82,8 @@ def read_bundle_manifest(manifest_path: Path | str) -> dict[str, Any]:
         raise ValueError("Model weights checksum mismatch")
     if not isinstance(manifest.get("training"), dict) or not manifest["training"]:
         raise ValueError("Training provenance is missing")
+    if manifest["architecture"] == MOE_ARCHITECTURE:
+        validate_moe_manifest(manifest)
     return manifest
 
 
@@ -94,6 +98,12 @@ def export_bundle(
     """Export state_dict and a checked manifest; this is not clinical qualification."""
     import torch
 
+    from app.inference.engines.unet_model import UNet2D
+
+    if type(model) is not UNet2D:
+        raise ValueError(
+            "This exporter accepts UNet2D only; MoE needs its explicit bundle contract"
+        )
     _validate_config(model_config)
     if not training:
         raise ValueError("Training provenance is required")
@@ -144,6 +154,9 @@ def load_bundle(manifest_path: Path | str, device: str = "cpu") -> tuple[Any, di
 
     path = Path(manifest_path).resolve()
     manifest = read_bundle_manifest(path)
+    if manifest["architecture"] == MOE_ARCHITECTURE:
+        model = load_moe_checkpoint(path.parent / manifest["weights"]["file"], device)
+        return model, manifest
     config = manifest["model_config"]
     model = UNet2D(config["in_channels"], config["output_classes"], config["base_channels"])
     state = torch.load(
