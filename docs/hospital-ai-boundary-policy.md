@@ -131,6 +131,8 @@ flowchart LR
 
 策略图与实际运行入口复用受控分析和报告工具函数，但实际 HTTP / WebSocket 入口直接执行 `executeControlledMetricReportPipeline`，并未运行 `metricReportStrategy` 图。图仍不由路由执行；其“登记正式报告”节点现在调用与执行路径相同的真实登记函数（单事务 upsert 分析与报告，失败删除本次PDF）。实际生成、确认及登记关系见 `med-collab-architecture`。
 
+参考报告支持单级审批与正式报告晋升：审批实时校验账号/医院与角色 allowlist，append-only 记录审批人、决定与内容哈希；晋升只在已批准且哈希一致时重渲染正式 PDF。`METRIC_REPORT_APPROVAL_REQUIRED` 默认关闭，开启后旧正式报告登记被拒。该机制是账号级单级审批，不等于法定电子签名、执业资质认证或多级审批。
+
 ### 5.2 路由入口
 
 - `metric-service/src/main/kotlin/Routing.kt`

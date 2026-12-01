@@ -17,7 +17,7 @@ references: [hospital-ai-boundary]
 
 不在 JVM 内训练或加载 Python UNet，不将 LLM 文本作为分析事实，不自行把前端身份字段视为授权。工具 payload 与数据库 DTO 是不同层次：前者可含区域、图例和解释性字段，后者是持久化契约；二者不能靠自由文本相互替代。
 
-生成、确认与登记的实际关系由 `med-collab-architecture` 记录。受控流水线在报告校验通过后，以**单个数据库事务**同时 upsert `analysis_results` 与 `reports`，并写入版本化参考报告草稿（canonical payload + SHA-256 + schema_version）；登记失败会删除本次生成的 PDF 并返回失败。独立的 analyses / reports 写入接口仍存在，按同 ID upsert；参考报告只读接口按医院范围。图节点仍不由路由执行；没有 requestId 级幂等、取消/恢复或进程崩溃后的可靠恢复，审批与正式报告晋升尚未实现，不能把重试称为恢复原运行。
+生成、确认与登记的实际关系由 `med-collab-architecture` 记录。受控流水线在报告校验通过后，以**单个数据库事务**同时 upsert `analysis_results` 与 `reports`，并写入版本化参考报告草稿（canonical payload + SHA-256 + schema_version）；登记失败会删除本次生成的 PDF 并返回失败。独立的 analyses / reports 写入接口仍存在，按同 ID upsert；参考报告只读接口按医院范围。图节点仍不由路由执行；没有 requestId 级幂等、取消/恢复或进程崩溃后的可靠恢复，不能把重试称为恢复原运行。参考报告支持单级审批（实时身份/医院校验、角色 allowlist、append-only 事件、版本哈希绑定）；`METRIC_REPORT_APPROVAL_REQUIRED` 默认关闭，开启后旧正式报告登记被拒，唯一入口是审批晋升。不含法定电子签名、执业证书编号、多级审批或撤回/重开。
 
 ## 独立科研资源边界
 
