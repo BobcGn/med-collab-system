@@ -1,6 +1,6 @@
 # metric-service 当前 API 参考
 
-本文按基线 `b556ebf` 的源码描述**当前实现**，不是生产可用性、医学有效性或已完成端到端验收的承诺。本次仅静态核对，未运行服务、数据库或训练；下文响应示例均非实测。示例身份、路径和数值仅为虚拟/合成科研数据，不含真实病例或凭据。
+下述旧业务API保留原静态核对边界；新默认关闭的独立科研路径见[私有科研端点与验收](../docs/e3-seed42-research-serving.md)，其JWT+实时身份/医院+owner资源授权与显式null序列化不沿用旧CRUD行为。本文描述源码实现，不是生产可用性、医学有效性或已完成端到端验收的承诺。下文旧业务示例来自原静态核对而非本次实测；新科研的公开Val真实HTTP、隔离H2/权限夹具与尚未完成的真实环境项目另见链接，不以示例冒充线上抓包。示例身份、路径和数值仅为虚拟/合成科研数据，不含真实病例或凭据。
 
 相关入口：[仓库 README](../README.md) · [统一 API 参考](../docs/api-reference.md) · [分割服务 API 参考](../segmentation-service/API.md)。职责以 [metric 规格](SPEC.md)、[受控工具链规格](src/main/kotlin/aiagent/SPEC.md)、[架构](../architecture.md) 和 [医疗 AI 边界政策](../docs/hospital-ai-boundary-policy.md) 为准。
 
@@ -10,7 +10,7 @@
 
 ## 1. 地址、认证与全部路由
 
-默认直连 HTTP：`http://localhost:8083`；REST 网关：`http://localhost:8088/metric`。网关去掉 `/metric` 前缀再转发，直连 URL **不带** `/metric`。端口/地址可由部署配置改变。
+默认直连 HTTP：`http://localhost:8083`；REST 网关：`http://localhost:8088/metric`。网关去掉 `/metric` 前缀再转发，旧直连URL不带`/metric`；新科研`/research`另外提供`/metric/research`同逻辑别名。端口/地址可由部署配置改变。
 
 | 方法 | metric 直连路径 | 网关 HTTP 路径 |
 | --- | --- | --- |

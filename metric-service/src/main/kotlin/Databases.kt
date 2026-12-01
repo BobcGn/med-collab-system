@@ -3,6 +3,10 @@ package com.example
 import database.table.AnalysisResults
 import database.table.MedicalImages
 import database.table.Reports
+import database.table.ResearchArtifacts
+import database.table.ResearchAssociationEvents
+import database.table.ResearchResults
+import com.example.research.ResearchSettings
 import io.ktor.server.application.*
 import org.jetbrains.exposed.sql.Database
 import org.jetbrains.exposed.sql.SchemaUtils
@@ -45,6 +49,9 @@ fun Application.configureDatabases() {
             AnalysisResults,
             Reports,
         )
+        if (ResearchSettings.fromEnvironment().enabled) {
+            SchemaUtils.createMissingTablesAndColumns(ResearchResults, ResearchArtifacts, ResearchAssociationEvents)
+        }
     }
 
     log.info("Metric service database initialized with {}", databaseDriver)

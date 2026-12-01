@@ -1,5 +1,7 @@
 package aiagent.tools
 
+import com.example.research.requireNonResearchLocalFile
+
 import ai.koog.agents.core.tools.Tool
 import ai.koog.agents.core.tools.annotations.LLMDescription
 import dto.AnalysisResultDto
@@ -200,6 +202,7 @@ private fun loadSource(reference: String): SourceData {
     }
 
     val path = resolvePath(normalized)
+    requireNonResearchLocalFile(path)
     if (!Files.exists(path) || !Files.isRegularFile(path)) {
         throw IllegalArgumentException("影像文件不存在: $normalized")
     }

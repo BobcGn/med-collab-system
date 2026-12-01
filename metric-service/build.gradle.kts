@@ -48,5 +48,6 @@ dependencies {
     implementation(libs.koog.ktor)
 
     testImplementation(libs.bundles.test.kotlin.ktor.server)
+    testImplementation("com.h2database:h2:2.3.232")
     implementation(libs.kotlin.test)
 }

@@ -85,6 +85,9 @@ fun Application.configureRouting() {
         // 服务路由 - 指标服务(需要认证)
         route("/metric") {
             authenticate("jwt") {
+                head("/research/{...}") {
+                    forwardToService(call, "metric", requireAuth = true)
+                }
                 get("/{...}") {
                     forwardToService(call, "metric", requireAuth = true)
                 }
