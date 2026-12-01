@@ -29,6 +29,18 @@ class ModelDescriptorResponse(BaseModel):
     intended_use: str = "unspecified"
     bundle_manifest_sha256: str | None = None
     supported_image_types: list[str] = Field(default_factory=list)
+    architecture_id: str | None = None
+    routing_mode: str | None = None
+    experiment: str | None = None
+    seed: int | None = None
+    checkpoint_epoch: int | None = None
+    checkpoint_sha256: str | None = None
+    training_source_sha256: str | None = None
+    training_manifest_sha256: str | None = None
+    dtype: str | None = None
+    min_region_pixels: int | None = None
+    inference_batch_size: int | None = None
+    single_image_policy: str | None = None
 
 
 class TimingResponse(BaseModel):

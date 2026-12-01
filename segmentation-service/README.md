@@ -76,7 +76,7 @@ curl --fail-with-body http://127.0.0.1:8099/api/v1/models/current
 
 训练自动按原尺寸 val macro Dice 的严格改善选择最佳 epoch，并导出 `best_model/manifest.json` 及其引用的 `weights-哈希前16位.pt`。没有独立 export CLI，也没有 resume CLI；`checkpoints/last.pt` 保存进度不等于存在可恢复训练入口。
 
-服务通过 `SEGMENTATION_SERVICE_MODEL_MANIFEST_PATH` 或 TOML 的 `model.manifest_path` 加载整个研究包，校验预处理、权重 SHA-256 与严格 state_dict 结构。包强制 Torch、禁止随机权重，并固定尺寸、通道和概率阈值；损坏时拒绝，不回退 mock。只支持仓库 UNet2D 契约，不自动适配任意网络、TorchScript 或 ONNX。
+服务通过 `SEGMENTATION_SERVICE_MODEL_MANIFEST_PATH` 或 TOML 的 `model.manifest_path` 加载整个研究包，校验预处理、权重 SHA-256 与严格 state_dict 结构。包强制 Torch、禁止随机权重，并固定尺寸、通道和概率阈值；损坏时拒绝，不回退 mock。旧包使用仓库 UNet2D 契约；另有显式的固定E3 seed42 MoE研究profile（见下节门禁限制）。不自动适配任意网络、TorchScript或ONNX。
 
 以下使用**新实验目录占位路径**；先按[手册](../docs/segmentation-service-operation-manual.md)准备有效模型包，不要指向或覆盖已封存的 `var/coursework/`。1024 是已冻结 BUSI 实验的 BFS 设置，不是通用默认或任意新数据的最优值。
 
@@ -101,6 +101,16 @@ env \
 
 manifest 中的权重哈希和响应中的 `bundle_manifest_sha256` 用于一致性追踪；后者是完整 manifest 文件字节的摘要，不是数字签名、许可/权利链认证或模型效度认证。数据、权重、患者信息和生成结果不得入 Git；模块 `var/` 已忽略，但忽略规则不替代保密与授权。
 
+## 固定 E3 seed42 MoE：私有科研RPC（默认关闭）
+
+新增 `moe_unet_soft_v1` 只接受原E3/seed42/best epoch29的固定PT SHA，保留三专家动态soft路由。`python -m app.inference.prepare_moe_bundle --checkpoint <原best.pt> --output <全新目录>`只复制原字节并生成显式新架构manifest，不训练、不运行模型。旧UNet exporter不能用来给MoE冒充unet2d_v1。
+
+新profile要求显式MPS、FP32、256²/单通道和原图四连通BFS64，拒绝冲突配置及CPU fallback。权重以weights_only读取，核对内嵌身份后meta构造与严格赋值，无缺层随机初始化。旧UNet源码及默认路径不改变；下方旧研究包默认BFS/设备回退说明不适用于此profile。
+
+原batch1探针超容差后保留失败证据，用户随后明确批准固定batch2复制同一单图、仅返回第一份；新manifest SHA为`1d6e1fed9338eb1735fe3a442b1626f7fc0f7a9b06048caf53815f2eadc37669`。完整281图engine和真实私有HTTP回归概率/门控/Raw/BFS差均0，未调容差/阈值/权重，末尾singleton也无特例。模型状态最终核验不变，但不构成临床或真实医院授权/浏览器验收。
+
+私有`POST /api/v1/research/segment`只接受受限、不旋转、8-bit不透明PNG/JPEG Data URL；独立`SEGMENTATION_RESEARCH_ENABLED=true`及至少32字符内部token，必须由metric携带`X-Research-Service-Token`。模型/PNG在内存返回，无服务器路径；MoE拒绝旧segment/batch/models入口，旧UNet不变。专用配置`configs/research-e3-seed42/app.toml`并不自动开通接口或用户权限。完整配置、Kotlin/React路径和未完成项目见[私有科研运行/验收说明](../docs/e3-seed42-research-serving.md)。
+
 ## 配置摘要
 
 配置顺序是：**Settings 默认值 ← 一个所选 TOML ← 非空 `SEGMENTATION_SERVICE_*` 环境变量 ← 研究包强制契约**。
@@ -113,7 +123,7 @@ manifest 中的权重哈希和响应中的 `bundle_manifest_sha256` 用于一致
 | --- | --- |
 | `MODEL_MANIFEST_PATH` / `MODEL_WEIGHTS_PATH` | 都需加 `SEGMENTATION_SERVICE_` 前缀；研究包优先于裸权重。裸权重模式用途仍为 unspecified |
 | `INFERENCE_BACKEND` | local 默认 `torch_unet`，但缺权重且默认允许随机权重时仍可随机前向；不是已训练模型 |
-| `MIN_REGION_PIXELS` | 研究包无显式覆盖为 **16**；旧 Settings/local 为 **24**；test TOML 显式为 **8**；冻结实验部署必须显式 **1024** |
+| `MIN_REGION_PIXELS` | 旧UNet研究包无显式覆盖为 **16**；MoE固定64不可覆盖；旧 Settings/local 为 **24**；test TOML 显式为 **8**；冻结实验部署必须显式 **1024** |
 | `RETURN_ARTIFACTS` / `ARTIFACTS_DIR` | 控制服务端文件写入；路径不是 URL，无下载接口 |
 | `API_PREFIX` / `HOST` / `PORT` | Python 默认 `/api/v1`、`127.0.0.1`、`8099`；Kotlin 客户端固定 `/api/v1/segment` 后缀 |
 
@@ -123,7 +133,7 @@ manifest 中的权重哈希和响应中的 `bundle_manifest_sha256` 用于一致
 
 ## 开发回归与核心测试门禁
 
-先安装 `.[dev,training]`（或上面的全部 extras），再从本模块目录执行。以下是供开发者选择运行的命令，**本次文档同步没有执行**；合成测试会训练小夹具、创建临时图像/工件，不下载或重新评分 BUSI，也不验证医学效果。
+先安装 `.[dev,training]`（或上面的全部 extras），再从本模块目录执行。以下是供开发者选择运行的完整训练开发命令，**本次MoE接入只执行定向回归，未执行整套训练测试**（精确结果见独立科研说明）；合成测试会训练小夹具、创建临时图像/工件，不下载或重新评分 BUSI，也不验证医学效果。
 
 ```bash
 (

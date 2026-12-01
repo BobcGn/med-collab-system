@@ -1,6 +1,6 @@
 # segmentation-service 当前 API 参考
 
-本文按基线 `b556ebf` 的实现整理，描述现有接口，不是功能规划。接口字段统一为 **snake_case**。请求和业务响应使用 JSON；没有文件上传、工件下载、模型切换或异步任务查询接口。
+本文按当前路由/schema描述已实现接口，不是功能规划。固定E3 profile的加载支持与尚未通过的单图门禁见3.2.1。接口字段统一为 **snake_case**。请求和业务响应使用 JSON；没有文件上传、工件下载、模型切换或异步任务查询接口。
 
 相关文档：[项目 API 总览](../docs/api-reference.md) · [模块 README](README.md) · [操作手册](../docs/segmentation-service-operation-manual.md)。行为与医疗边界以 [模块 SPEC](SPEC.md)、[训练 SPEC](app/training/SPEC.md)、[AI 边界策略](../docs/hospital-ai-boundary-policy.md)及下述源码为准；操作材料中的目录示意或未来能力不代表已实现。
 
@@ -133,7 +133,7 @@
 
 | `model` 字段 | JSON 类型 | 当前语义 / schema 默认 |
 | --- | --- | --- |
-| `name` | string | 模型名称；研究包派生为 `unet-coursework-research` |
+| `name` | string | 模型名称；旧UNet包为 `unet-coursework-research`，显式E3包为 `moe-unet-E3-seed42-research` |
 | `version` | string | 模型版本；研究包为 `research-` 加 manifest SHA-256 的前 16 位，不是临床版本批准号 |
 | `backend` | string | 后端标识；研究包固定 `torch_unet`。旧模式可为 mock 或 Torch 配置标识，schema 不将此字段限定为枚举 |
 | `device` | string | Torch 实际解析出的运行设备（如 `cpu`、`mps`、`cuda:0`）；不可用的请求设备可能回退 CPU。mock 仅回显其设置 |
@@ -150,6 +150,22 @@
 配置研究包后，会校验 manifest 的 schema/架构/用途/预处理声明、权重文件 SHA-256 及严格 state_dict 结构，强制 Torch、禁用随机权重，尺寸/通道/概率阈值以包为准。损坏或不兼容时拒绝，不自动退回 mock/随机模型。裸权重与模型包均使用受限 `weights_only=True` 加载；并非任意网络、TorchScript 或 ONNX 自动适配服务。
 
 源码：[模型实体](app/domain/entities/model.py)、[模型包校验](app/inference/model_bundle.py)、[有效模型配置](app/core/config/settings.py)、[Torch 引擎](app/inference/engines/torch_unet_engine.py)、[mock 描述符](app/inference/backends/mock_backend.py)。
+
+### 3.2.1 可空来源扩展与E3门禁限制
+
+`model`新增可空字段，旧/mock可能为null：`architecture_id`、`routing_mode`、`experiment`、`seed`、`checkpoint_epoch`、`checkpoint_sha256`、`training_source_sha256`、`training_manifest_sha256`、`dtype`、`min_region_pixels`。字符串字段默认null，seed/epoch/BFS为integer或null。Torch描述符的dtype来自实际参数，BFS来自有效配置；E3来源在加载时已严格检查内嵌身份。权重摘要与包manifest摘要不同，不构成签名或临床批准。
+
+显式`moe_unet_soft_v1`只接受固定E3 seed42 best/epoch29，MPS/float32、原图BFS64；不会按旧路径回CPU或接受其他清理值。旧UNet2D/裸权重行为仍如上文。
+
+新model另含可空`inference_batch_size`（integer）与`single_image_policy`（string）。用户已明确新增批准固定batch2复制单图、返回第一份，新manifest记录该策略；原batch1失败证据保留，未放宽门禁。新281图engine与真实私有HTTP门禁通过，不能据此宣称实际医院账号/浏览器或临床验收通过。完整限制和证据见[独立科研说明](../docs/e3-seed42-research-serving.md)。
+
+### 私有科研RPC（与旧API分离）
+
+`POST /api/v1/research/segment`缺省关闭，要求`SEGMENTATION_RESEARCH_ENABLED=true`和至少32字符的`SEGMENTATION_RESEARCH_INTERNAL_TOKEN`，请求header `X-Research-Service-Token`在解析/加载前验证。仅接受严格`{image_data_url}` PNG/JPEG Data URL，无LOCAL_FILE/URL/身份字段；不在OpenAPI公开此内部入口。无/错token401，关闭/模型不就绪503 `RESEARCH_MODEL_UNAVAILABLE`，坏输入422 `INVALID_RESEARCH_REQUEST`，输出契约错误502 `SEGMENTATION_CONTRACT_MISMATCH`，错误不含路径或原始payload。
+
+返回schema_version=1、research/ULTRASOUND、raw输入SHA、original_size、完整model（不含weights_path）、固定processing、measurements、quality_gate/status、regions及artifacts.mask/overlay的内存PNG base64/文件SHA，mask另有canonical raster SHA。foreground_pixels/area_px2/width_px/height_px是像素量；mean_foreground_probability不同于calibrated_confidence=null，confidence_calibrated=false，物理量null。合法空mask是原尺寸全0 PNG、regions=[]、均值null和质量FAIL，不等同缺工件。
+
+MoE profile旧`/segment`、`/segment/batch`、`/models/current`拒绝503且不进入旧backend依赖，避免绕过私有RPC；下述旧接口在UNet模式仍按既有行为。用户资源、保存和下载由新metric科研接口负责，不是Python公开静态路径。
 
 ### 3.3 计时（`TimingResponse`）
 

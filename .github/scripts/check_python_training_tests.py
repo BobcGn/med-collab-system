@@ -11,6 +11,14 @@ REQUIRED_MODULES = (
     "tests.unit.test_model_bundle",
     "tests.unit.test_training_metrics",
     "tests.integration.test_model_bundle_routes",
+    "tests.unit.test_moe_batch_policy",
+    "tests.unit.test_moe_bundle",
+    "tests.unit.test_moe_legacy_boundary",
+    "tests.unit.test_moe_pixel_contract",
+    "tests.unit.test_moe_runtime_settings",
+    "tests.unit.test_research_artifacts",
+    "tests.unit.test_research_input_contract",
+    "tests.unit.test_research_rpc",
 )
 
 

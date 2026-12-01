@@ -232,6 +232,20 @@ def effective_model_settings(settings: Settings) -> Settings:
             detail=str(error),
         ) from error
 
+    from app.inference.moe_bundle import ARCHITECTURE as MOE_ARCHITECTURE
+
+    is_moe = manifest["architecture"] == MOE_ARCHITECTURE
+    if is_moe:
+        fixed = {"device": "mps", "probability_threshold": 0.5, "min_region_pixels": 64,
+                 "input_height": 256, "input_width": 256, "in_channels": 1,
+                 "output_classes": 1, "base_channels": 32, "allow_random_weights": False,
+                 "pixel_spacing_mm": None}
+        for field, value in fixed.items():
+            if field in settings.model_fields_set and getattr(settings, field) != value:
+                raise InferenceUnavailableError(message=f"Conflicting frozen E3 setting: {field}")
+        if settings.device != "mps":
+            raise InferenceUnavailableError(message="Frozen E3 explicitly requires MPS")
+
     config = manifest["model_config"]
     effective = settings.model_copy(
         update={
@@ -239,7 +253,7 @@ def effective_model_settings(settings: Settings) -> Settings:
             "allow_random_weights": False,
             "model_manifest_path": str(path),
             "model_weights_path": str(path.parent / manifest["weights"]["file"]),
-            "model_name": "unet-coursework-research",
+            "model_name": "moe-unet-E3-seed42-research" if is_moe else "unet-coursework-research",
             "model_version": f"research-{digest[:16]}",
             "input_height": config["input_height"],
             "input_width": config["input_width"],
@@ -249,7 +263,7 @@ def effective_model_settings(settings: Settings) -> Settings:
             "lesion_class_index": 0,
             "probability_threshold": manifest["threshold"],
             "pixel_spacing_mm": None,
-            "min_region_pixels": (
+            "min_region_pixels": 64 if is_moe else (
                 settings.min_region_pixels
                 if "min_region_pixels" in settings.model_fields_set
                 else 16
