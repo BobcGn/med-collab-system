@@ -25,55 +25,110 @@ private val uuidPattern = Regex(
 private fun normalizeAnalysisId(raw: String): String =
     uuidPattern.find(raw)?.value ?: raw
 
-/**
- * 参考报告的只读接口。审批与正式报告晋升接口在后续 D 阶段加入。
- */
 fun Application.configureReferenceReportRoutes() {
     val settings = ReferenceReportSettings.fromEnvironment()
     val validator = HttpReferenceIdentityValidator(settings)
     val repository = ReferenceReportRepository()
+    val service = ReferenceApprovalService(repository)
 
     routing {
-        route("/reference-reports") {
-            authenticate("jwt") {
-                get {
-                    respondReference(call, validator) { identity ->
-                        val analysisId = normalizeAnalysisId(
-                            call.request.queryParameters["analysisId"]?.trim().orEmpty(),
+        referenceReportRoutes(settings, validator, repository, service)
+    }
+}
+
+internal fun Route.referenceReportRoutes(
+    settings: ReferenceReportSettings,
+    validator: ReferenceIdentityValidator,
+    repository: ReferenceReportRepository,
+    service: ReferenceApprovalService,
+) {
+    route("/reference-reports") {
+        authenticate("jwt") {
+            get {
+                respondReference(call, validator) { identity ->
+                    val analysisId = normalizeAnalysisId(
+                        call.request.queryParameters["analysisId"]?.trim().orEmpty(),
+                    )
+                    if (analysisId.isEmpty()) {
+                        throw ReferenceFailure(
+                            400,
+                            "INVALID_REFERENCE_REQUEST",
+                            "analysisId is required",
                         )
-                        if (analysisId.isEmpty()) {
-                            throw ReferenceFailure(
-                                400,
-                                "INVALID_REFERENCE_REQUEST",
-                                "analysisId is required",
-                            )
-                        }
-                        call.response.header("Cache-Control", "private, no-store")
-                        call.respond(repository.findByAnalysisId(identity.hospitalId, analysisId).map(::toResponse))
                     }
+                    call.response.header("Cache-Control", "private, no-store")
+                    call.respond(repository.findByAnalysisId(identity.hospitalId, analysisId).map(::toResponse))
                 }
-                get("/{id}") {
-                    respondReference(call, validator) { identity ->
-                        val id = call.parameters["id"]?.trim().orEmpty()
-                        if (id.isEmpty()) {
-                            throw ReferenceFailure(
-                                400,
-                                "INVALID_REFERENCE_REQUEST",
-                                "Reference report id is required",
-                            )
-                        }
-                        val record = repository.get(identity.hospitalId, id)
-                            ?: throw ReferenceFailure(
-                                404,
-                                "REFERENCE_REPORT_NOT_FOUND",
-                                "Reference report not found",
-                            )
-                        call.response.header("Cache-Control", "private, no-store")
-                        call.respond(toResponse(record))
+            }
+
+            get("/{id}") {
+                respondReference(call, validator) { identity ->
+                    val id = requireReferenceId(call)
+                    val record = repository.get(identity.hospitalId, id)
+                        ?: throw ReferenceFailure(
+                            404,
+                            "REFERENCE_REPORT_NOT_FOUND",
+                            "Reference report not found",
+                        )
+                    call.response.header("Cache-Control", "private, no-store")
+                    call.respond(toResponse(record))
+                }
+            }
+
+            post("/{id}/approval") {
+                respondReference(call, validator) { identity ->
+                    requireApprover(identity, settings)
+                    val id = requireReferenceId(call)
+                    val request = runCatching {
+                        referenceJson.decodeFromString(ApprovalRequest.serializer(), call.receiveText())
+                    }.getOrElse {
+                        throw ReferenceFailure(400, "INVALID_REFERENCE_REQUEST", "Invalid approval request")
                     }
+                    if (request.decision != "approved" && request.decision != "rejected") {
+                        throw ReferenceFailure(
+                            400,
+                            "INVALID_REFERENCE_REQUEST",
+                            "decision must be approved or rejected",
+                        )
+                    }
+                    val record = service.decide(
+                        identity.hospitalId,
+                        id,
+                        request.decision,
+                        request.comment,
+                        identity,
+                    )
+                    call.response.header("Cache-Control", "private, no-store")
+                    call.respond(toResponse(record))
+                }
+            }
+
+            post("/{id}/formal-report") {
+                respondReference(call, validator) { identity ->
+                    requireApprover(identity, settings)
+                    val id = requireReferenceId(call)
+                    val reportId = service.promote(identity.hospitalId, id)
+                    call.response.header("Cache-Control", "private, no-store")
+                    call.respond(HttpStatusCode.Created, mapOf("reportId" to reportId))
                 }
             }
         }
+    }
+}
+
+private fun requireReferenceId(call: ApplicationCall): String {
+    return call.parameters["id"]?.trim().orEmpty().ifEmpty {
+        throw ReferenceFailure(400, "INVALID_REFERENCE_REQUEST", "Reference report id is required")
+    }
+}
+
+private fun requireApprover(identity: ReferenceIdentity, settings: ReferenceReportSettings) {
+    if (identity.role !in settings.approverRoles) {
+        throw ReferenceFailure(
+            403,
+            "APPROVAL_ROLE_NOT_PERMITTED",
+            "Role not permitted to approve reports",
+        )
     }
 }
 
@@ -106,6 +161,12 @@ private suspend fun respondReference(
         )
     }
 }
+
+@Serializable
+private data class ApprovalRequest(
+    val decision: String,
+    val comment: String? = null,
+)
 
 @Serializable
 private data class ReferenceReportResponse(

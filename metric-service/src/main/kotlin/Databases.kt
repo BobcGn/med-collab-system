@@ -1,7 +1,9 @@
 package com.example
 
 import database.table.AnalysisResults
+import database.table.FormalReportLinks
 import database.table.MedicalImages
+import database.table.ReferenceReportApprovalEvents
 import database.table.ReferenceReports
 import database.table.Reports
 import database.table.ResearchArtifacts
@@ -50,6 +52,8 @@ fun Application.configureDatabases() {
             AnalysisResults,
             Reports,
             ReferenceReports,
+            ReferenceReportApprovalEvents,
+            FormalReportLinks,
         )
         if (ResearchSettings.fromEnvironment().enabled) {
             SchemaUtils.createMissingTablesAndColumns(ResearchResults, ResearchArtifacts, ResearchAssociationEvents)

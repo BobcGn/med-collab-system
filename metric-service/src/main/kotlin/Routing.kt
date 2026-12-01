@@ -2,6 +2,9 @@ package com.example
 
 import aiagent.registration.DatabaseMetricReportRegistration
 import aiagent.strategy.executeControlledMetricReportPipeline
+import reference.ReferenceFailure
+import reference.ReferenceReportSettings
+import reference.enforceReportApproval
 import aiagent.tools.GeneratedReportPayload
 import aiagent.tools.MedicalImageAnalysisPayload
 import aiagent.validation.MetricAiConversationScope
@@ -25,6 +28,7 @@ import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
 import io.ktor.websocket.*
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.nio.file.Files
@@ -38,6 +42,13 @@ private val metricPayloadJson = Json {
     ignoreUnknownKeys = true
     classDiscriminator = "kind"
 }
+
+@Serializable
+private data class MetricAiHttpResponse(
+    val result: String? = null,
+    val message: String? = null,
+    val confidence: Int? = null,
+)
 
 internal fun Application.configureRouting() {
     val analysisRepository = AnalysisRepository()
@@ -171,8 +182,14 @@ internal fun Application.configureRouting() {
             post {
                 try {
                     val report = decodeReport(call.receiveText())
+                    enforceReportApproval(report, ReferenceReportSettings.fromEnvironment())
                     val createdReport = metricService.createReport(report)
                     call.respond(HttpStatusCode.Created, mapOf("id" to createdReport))
+                } catch (failure: ReferenceFailure) {
+                    call.respond(
+                        HttpStatusCode.fromValue(failure.status),
+                        mapOf("code" to failure.code, "message" to failure.message),
+                    )
                 } catch (e: Exception) {
                     application.log.error("创建报表失败", e)
                     call.respond(HttpStatusCode.InternalServerError, mapOf("error" to e.message))
@@ -304,10 +321,10 @@ internal fun Application.configureRouting() {
                     )
                     call.respond(
                         HttpStatusCode.OK,
-                        mapOf(
-                            "result" to (response.analysisResult ?: response.message),
-                            "message" to response.message,
-                            "confidence" to response.confidence,
+                        MetricAiHttpResponse(
+                            result = response.analysisResult ?: response.message,
+                            message = response.message,
+                            confidence = response.confidence,
                         )
                     )
                 } catch (e: Exception) {
