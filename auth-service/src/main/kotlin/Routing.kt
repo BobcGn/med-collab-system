@@ -182,6 +182,44 @@ fun Application.configureRouting() {
             val result = userService.loginUser(userLogin)
             call.respond(HttpStatusCode.OK, result)
         }
+
+        // 解析完整用户名 / UUID，供登录页自动填充医院、科室和序列号
+        post("/resolve-account") {
+            val request = call.receive<UserDto.ResolveAccountRequest>()
+            val identifier = request.identifier.trim()
+            if (identifier.isEmpty()) {
+                return@post call.respond(HttpStatusCode.BadRequest, mapOf("error" to "账号不能为空"))
+            }
+
+            val uuidPattern = Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+            val user = if (uuidPattern.matches(identifier)) {
+                userRepository.findUserById(identifier.lowercase())
+            } else {
+                userRepository.findUserByUsername(identifier)
+            }
+
+            val resolvedUser = user ?: return@post call.respond(
+                HttpStatusCode.NotFound,
+                mapOf("error" to "账号不存在"),
+            )
+            val username = resolvedUser.username
+            if (username.isNullOrBlank()) {
+                return@post call.respond(HttpStatusCode.NotFound, mapOf("error" to "账号不存在"))
+            }
+
+            call.respond(
+                HttpStatusCode.OK,
+                UserDto.ResolvedAccount(
+                    username = username,
+                    role = resolvedUser.role,
+                    hospitalId = resolvedUser.hospitalId,
+                    deptCode = resolvedUser.deptCode,
+                    userSeq = resolvedUser.userSeq,
+                    hospitalName = resolvedUser.hospitalName,
+                    deptName = resolvedUser.deptName,
+                )
+            )
+        }
         
         // 刷新token - 公开路由，即使令牌过期也能访问
         post("/refresh") {

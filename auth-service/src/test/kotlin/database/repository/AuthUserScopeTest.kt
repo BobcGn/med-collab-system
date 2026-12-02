@@ -93,6 +93,7 @@ class AuthUserScopeTest {
 
         assertEquals("user-doctor", repository.findUserByUsername(username)?.id)
         assertEquals("user-doctor", repository.findUserByUsernameWithCredentials(username)?.id)
+        assertEquals("user-doctor", repository.findUserById("user-doctor")?.id)
         assertTrue(repository.existsByUsername(username))
         assertNull(repository.findUserByUsername("DR-H-TEST-DEP-B-123456"))
 

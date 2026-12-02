@@ -112,7 +112,8 @@
 | --- | --- | --- |
 | `GET /health` | 无 | 200，`{status: "ok"}`；不检查数据库或其他服务 |
 | `POST /register` | `UserRegister` | 201 `RegisterResponse`；规则见 2.1。角色/组织/密码错误 400，空姓名 400；公开允许注册 admin |
-| `POST /login` | `UserLogin` | 200 `LoginResponse`；不存在/已删除 404，冻结 403，密码错误 401；用输入账号的分段信息查找记录并验证密码 |
+| `POST /login` | `UserLogin` | 200 `LoginResponse`；不存在/已删除 404，冻结 403，密码错误 401；按计算出的 username 精确匹配（支持含 `-` 的医院/科室 ID，前台/护士可省略科室），再验证密码 |
+| `POST /resolve-account` | `ResolveAccountRequest {identifier: String}` | 200 `ResolvedAccount`；`identifier` 可为完整计算用户名或用户 UUID，返回角色/医院/科室/序列号用于登录页自动填充；空 400，不存在/已删除 404。公开接口，仅返回必要身份字段，生产环境应配合限流 |
 | `POST /refresh` | 无需 JSON body；读取 `Authorization: Bearer <现有JWT占位>` | 200 `{token: String}`；无效/过期 token 或用户查询失败在 try 内返回 401 `{error: "刷新token失败: 具体原因"}`；完全缺少 Authorization 在 try 外抛异常，按 500 处理 |
 
 刷新路由虽然不在 JWT 中间件内，`getUserIdFromToken` 仍使用完整 verifier：**过期 token 不能刷新**。头部处理只是去掉区分大小写的 `Bearer ` 前缀后验证剩余字符串，并未强制该前缀存在。不存在独立 refresh token、撤销或 token 轮换记录。刷新读取当前未删除用户并重新签发，不拒绝 `isFrozen=true`；旧 token 不会因刷新自动失效。
