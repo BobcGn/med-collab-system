@@ -336,9 +336,24 @@ watch_processes() {
   done
 }
 
+load_env_file() {
+  local env_file="${ROOT_DIR}/.env.local"
+  if [[ ! -f "${env_file}" ]]; then
+    log "WARNING: .env.local not found; services will use application.conf defaults (may fail to connect to DB)."
+    log "         Copy .env.example to .env.local and fill in real values."
+    return 0
+  fi
+  log "Loading environment from .env.local..."
+  set -a
+  source "${env_file}"
+  set +a
+}
+
 main() {
   parse_args "$@"
   trap cleanup INT TERM EXIT
+
+  load_env_file
 
   require_cmd java
   require_cmd node

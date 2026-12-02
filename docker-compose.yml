@@ -9,8 +9,8 @@ services:
       PORT: "8081"
       JWT_SECRET: ${JWT_SECRET}
       AUTH_DATABASE_URL: "jdbc:mysql://tidb-server:4000/med_auth?useInformationSchema=false"
-      AUTH_DATABASE_USER: "Hyy"
-      AUTH_DATABASE_PASSWORD: "hyy20060420"
+      AUTH_DATABASE_USER: ${AUTH_DATABASE_USER:-CHANGE_ME_DB_USER}
+      AUTH_DATABASE_PASSWORD: ${AUTH_DATABASE_PASSWORD:-CHANGE_ME_DB_PASSWORD}
     networks:
       - tidb_tidb-network
 
@@ -24,8 +24,8 @@ services:
       PORT: "8082"
       JWT_SECRET: ${JWT_SECRET}
       PATIENT_DATABASE_URL: "jdbc:mysql://tidb-server:4000/patient?useInformationSchema=false"
-      PATIENT_DATABASE_USER: "Hyy"
-      PATIENT_DATABASE_PASSWORD: "hyy20060420"
+      PATIENT_DATABASE_USER: ${PATIENT_DATABASE_USER:-CHANGE_ME_DB_USER}
+      PATIENT_DATABASE_PASSWORD: ${PATIENT_DATABASE_PASSWORD:-CHANGE_ME_DB_PASSWORD}
     networks:
       - tidb_tidb-network
 
@@ -39,8 +39,8 @@ services:
       PORT: "8083"
       JWT_SECRET: ${JWT_SECRET}
       METRIC_DATABASE_URL: "jdbc:mysql://tidb-server:4000/analysis?useInformationSchema=false"
-      METRIC_DATABASE_USER: "Hyy"
-      METRIC_DATABASE_PASSWORD: "hyy20060420"
+      METRIC_DATABASE_USER: ${METRIC_DATABASE_USER:-CHANGE_ME_DB_USER}
+      METRIC_DATABASE_PASSWORD: ${METRIC_DATABASE_PASSWORD:-CHANGE_ME_DB_PASSWORD}
       METRIC_SEGMENTATION_SERVICE_ENABLED: "${METRIC_SEGMENTATION_ENABLED:-true}"
       METRIC_SEGMENTATION_SERVICE_URL: "http://segmentation-service:8099"
       DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
