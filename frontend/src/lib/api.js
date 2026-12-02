@@ -134,6 +134,12 @@ export const authApi = {
     body: JSON.stringify(data),
   }),
 
+  // 解析完整用户名 / UUID，用于登录页自动填充
+  resolveAccount: (identifier) => request('/resolve-account', {
+    method: 'POST',
+    body: JSON.stringify({ identifier }),
+  }),
+
   // 获取当前用户信息
   getCurrentUser: () => request('/user', {
     method: 'GET',

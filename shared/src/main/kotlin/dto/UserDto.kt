@@ -85,6 +85,28 @@ sealed class UserDto {
     ) : UserDto()
 
     /**
+     * 账号解析请求：支持完整用户名、用户 UUID 或 6 位序列号。
+     */
+    @Serializable
+    data class ResolveAccountRequest(
+        val identifier: String
+    ) : UserDto()
+
+    /**
+     * 账号解析结果：用于登录页自动填充，不包含密码等敏感字段。
+     */
+    @Serializable
+    data class ResolvedAccount(
+        val username: String,
+        val role: String,
+        val hospitalId: String? = null,
+        val deptCode: String? = null,
+        val userSeq: String,
+        val hospitalName: String? = null,
+        val deptName: String? = null
+    ) : UserDto()
+
+    /**
      * 用户注册数据类
      */
     @Serializable

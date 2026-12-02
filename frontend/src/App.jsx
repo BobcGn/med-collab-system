@@ -487,6 +487,14 @@ function activeOptions(items) {
   return (Array.isArray(items) ? items : []).filter((item) => item.isActive !== false)
 }
 
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const FULL_USERNAME_PATTERN = /^(ADMIN|DR|NR|RC|USR)-.+/i
+const SERIAL_PATTERN = /^\d{6}$/
+
+function isFullAccountIdentifier(value) {
+  return UUID_PATTERN.test(value) || FULL_USERNAME_PATTERN.test(value)
+}
+
 function buildLoginUsername({ role, hospitalId, deptCode, serialNumber }) {
   const normalizedSerialNumber = trimToEmpty(serialNumber)
   if (!normalizedSerialNumber) {
@@ -1218,6 +1226,7 @@ function SidebarSubButton({ label, active, onClick }) {
 function LoginPage({ redirectTo }) {
   const { location, navigate } = useRouter()
   const [formData, setFormData] = useState({
+    identifier: '',
     role: 'doctor',
     hospitalId: '',
     deptCode: '',
@@ -1226,6 +1235,9 @@ function LoginPage({ redirectTo }) {
   })
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
+  const [resolvedAccount, setResolvedAccount] = useState(null)
+  const [resolving, setResolving] = useState(false)
+  const [resolveError, setResolveError] = useState('')
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
 
@@ -1243,12 +1255,83 @@ function LoginPage({ redirectTo }) {
 
     setFormData((current) => ({
       ...current,
+      identifier: serialNumber || current.identifier,
       role,
       hospitalId: role === 'admin' ? '' : hospitalId,
       deptCode: role === 'admin' ? '' : deptCode,
       serialNumber,
     }))
   }, [location.search])
+
+  useEffect(() => {
+    const identifier = trimToEmpty(formData.identifier)
+    if (!isFullAccountIdentifier(identifier)) {
+      setResolvedAccount(null)
+      setResolveError('')
+      setResolving(false)
+      return
+    }
+
+    let active = true
+    setResolvedAccount(null)
+    setResolving(true)
+    setResolveError('')
+
+    const timer = setTimeout(() => {
+      authApi.resolveAccount(identifier)
+        .then((result) => {
+          if (!active) {
+            return
+          }
+          setResolvedAccount(result)
+          setFormData((current) => ({
+            ...current,
+            role: result.role || current.role,
+            hospitalId: result.hospitalId || '',
+            deptCode: result.deptCode || '',
+            serialNumber: result.userSeq || '',
+          }))
+        })
+        .catch((error) => {
+          if (!active) {
+            return
+          }
+          setResolvedAccount(null)
+          setResolveError(
+            error?.status === 404
+              ? '未找到该账号，请检查完整用户名或用户 ID。'
+              : error?.message || '账号解析失败，请稍后重试。'
+          )
+        })
+        .finally(() => {
+          if (active) {
+            setResolving(false)
+          }
+        })
+    }, 300)
+
+    return () => {
+      active = false
+      clearTimeout(timer)
+    }
+  }, [formData.identifier])
+
+  const handleIdentifierChange = (event) => {
+    const value = event.target.value
+    const trimmed = value.trim()
+
+    setFormData((current) => ({
+      ...current,
+      identifier: value,
+      serialNumber: SERIAL_PATTERN.test(trimmed) ? trimmed : '',
+    }))
+    setErrorMessage('')
+
+    if (!isFullAccountIdentifier(trimmed)) {
+      setResolvedAccount(null)
+      setResolveError('')
+    }
+  }
 
   useEffect(() => {
     let active = true
@@ -1292,12 +1375,40 @@ function LoginPage({ redirectTo }) {
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    setLoading(true)
     setErrorMessage('')
 
-    try {
-      const username = buildLoginUsername(formData)
+    const identifier = trimToEmpty(formData.identifier)
+    let username = ''
 
+    if (isFullAccountIdentifier(identifier)) {
+      if (!resolvedAccount) {
+        setErrorMessage(resolving ? '正在匹配账号，请稍候。' : '请检查完整用户名或用户 ID。')
+        return
+      }
+      username = resolvedAccount.username
+    } else {
+      if (!SERIAL_PATTERN.test(identifier)) {
+        setErrorMessage('请输入 6 位序列号，或粘贴管理员提供的完整用户名/用户 ID。')
+        return
+      }
+      if (formData.role !== 'admin' && !trimToEmpty(formData.hospitalId)) {
+        setErrorMessage('请输入 6 位序列号，并选择医院。')
+        return
+      }
+      if ((formData.role === 'doctor' || formData.role === 'nurse') && !trimToEmpty(formData.deptCode)) {
+        setErrorMessage('请输入 6 位序列号，并选择科室。')
+        return
+      }
+      username = buildLoginUsername({ ...formData, serialNumber: identifier })
+    }
+
+    if (!username) {
+      setErrorMessage('账号信息不完整，请检查后重试。')
+      return
+    }
+
+    setLoading(true)
+    try {
       const result = await authApi.login({
         username,
         password: formData.password,
@@ -1322,7 +1433,8 @@ function LoginPage({ redirectTo }) {
     }
   }
 
-  const loginUsernamePreview = buildLoginUsername(formData)
+  const loginUsernamePreview = resolvedAccount?.username || buildLoginUsername(formData)
+  const accountLocked = Boolean(resolvedAccount) || resolving
 
   return (
     <div className="auth-page">
@@ -1335,11 +1447,22 @@ function LoginPage({ redirectTo }) {
 
         <div className="form-grid">
           <label className="field">
+            <span>账号 / 序列号</span>
+            <input
+              value={formData.identifier}
+              onChange={handleIdentifierChange}
+              placeholder="6 位序列号，或粘贴完整用户名 / 用户 ID"
+              autoComplete="username"
+              required
+            />
+          </label>
+          <label className="field">
             <span>身份选择</span>
             <div className="segmented-control">
               <button
                 type="button"
                 className={formData.role === 'admin' ? 'active' : ''}
+                disabled={accountLocked}
                 onClick={() => setFormData((current) => ({ ...current, role: 'admin', hospitalId: '', deptCode: '' }))}
               >
                 管理员
@@ -1347,6 +1470,7 @@ function LoginPage({ redirectTo }) {
               <button
                 type="button"
                 className={formData.role === 'doctor' ? 'active' : ''}
+                disabled={accountLocked}
                 onClick={() => setFormData((current) => ({ ...current, role: 'doctor', hospitalId: '', deptCode: '' }))}
               >
                 医生
@@ -1354,6 +1478,7 @@ function LoginPage({ redirectTo }) {
               <button
                 type="button"
                 className={formData.role === 'nurse' ? 'active' : ''}
+                disabled={accountLocked}
                 onClick={() => setFormData((current) => ({ ...current, role: 'nurse', hospitalId: '', deptCode: '' }))}
               >
                 护士
@@ -1361,6 +1486,7 @@ function LoginPage({ redirectTo }) {
               <button
                 type="button"
                 className={formData.role === 'receptionist' ? 'active' : ''}
+                disabled={accountLocked}
                 onClick={() => setFormData((current) => ({ ...current, role: 'receptionist', hospitalId: '', deptCode: '' }))}
               >
                 前台
@@ -1378,6 +1504,7 @@ function LoginPage({ redirectTo }) {
                     const hospitalId = event.target.value
                     setFormData((current) => ({ ...current, hospitalId, deptCode: '' }))
                   }}
+                  disabled={accountLocked}
                   required
                 >
                   <option value="">请选择医院</option>
@@ -1393,6 +1520,7 @@ function LoginPage({ redirectTo }) {
                 <select
                   value={formData.deptCode}
                   onChange={(event) => setFormData((current) => ({ ...current, deptCode: event.target.value }))}
+                  disabled={accountLocked}
                   required={formData.role === 'doctor'}
                 >
                   <option value="">{formData.role === 'doctor' ? '请选择科室' : '无需选择'}</option>
@@ -1407,15 +1535,6 @@ function LoginPage({ redirectTo }) {
           ) : null}
 
           <label className="field">
-            <span>{formData.role === 'admin' ? '管理员序列号' : formData.role === 'receptionist' ? '前台序列号' : formData.role === 'nurse' ? '护士序列号' : '医生序列号'}</span>
-            <input
-              value={formData.serialNumber}
-              onChange={(event) => setFormData((current) => ({ ...current, serialNumber: event.target.value }))}
-              placeholder="请输入序列号"
-              required
-            />
-          </label>
-          <label className="field">
             <span>密码</span>
             <input
               type="password"
@@ -1427,10 +1546,21 @@ function LoginPage({ redirectTo }) {
           </label>
         </div>
 
+        {resolving ? <div className="alert-banner info-banner">正在匹配账号...</div> : null}
+        {resolveError ? <div className="alert-banner error-banner">{resolveError}</div> : null}
+        {resolvedAccount ? (
+          <div className="alert-banner info-banner">
+            已自动匹配：{roleLabel(resolvedAccount.role)} · {resolvedAccount.hospitalName || resolvedAccount.hospitalId || '无医院'} · {resolvedAccount.deptName || resolvedAccount.deptCode || '无科室'} · 序列号 {resolvedAccount.userSeq}
+          </div>
+        ) : null}
+        {!resolvedAccount && SERIAL_PATTERN.test(trimToEmpty(formData.identifier)) && (!formData.hospitalId || ((formData.role === 'doctor' || formData.role === 'nurse') && !formData.deptCode)) ? (
+          <div className="alert-banner info-banner">6 位序列号需要配合医院/科室登录，请选择后再提交。</div>
+        ) : null}
+
         <div className="alert-banner info-banner">
           当前登录账号：
           <code className="inline-code">
-            {loginUsernamePreview || '请先选择医院、科室并输入序列号'}
+            {loginUsernamePreview || '请输入 6 位序列号，或粘贴完整用户名/用户 ID'}
           </code>
         </div>
 
