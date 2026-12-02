@@ -4,6 +4,7 @@ import aiagent.strategy.executeControlledMetricReportPipeline
 import aiagent.tools.GeneratedReportPayload
 import aiagent.tools.toolJson
 import database.table.AnalysisResults
+import database.table.ReferenceReports
 import database.table.Reports
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.exposed.sql.Database
@@ -30,7 +31,7 @@ class MetricReportRegistrationTest {
     @Test
     fun `successful pipeline registers analysis and report in one transaction`() = runBlocking {
         connect()
-        transaction { SchemaUtils.create(AnalysisResults, Reports) }
+        transaction { SchemaUtils.create(AnalysisResults, Reports, ReferenceReports) }
         val imagePath = createSampleImage()
         var payload: GeneratedReportPayload? = null
 
@@ -38,6 +39,7 @@ class MetricReportRegistrationTest {
             val result = executeControlledMetricReportPipeline(
                 inputFor(imagePath),
                 DatabaseMetricReportRegistration,
+                "user-1",
             )
             val decoded = toolJson.decodeFromString(GeneratedReportPayload.serializer(), result)
             payload = decoded
@@ -66,10 +68,11 @@ class MetricReportRegistrationTest {
             }
 
             // Re-registering the same payload must not create a second row.
-            DatabaseMetricReportRegistration.register(decoded)
+            DatabaseMetricReportRegistration.register(decoded, "user-1")
             transaction {
                 assertEquals(1L, AnalysisResults.selectAll().count())
                 assertEquals(1L, Reports.selectAll().count())
+                assertEquals(1L, ReferenceReports.selectAll().count())
             }
         } finally {
             Files.deleteIfExists(imagePath)
@@ -83,7 +86,7 @@ class MetricReportRegistrationTest {
         var captured: GeneratedReportPayload? = null
 
         try {
-            val failing = MetricReportRegistration { decoded ->
+            val failing = MetricReportRegistration { decoded, _ ->
                 captured = decoded
                 throw IllegalStateException("database unavailable")
             }
