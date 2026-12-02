@@ -1,5 +1,7 @@
 package com.example.database.repository
 
+import database.table.FormalReportLinks
+import database.table.ReferenceReportApprovalEvents
 import database.table.ReferenceReports
 import org.jetbrains.exposed.sql.ResultRow
 import org.jetbrains.exposed.sql.SortOrder
@@ -8,6 +10,7 @@ import org.jetbrains.exposed.sql.and
 import org.jetbrains.exposed.sql.insert
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.transactions.transaction
+import org.jetbrains.exposed.sql.update
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 
@@ -39,6 +42,37 @@ internal data class ReferenceReportRecord(
     val schemaVersion: Int,
     val createdBy: String?,
     val createdAt: String,
+)
+
+internal data class ApprovalEventDraft(
+    val id: String,
+    val referenceReportId: String,
+    val actorId: String,
+    val actorName: String,
+    val actorRole: String,
+    val hospitalId: String,
+    val decision: String,
+    val comment: String?,
+    val contentSha256: String,
+)
+
+internal data class ApprovalEventRecord(
+    val id: String,
+    val referenceReportId: String,
+    val actorId: String,
+    val actorName: String,
+    val actorRole: String,
+    val hospitalId: String,
+    val decision: String,
+    val comment: String?,
+    val contentSha256: String,
+    val createdAt: String,
+)
+
+internal data class FormalReportLinkDraft(
+    val formalReportId: String,
+    val referenceReportId: String,
+    val approvalEventId: String,
 )
 
 internal class ReferenceReportRepository {
@@ -96,6 +130,84 @@ internal class ReferenceReportRepository {
                 .singleOrNull()
                 ?.let(::toRecord)
         }
+    }
+
+    /** Lock the row for approval/promotion inside an ambient transaction. */
+    internal fun lockForUpdate(hospitalId: String, id: String): ReferenceReportRecord? {
+        return ReferenceReports.selectAll()
+            .where {
+                (ReferenceReports.hospitalId eq hospitalId) and
+                    (ReferenceReports.id eq id)
+            }
+            .forUpdate()
+            .singleOrNull()
+            ?.let(::toRecord)
+    }
+
+    internal fun getInTransaction(hospitalId: String, id: String): ReferenceReportRecord? {
+        return ReferenceReports.selectAll()
+            .where {
+                (ReferenceReports.hospitalId eq hospitalId) and
+                    (ReferenceReports.id eq id)
+            }
+            .singleOrNull()
+            ?.let(::toRecord)
+    }
+
+    internal fun insertApprovalEvent(draft: ApprovalEventDraft) {
+        ReferenceReportApprovalEvents.insert {
+            it[ReferenceReportApprovalEvents.id] = draft.id
+            it[ReferenceReportApprovalEvents.referenceReportId] = draft.referenceReportId
+            it[ReferenceReportApprovalEvents.actorId] = draft.actorId
+            it[ReferenceReportApprovalEvents.actorName] = draft.actorName
+            it[ReferenceReportApprovalEvents.actorRole] = draft.actorRole
+            it[ReferenceReportApprovalEvents.hospitalId] = draft.hospitalId
+            it[ReferenceReportApprovalEvents.decision] = draft.decision
+            it[ReferenceReportApprovalEvents.comment] = draft.comment
+            it[ReferenceReportApprovalEvents.contentSha256] = draft.contentSha256
+            it[ReferenceReportApprovalEvents.createdAt] = LocalDateTime.now()
+        }
+    }
+
+    internal fun latestApprovalEvent(referenceReportId: String): ApprovalEventRecord? {
+        return ReferenceReportApprovalEvents.selectAll()
+            .where { ReferenceReportApprovalEvents.referenceReportId eq referenceReportId }
+            .orderBy(ReferenceReportApprovalEvents.createdAt to SortOrder.DESC)
+            .limit(1)
+            .singleOrNull()
+            ?.let(::toApprovalEventRecord)
+    }
+
+    internal fun updateStatus(id: String, status: String) {
+        ReferenceReports.update({ ReferenceReports.id eq id }) {
+            it[ReferenceReports.status] = status
+            it[ReferenceReports.updatedAt] = LocalDateTime.now()
+        }
+    }
+
+    internal fun insertFormalLink(draft: FormalReportLinkDraft) {
+        FormalReportLinks.insert {
+            it[FormalReportLinks.formalReportId] = draft.formalReportId
+            it[FormalReportLinks.referenceReportId] = draft.referenceReportId
+            it[FormalReportLinks.approvalEventId] = draft.approvalEventId
+            it[FormalReportLinks.createdAt] = LocalDateTime.now()
+        }
+    }
+
+    private fun toApprovalEventRecord(row: ResultRow): ApprovalEventRecord {
+        val createdAt = row[ReferenceReportApprovalEvents.createdAt]
+        return ApprovalEventRecord(
+            id = row[ReferenceReportApprovalEvents.id],
+            referenceReportId = row[ReferenceReportApprovalEvents.referenceReportId],
+            actorId = row[ReferenceReportApprovalEvents.actorId],
+            actorName = row[ReferenceReportApprovalEvents.actorName],
+            actorRole = row[ReferenceReportApprovalEvents.actorRole],
+            hospitalId = row[ReferenceReportApprovalEvents.hospitalId],
+            decision = row[ReferenceReportApprovalEvents.decision],
+            comment = row[ReferenceReportApprovalEvents.comment],
+            contentSha256 = row[ReferenceReportApprovalEvents.contentSha256],
+            createdAt = createdAt.format(DateTimeFormatter.ISO_LOCAL_DATE_TIME),
+        )
     }
 
     private fun toRecord(row: ResultRow): ReferenceReportRecord {

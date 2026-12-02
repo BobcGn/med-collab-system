@@ -576,7 +576,7 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 
 登记失败时，受控函数删除本次刚生成的 PDF，并按既有失败语义返回人工复核提示，不再留下“有文件无记录”。`metricReportStrategy` 图仍未被实际路由执行；其“登记正式报告”节点现在调用与执行路径相同的真实登记函数。PDF 写入与数据库事务仍不是一个原子操作，进程崩溃/断电等非异常中断仍可能留下孤立文件；重试会生成新的分析与报告 ID，没有 requestId 级幂等、取消/恢复或跨步骤恢复，不能把重试称为恢复原运行。
 
-同一次登记事务还会写入版本化参考报告草稿（见第 13 节）；它不改写正式报告登记语义，审批与晋升流程尚未在当前版本提供。
+同一次登记事务还会写入版本化参考报告草稿（见第 13 节）；审批与正式报告晋升由第 13 节接口提供，默认不强制（`METRIC_REPORT_APPROVAL_REQUIRED=false`）。
 
 现有前端还存在以下兼容限制，不应写成已经修复：
 
@@ -587,7 +587,7 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 
 ## 12. 核对范围与未验收项
 
-已按源码列出 18 个 HTTP 方法/路径组合与 1 个 WS 路径，字段以实际 DTO、解码器、service/repository、序列化配置和客户端为依据；没有添加未实现的分页、上传、签署、授权、流式 token、取消或恢复接口。
+已按源码列出 20 个 HTTP 方法/路径组合与 1 个 WS 路径，字段以实际 DTO、解码器、service/repository、序列化配置和客户端为依据；没有添加未实现的分页、上传、法定电子签署、授权、流式 token、取消或恢复接口。
 
 仍需另行在隔离测试环境验收：异构 Map/InsertStatement 的实际 HTTP 编码、影像创建缺陷的数据库表现、完整浏览器确认/两次登记/文件下载、跨主机路径与部署前缀、医院隔离与资源授权、并发/重试/失败恢复。本次没有运行这些验收，不能用本文替代测试证据。
 
@@ -610,4 +610,22 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 
 错误：`400 INVALID_REFERENCE_REQUEST`、`401 REFERENCE_IDENTITY_INVALID`、`404 REFERENCE_REPORT_NOT_FOUND`、`503 REFERENCE_IDENTITY_UNAVAILABLE` / `REFERENCE_UNAVAILABLE`。
 
-当前版本只提供存储与读取；审批、责任人和正式报告晋升不在本节，也不改变既有 `POST /analyses`、`POST /reports` 语义。
+当前版本提供存储、读取、单级审批与正式报告晋升；默认不强制审批，开启开关后旧正式报告登记被拒。
+
+### 13.1 审批与晋升
+
+审批接口（JWT；实时校验账号/医院；角色必须属于 `METRIC_APPROVAL_ROLES`，默认 `doctor,admin`）：
+
+| 方法/路径 | 说明 |
+| --- | --- |
+| `POST /reference-reports/{id}/approval` | body `{"decision":"approved"\\|"rejected","comment"?}`；仅 `draft` 可审批，`rejected` 为终态，重复审批 409 |
+| `POST /reference-reports/{id}/formal-report` | 仅 `approved`；重算 canonical payload 哈希并与审批事件比对；用已批准 payload 的 `reportContent` 重新渲染正式 PDF，写入 `reports` 行和 `formal_report_links`（1:1），参考报告转为 `formal_registered`；返回 `{"reportId":"<uuid>"}`（用于 `/reports/{id}/file`） |
+
+审批事件 append-only，记录 `actorId`、`actorName`、`actorRole`、`hospitalId`、`decision`、`comment`、`content_sha256`、`created_at`。晋升失败会删除刚生成的 PDF。错误：`401 REFERENCE_IDENTITY_INVALID`、`403 APPROVAL_ROLE_NOT_PERMITTED`、`404 REFERENCE_REPORT_NOT_FOUND`（含跨医院）、`409 INVALID_STATE` / `REFERENCE_CONTENT_CHANGED` / `REFERENCE_CONTENT_INVALID`、`503 REFERENCE_IDENTITY_UNAVAILABLE` / `REFERENCE_UNAVAILABLE`。
+
+### 13.2 开关与范围
+
+- `METRIC_REPORT_APPROVAL_REQUIRED`（默认 `false`）：开启后流水线只写 `analysis_results` + `reference_reports(draft)`，不写 `reports`；`POST /reports` 的非科研正式类型返回 `409 APPROVAL_REQUIRED`；正式报告唯一入口是晋升接口。科研 `_RESEARCH_REPORT` 不受影响。
+- `METRIC_APPROVAL_ROLES`：审批角色 allowlist，默认 `doctor,admin`。
+- `METRIC_REFERENCE_AUTH_URL`：实时身份校验的 auth 服务地址，默认 `http://127.0.0.1:8081`。
+- 这是单级、账号级的责任人记录；不含执业证书编号、法定电子签名、多级审批、撤回/重开或 requestId 幂等。不能据此宣称满足法定签署或完整医院授权。

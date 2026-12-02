@@ -45,3 +45,42 @@ object ReferenceReports : Table("reference_reports") {
         index(true, analysisId, payloadSha256)
     }
 }
+
+/**
+ * 审批事件：append-only，记录审批人、角色、医院、决定与被审版本的 SHA-256。
+ */
+object ReferenceReportApprovalEvents : Table("reference_report_approval_events") {
+    val id = varchar("id", 36)
+    val referenceReportId = varchar("reference_report_id", 36).references(ReferenceReports.id)
+    val actorId = varchar("actor_id", 36)
+    val actorName = varchar("actor_name", 100)
+    val actorRole = varchar("actor_role", 20)
+    val hospitalId = varchar("hospital_id", 20)
+    val decision = varchar("decision", 20)
+    val comment = text("comment").nullable()
+    val contentSha256 = varchar("content_sha256", 64)
+    val createdAt = datetime("created_at").defaultExpression(CurrentDateTime)
+
+    override val primaryKey = PrimaryKey(id)
+
+    init {
+        index(false, referenceReportId)
+    }
+}
+
+/**
+ * 正式报告与已批准参考报告版本的 1:1 绑定。
+ */
+object FormalReportLinks : Table("formal_report_links") {
+    val formalReportId = varchar("formal_report_id", 36)
+    val referenceReportId = varchar("reference_report_id", 36).references(ReferenceReports.id)
+    val approvalEventId = varchar("approval_event_id", 36).references(ReferenceReportApprovalEvents.id)
+    val createdAt = datetime("created_at").defaultExpression(CurrentDateTime)
+
+    override val primaryKey = PrimaryKey(formalReportId)
+
+    init {
+        index(true, referenceReportId)
+        index(true, approvalEventId)
+    }
+}
