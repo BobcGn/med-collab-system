@@ -483,6 +483,10 @@ function trimToEmpty(value) {
   return `${value || ''}`.trim()
 }
 
+function activeOptions(items) {
+  return (Array.isArray(items) ? items : []).filter((item) => item.isActive !== false)
+}
+
 function buildLoginUsername({ role, hospitalId, deptCode, serialNumber }) {
   const normalizedSerialNumber = trimToEmpty(serialNumber)
   if (!normalizedSerialNumber) {
@@ -498,7 +502,11 @@ function buildLoginUsername({ role, hospitalId, deptCode, serialNumber }) {
     return ''
   }
 
-  const prefix = role === 'receptionist' ? 'RC' : 'DR'
+  const prefix = {
+    doctor: 'DR',
+    nurse: 'NR',
+    receptionist: 'RC',
+  }[role] || 'DR'
   const normalizedDeptCode = trimToEmpty(deptCode)
   if (normalizedDeptCode) {
     return `${prefix}-${normalizedHospitalId}-${normalizedDeptCode}-${normalizedSerialNumber}`
@@ -1223,7 +1231,8 @@ function LoginPage({ redirectTo }) {
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
-    const role = params.get('role') === 'admin' ? 'admin' : params.get('role') === 'receptionist' ? 'receptionist' : 'doctor'
+    const requestedRole = params.get('role')
+    const role = ['admin', 'doctor', 'nurse', 'receptionist'].includes(requestedRole) ? requestedRole : 'doctor'
     const serialNumber = trimToEmpty(params.get('serialNumber'))
     const hospitalId = trimToEmpty(params.get('hospitalId'))
     const deptCode = trimToEmpty(params.get('deptCode'))
@@ -1244,10 +1253,10 @@ function LoginPage({ redirectTo }) {
   useEffect(() => {
     let active = true
 
-    authApi.getAllHospitals(true)
+    authApi.getAllHospitals()
       .then((result) => {
         if (active) {
-          setHospitals(Array.isArray(result) ? result : [])
+          setHospitals(activeOptions(result))
         }
       })
       .catch((error) => {
@@ -1266,10 +1275,10 @@ function LoginPage({ redirectTo }) {
     }
 
     let active = true
-    authApi.getHospitalDepartments(formData.hospitalId, true)
+    authApi.getHospitalDepartments(formData.hospitalId)
       .then((result) => {
         if (active) {
-          setDepartments(Array.isArray(result) ? result : [])
+          setDepartments(activeOptions(result))
         }
       })
       .catch((error) => {
@@ -1344,6 +1353,13 @@ function LoginPage({ redirectTo }) {
               </button>
               <button
                 type="button"
+                className={formData.role === 'nurse' ? 'active' : ''}
+                onClick={() => setFormData((current) => ({ ...current, role: 'nurse', hospitalId: '', deptCode: '' }))}
+              >
+                护士
+              </button>
+              <button
+                type="button"
                 className={formData.role === 'receptionist' ? 'active' : ''}
                 onClick={() => setFormData((current) => ({ ...current, role: 'receptionist', hospitalId: '', deptCode: '' }))}
               >
@@ -1372,28 +1388,26 @@ function LoginPage({ redirectTo }) {
                   ))}
                 </select>
               </label>
-              {formData.role === 'doctor' ? (
-                <label className="field">
-                  <span>所属科室</span>
-                  <select
-                    value={formData.deptCode}
-                    onChange={(event) => setFormData((current) => ({ ...current, deptCode: event.target.value }))}
-                    required
-                  >
-                    <option value="">请选择科室</option>
-                    {departments.map((department) => (
-                      <option key={department.id} value={department.id}>
-                        {department.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ) : null}
+              <label className="field">
+                <span>所属科室{formData.role !== 'doctor' ? '（可选）' : ''}</span>
+                <select
+                  value={formData.deptCode}
+                  onChange={(event) => setFormData((current) => ({ ...current, deptCode: event.target.value }))}
+                  required={formData.role === 'doctor'}
+                >
+                  <option value="">{formData.role === 'doctor' ? '请选择科室' : '无需选择'}</option>
+                  {departments.map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {department.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </>
           ) : null}
 
           <label className="field">
-            <span>{formData.role === 'admin' ? '管理员序列号' : formData.role === 'receptionist' ? '前台序列号' : '医生序列号'}</span>
+            <span>{formData.role === 'admin' ? '管理员序列号' : formData.role === 'receptionist' ? '前台序列号' : formData.role === 'nurse' ? '护士序列号' : '医生序列号'}</span>
             <input
               value={formData.serialNumber}
               onChange={(event) => setFormData((current) => ({ ...current, serialNumber: event.target.value }))}
@@ -1458,7 +1472,7 @@ function RegisterPage() {
     authApi.getAllHospitals()
       .then((result) => {
         if (active) {
-          setHospitals(Array.isArray(result) ? result : [])
+          setHospitals(activeOptions(result))
         }
       })
       .catch((error) => console.error('加载医院列表失败:', error))
@@ -1478,7 +1492,7 @@ function RegisterPage() {
     authApi.getHospitalDepartments(formData.hospitalId)
       .then((result) => {
         if (active) {
-          setDepartments(Array.isArray(result) ? result : [])
+          setDepartments(activeOptions(result))
         }
       })
       .catch((error) => console.error('加载科室列表失败:', error))
@@ -1601,6 +1615,7 @@ function RegisterPage() {
             <select value={formData.role} onChange={(event) => setFormData((current) => ({ ...current, role: event.target.value }))}>
               <option value="admin">管理员</option>
               <option value="doctor">医生</option>
+              <option value="nurse">护士</option>
               <option value="receptionist">前台</option>
             </select>
           </label>
@@ -1634,13 +1649,13 @@ function RegisterPage() {
               </label>
 
               <label className="field">
-                <span>所属科室</span>
+                <span>所属科室{formData.role === 'receptionist' ? '（可选）' : ''}</span>
                 <select
                   value={formData.deptCode}
                   onChange={(event) => setFormData((current) => ({ ...current, deptCode: event.target.value }))}
-                  required
+                  required={formData.role === 'doctor' || formData.role === 'nurse'}
                 >
-                  <option value="">请选择科室</option>
+                  <option value="">{formData.role === 'receptionist' ? '无需选择' : '请选择科室'}</option>
                   {departments.map((department) => (
                     <option key={department.id} value={department.id}>
                       {department.name}
@@ -2456,7 +2471,7 @@ function UserManagePage() {
 
   useEffect(() => {
     authApi.getAllHospitals()
-      .then((result) => setHospitals(Array.isArray(result) ? result : []))
+      .then((result) => setHospitals(activeOptions(result)))
       .catch((fetchError) => console.error('加载医院列表失败:', fetchError))
   }, [])
 
@@ -2467,7 +2482,7 @@ function UserManagePage() {
     }
 
     authApi.getHospitalDepartments(userForm.hospitalId)
-      .then((result) => setDepartments(Array.isArray(result) ? result : []))
+      .then((result) => setDepartments(activeOptions(result)))
       .catch((fetchError) => console.error('加载科室列表失败:', fetchError))
   }, [userForm.hospitalId])
 
@@ -2570,11 +2585,13 @@ function UserManagePage() {
         await authApi.updateUser(modal.payload.id, {
           fullName: userForm.fullName,
           role: userForm.role,
+          hospitalId: userForm.role === 'admin' ? null : trimToEmpty(userForm.hospitalId),
+          deptCode: userForm.role === 'admin' ? null : trimToEmpty(userForm.deptCode),
         })
       } else {
         await authApi.register({
-          hospitalId: userForm.hospitalId,
-          deptCode: userForm.deptCode,
+          hospitalId: userForm.role === 'admin' ? null : userForm.hospitalId,
+          deptCode: userForm.role === 'admin' ? null : userForm.deptCode,
           fullName: userForm.fullName,
           password: userForm.password,
           role: userForm.role,
@@ -2727,46 +2744,60 @@ function UserManagePage() {
 
       <Modal open={modal.type === 'create' || modal.type === 'edit'} title={modal.type === 'edit' ? '编辑用户' : '新增用户'} onClose={closeModal}>
         <form className="form-grid" onSubmit={submitUser}>
-          <label className="field">
-            <span>医院</span>
-            <select
-              value={userForm.hospitalId}
-              disabled={modal.type === 'edit'}
-              onChange={(event) => setUserForm((current) => ({ ...current, hospitalId: event.target.value, deptCode: '' }))}
-              required
-            >
-              <option value="">请选择医院</option>
-              {hospitals.map((hospital) => (
-                <option key={hospital.id} value={hospital.id}>
-                  {hospital.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>科室</span>
-            <select
-              value={userForm.deptCode}
-              disabled={modal.type === 'edit'}
-              onChange={(event) => setUserForm((current) => ({ ...current, deptCode: event.target.value }))}
-              required={userForm.role !== 'receptionist'}
-            >
-              <option value="">{userForm.role === 'receptionist' ? '无需选择（可选）' : '请选择科室'}</option>
-              {departments.map((department) => (
-                <option key={department.id} value={department.id}>
-                  {department.name}
-                </option>
-              ))}
-            </select>
-          </label>
+          {userForm.role !== 'admin' ? (
+            <>
+              <label className="field">
+                <span>医院</span>
+                <select
+                  value={userForm.hospitalId}
+                  onChange={(event) => setUserForm((current) => ({ ...current, hospitalId: event.target.value, deptCode: '' }))}
+                  required
+                >
+                  <option value="">请选择医院</option>
+                  {hospitals.map((hospital) => (
+                    <option key={hospital.id} value={hospital.id}>
+                      {hospital.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="field">
+                <span>科室{userForm.role === 'receptionist' ? '（可选）' : ''}</span>
+                <select
+                  value={userForm.deptCode}
+                  onChange={(event) => setUserForm((current) => ({ ...current, deptCode: event.target.value }))}
+                  required={userForm.role === 'doctor' || userForm.role === 'nurse'}
+                >
+                  <option value="">{userForm.role === 'receptionist' ? '无需选择（可选）' : '请选择科室'}</option>
+                  {departments.map((department) => (
+                    <option key={department.id} value={department.id}>
+                      {department.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </>
+          ) : null}
           <label className="field">
             <span>姓名</span>
             <input value={userForm.fullName} onChange={(event) => setUserForm((current) => ({ ...current, fullName: event.target.value }))} required />
           </label>
           <label className="field">
             <span>角色</span>
-            <select value={userForm.role} onChange={(event) => setUserForm((current) => ({ ...current, role: event.target.value }))}>
+            <select
+              value={userForm.role}
+              onChange={(event) => {
+                const role = event.target.value
+                setUserForm((current) => ({
+                  ...current,
+                  role,
+                  hospitalId: role === 'admin' ? '' : current.hospitalId,
+                  deptCode: role === 'admin' ? '' : current.deptCode,
+                }))
+              }}
+            >
               <option value="doctor">医生</option>
+              <option value="nurse">护士</option>
               <option value="receptionist">前台</option>
               <option value="admin">管理员</option>
             </select>
@@ -2880,7 +2911,7 @@ function HospitalManagePage() {
     setError('')
     try {
       const result = await authApi.getAllHospitals()
-      setHospitals(Array.isArray(result) ? result : [])
+      setHospitals(activeOptions(result))
     } catch (fetchError) {
       setError(fetchError.message || '获取医院列表失败。')
     } finally {
@@ -2898,7 +2929,7 @@ function HospitalManagePage() {
     setError('')
     try {
       const result = await authApi.getHospitalDepartments(hospitalId)
-      setDepartments(Array.isArray(result) ? result : [])
+      setDepartments(activeOptions(result))
     } catch (fetchError) {
       setError(fetchError.message || '获取科室列表失败。')
     } finally {

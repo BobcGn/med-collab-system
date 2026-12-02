@@ -44,4 +44,5 @@ dependencies {
     implementation(libs.logback.classic)
 
     testImplementation(libs.bundles.test.kotlin.ktor.server)
+    testImplementation(libs.h2)
 }

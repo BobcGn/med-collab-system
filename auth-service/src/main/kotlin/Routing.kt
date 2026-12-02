@@ -223,6 +223,10 @@ fun Application.configureRouting() {
         get("/hospitals/{hospitalId}/departments") {
             val hospitalId = call.parameters["hospitalId"] ?: throw Exception("缺少医院ID")
             val includeInactive = call.request.queryParameters["includeInactive"]?.toBoolean() ?: false
+            if (!includeInactive && !hospitalRepository.existsActiveById(hospitalId)) {
+                // 父医院已停用时，不再返回其科室
+                return@get call.respond(HttpStatusCode.OK, emptyList<DepartmentDto.DepartmentInfo>())
+            }
             val departments = if (includeInactive) {
                 departmentRepository.findAllDepartmentsByHospitalId(hospitalId)
             } else {

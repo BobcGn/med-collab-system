@@ -70,8 +70,8 @@ class UserService(
                 ?: throw AuthException.HospitalOrDepartmentIdInvalidException()
             val deptCode = user.deptCode?.trim()?.takeIf { it.isNotEmpty() && it.lowercase() != "null" } // receptionist 可为 null
 
-            // 只有 doctor 才必须选择科室
-            if (normalizedRole == "doctor") {
+            // 医生和护士必须选择科室
+            if (normalizedRole == "doctor" || normalizedRole == "nurse") {
                 if (deptCode == null) {
                     throw AuthException.HospitalOrDepartmentIdInvalidException()
                 }
@@ -88,6 +88,7 @@ class UserService(
             // 生成带角色前缀的用户名
             val rolePrefix = when (normalizedRole) {
                 "doctor" -> "DR"
+                "nurse" -> "NR"
                 "receptionist" -> "RC"
                 else -> "USR"
             }
@@ -326,7 +327,51 @@ class UserService(
             }
         )
 
-        return userRepository.updateUser(updatedUser)
+        val targetRole = updatedUser.role
+        var targetHospitalId = existingUser.hospitalId
+        var targetDeptCode = existingUser.deptCode
+
+        if (targetRole != null) {
+            when (targetRole) {
+                "admin" -> {
+                    // 管理员用户名是 ADMIN-{userSeq}，不能保留医院/科室
+                    targetHospitalId = null
+                    targetDeptCode = null
+                }
+                "doctor", "nurse" -> {
+                    val hospitalId = updatedUser.hospitalId?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: existingUser.hospitalId
+                        ?: throw AuthException.HospitalOrDepartmentIdInvalidException()
+                    val deptCode = updatedUser.deptCode?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: existingUser.deptCode
+                        ?: throw AuthException.HospitalOrDepartmentIdInvalidException()
+                    if (!userRepository.existsByHospitalAndDept(hospitalId, deptCode)) {
+                        throw AuthException.HospitalOrDepartmentIdInvalidException()
+                    }
+                    targetHospitalId = hospitalId
+                    targetDeptCode = deptCode
+                }
+                "receptionist" -> {
+                    val hospitalId = updatedUser.hospitalId?.trim()?.takeIf { it.isNotEmpty() }
+                        ?: existingUser.hospitalId
+                        ?: throw AuthException.HospitalOrDepartmentIdInvalidException()
+                    val deptCode = updatedUser.deptCode?.trim()?.takeIf { it.isNotEmpty() }
+                    if (deptCode != null && !userRepository.existsByHospitalAndDept(hospitalId, deptCode)) {
+                        throw AuthException.HospitalOrDepartmentIdInvalidException()
+                    }
+                    targetHospitalId = hospitalId
+                    targetDeptCode = deptCode
+                }
+                else -> throw AuthException.RoleInvalidException()
+            }
+        }
+
+        return userRepository.updateUser(
+            updatedUser,
+            scopeHospitalId = targetHospitalId,
+            scopeDeptCode = targetDeptCode,
+            applyScope = targetRole != null,
+        )
     }
 
     /**
@@ -494,8 +539,8 @@ class UserService(
             throw AuthException.RoleInvalidException()
         }
 
-        // 更新角色
-        return userRepository.updateUser(
+        // 更新角色，并同步调整医院/科室，保证计算出的 username 与登录输入一致
+        return updateUser(
             UserDto.UserUpdate(
                 id = userId,
                 role = newRole
@@ -553,11 +598,7 @@ class UserService(
         fullName: String? = null,
         role: String? = null
     ): Boolean {
-        // 验证用户是否存在
-        userRepository.findUserById(userId)
-            ?: throw AuthException.UserNotFoundException()
-
-        return userRepository.updateUser(
+        return updateUser(
             UserDto.UserUpdate(
                 id = userId,
                 fullName = fullName,
