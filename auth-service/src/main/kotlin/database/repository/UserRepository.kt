@@ -129,45 +129,9 @@ class UserRepository(
      */
     suspend fun findUserByUsername(username: String): UserDto.UserInfo? {
         return try {
-            val parts = username.split("-")
-
-            if (parts.size == 2 && parts[0] == "ADMIN") {
-                val userSeq = parts[1]
-                return transaction {
-                    UserEntity.find {
-                        (Users.hospitalId.isNull()) and
-                        (Users.deptCode.isNull()) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }.firstOrNull()?.let { entity -> buildUserInfo(entity) }
-                }
+            transaction {
+                findEntityByComputedUsername(username)?.let { entity -> buildUserInfo(entity) }
             }
-
-            val entity = if (parts.size == 4) {
-                val (_, hospitalId, deptCode, userSeq) = parts
-                transaction {
-                    UserEntity.find {
-                        (Users.hospitalId eq hospitalId) and
-                                (Users.deptCode eq deptCode) and
-                                (Users.userSeq eq userSeq) and
-                                (Users.isDeleted eq false)
-                    }.firstOrNull()
-                }
-            } else if (parts.size == 3) {
-                val (_, hospitalId, userSeq) = parts
-                transaction {
-                    UserEntity.find {
-                        (Users.hospitalId eq hospitalId) and
-                                (Users.deptCode.isNull()) and
-                                (Users.userSeq eq userSeq) and
-                                (Users.isDeleted eq false)
-                    }.firstOrNull()
-                }
-            } else {
-                return null
-            }
-
-            return entity?.let { buildUserInfo(it) }
         } catch (e: Exception) {
             throw Exception("查找用户失败: ${e.message}", e)
         }
@@ -180,39 +144,8 @@ class UserRepository(
      */
     suspend fun findUserByUsernameWithCredentials(username: String): UserDto.UserInfoWithCredentials? {
         return try {
-            val parts = username.split("-")
-
             transaction {
-                val entity = if (parts.size == 2 && parts[0] == "ADMIN") {
-                    // 管理员账号格式: ADMIN-{userSeq}
-                    val userSeq = parts[1]
-                    UserEntity.find {
-                        (Users.hospitalId.isNull()) and
-                        (Users.deptCode.isNull()) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }.firstOrNull()
-                } else if (parts.size == 4) {
-                    // 普通用户账号格式: {rolePrefix}-{hospitalId}-{deptCode}-{userSeq}
-                    val (_, hospitalId, deptCode, userSeq) = parts
-                    UserEntity.find {
-                        (Users.hospitalId eq hospitalId) and
-                        (Users.deptCode eq deptCode) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }.firstOrNull()
-                } else if (parts.size == 3) {
-                    // 无科室用户: {rolePrefix}-{hospitalId}-{userSeq}
-                    val (_, hospitalId, userSeq) = parts
-                    UserEntity.find {
-                        (Users.hospitalId eq hospitalId) and
-                        (Users.deptCode.isNull()) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }.firstOrNull()
-                } else {
-                    return@transaction null
-                }
+                val entity = findEntityByComputedUsername(username)
 
                 entity?.let {
                     // 获取医院名称
@@ -260,7 +193,12 @@ class UserRepository(
      * @param userUpdate
      * @return Boolean
      */
-    suspend fun updateUser(userUpdate: UserDto.UserUpdate): Boolean{
+    suspend fun updateUser(
+        userUpdate: UserDto.UserUpdate,
+        scopeHospitalId: String? = null,
+        scopeDeptCode: String? = null,
+        applyScope: Boolean = false,
+    ): Boolean{
         return try {
             val userId = userUpdate.id ?: throw Exception("缺少用户ID")
             transaction {
@@ -269,6 +207,10 @@ class UserRepository(
                     userUpdate.passwordHash?.let { user.passwordHash = it }
                     userUpdate.role?.let { user.role = it }
                     userUpdate.isFrozen?.let { user.isFrozen = it }
+                    if (applyScope) {
+                        user.hospitalId = scopeHospitalId
+                        user.deptCode = scopeDeptCode
+                    }
                     true
                 }?: false
             }
@@ -343,39 +285,7 @@ class UserRepository(
      */
     suspend fun existsByUsername(username: String): Boolean{
         return try {
-            val parts = username.split("-")
-
-            transaction {
-                val result = if (parts.size == 2 && parts[0] == "ADMIN") {
-                    val userSeq = parts[1]
-                    UserEntity.find {
-                        (Users.hospitalId.isNull()) and
-                        (Users.deptCode.isNull()) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }
-                } else if (parts.size == 4) {
-                    val (_, hospitalId, deptCode, userSeq) = parts
-                    UserEntity.find {
-                        (Users.hospitalId eq hospitalId) and
-                        (Users.deptCode eq deptCode) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }
-                } else if (parts.size == 3) {
-                    val (_, hospitalId, userSeq) = parts
-                    UserEntity.find {
-                        (Users.hospitalId eq hospitalId) and
-                        (Users.deptCode.isNull()) and
-                        (Users.userSeq eq userSeq) and
-                        (Users.isDeleted eq false)
-                    }
-                } else {
-                    return@transaction false
-                }
-
-                !result.empty()
-            }
+            transaction { findEntityByComputedUsername(username) != null }
         } catch (e: Exception) {
             throw Exception("检查用户失败", e)
         }
@@ -611,6 +521,40 @@ class UserRepository(
     }
 
     // ==================== 辅助方法 ====================
+    /**
+     * 按计算出的 username 精确匹配，不依赖按 '-' 分段解析。
+     * 支持医院/科室 ID 含连字符、admin 账号以及可选科室。
+     */
+    private fun findEntityByComputedUsername(username: String): UserEntity? {
+        val userSeq = username.substringAfterLast('-', "")
+        if (userSeq.isEmpty()) {
+            return null
+        }
+
+        val candidates = UserEntity.find {
+            (Users.userSeq eq userSeq) and (Users.isDeleted eq false)
+        }.toList()
+
+        candidates.firstOrNull { it.username == username }?.let { return it }
+
+        // 前台等角色可能绑定了科室，但登录时科室是可选的。
+        // 回退到“角色前缀 + 医院 + 序列号”，且只接受唯一的匹配。
+        val prefix = username.substringBefore('-', "")
+        val role = when (prefix) {
+            "ADMIN" -> "admin"
+            "DR" -> "doctor"
+            "NR" -> "nurse"
+            "RC" -> "receptionist"
+            else -> return null
+        }
+        val relaxedMatches = candidates.filter { entity ->
+            entity.role == role &&
+                entity.hospitalId != null &&
+                "$prefix-${entity.hospitalId}-${entity.userSeq}" == username
+        }
+        return relaxedMatches.singleOrNull()
+    }
+
     private fun buildUserInfo(entity: UserEntity): UserDto.UserInfo {
         val hospitalName = if (entity.hospitalId != null) {
             HospitalEntity.findById(entity.hospitalId!!)?.name ?: entity.hospitalId

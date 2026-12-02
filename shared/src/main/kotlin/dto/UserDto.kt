@@ -121,6 +121,8 @@ sealed class UserDto {
         val fullName: String? = null,
         val passwordHash: String? = null,
         val role: String? = null,
+        val hospitalId: String? = null,
+        val deptCode: String? = null,
         val isFrozen: Boolean? = null
     ) : UserDto()
 

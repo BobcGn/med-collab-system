@@ -1,6 +1,8 @@
 package com.example.database.repository
 
+import database.entity.DepartmentEntity
 import database.entity.HospitalEntity
+import database.table.Departments
 import database.table.Hospitals
 import dto.HospitalDto
 import org.jetbrains.exposed.sql.*
@@ -111,10 +113,12 @@ class HospitalRepository {
     suspend fun deleteHospital(id: String): Boolean {
         return try {
             transaction {
-                HospitalEntity.findById(id)?.let { entity ->
-                    entity.isActive = false
-                    true
-                } ?: false
+                val hospital = HospitalEntity.findById(id) ?: return@transaction false
+                hospital.isActive = false
+                DepartmentEntity.find { Departments.hospitalId eq id }.forEach { department ->
+                    department.isActive = false
+                }
+                true
             }
         } catch (e: Exception) {
             throw Exception("删除医院失败: ${e.message}")

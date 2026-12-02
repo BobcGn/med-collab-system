@@ -37,16 +37,16 @@
 | --- | --- |
 | `UserRegister` | `role: String` 必填；`password: String` 必填；`fullName: String` 必填；`hospitalId: String? = null`；`deptCode: String? = null`；`username: String? = null`（接收但不用于自定义用户名） |
 | `UserLogin` | `username: String`、`password: String`，均必填 |
-| `UserUpdate` | `id: String? = null`（路由用路径 ID 覆盖）；`username/fullName/passwordHash/role: String? = null`；`isFrozen: Boolean? = null` |
+| `UserUpdate` | `id: String? = null`（路由用路径 ID 覆盖）；`username/fullName/passwordHash/role/hospitalId/deptCode: String? = null`；`isFrozen: Boolean? = null` |
 
 注册实际规则：
 
 - `role` 去首尾空白并转小写，只允许 `admin/doctor/nurse/receptionist`；姓名去首尾空白后不得为空。
 - 密码至少 8 位，含小写、大写字母及数字。修改/重置密码使用同一强度规则；没有实际执行“新旧密码必须不同”的检查。
 - `admin` 不绑定医院或科室，提交的组织字段不用于创建。
-- 非管理员必须提供去空白后的非空 `hospitalId`。`doctor` 必须提供有效的激活科室及激活医院；`nurse/receptionist` 科室可缺省，若提供则同样校验医院+科室。**科室缺省时没有单独验证医院存在且激活**。空科室或字符串 `"null"` 视为无科室。
-- 用户 ID 为 UUID，`userSeq` 为当前毫秒时间戳的后 6 位，没有唯一性/并发可靠性承诺。用户名由[实体](src/main/kotlin/database/entity/UserEntity.kt)计算：无医院为 `ADMIN-{userSeq}`，有医院为 `{DR|NR|RC|USR}-{hospitalId}[-{deptCode}]-{userSeq}`，不存储请求中的自定义 `username`。
-- `UserUpdate` 的 null 字段不更新，不能用于清空字段。仓储实际只写 `fullName/passwordHash/role/isFrozen`，不写 `username`；通用更新不校验角色枚举或姓名非空，也不修改组织归属。
+- 非管理员必须提供去空白后的非空 `hospitalId`。`doctor/nurse` 必须提供有效的激活科室及激活医院；`receptionist` 科室可缺省，若提供则同样校验医院+科室。空科室或字符串 `"null"` 视为无科室。
+- 用户 ID 为 UUID，`userSeq` 为当前毫秒时间戳的后 6 位，没有唯一性/并发可靠性承诺。用户名由[实体](src/main/kotlin/database/entity/UserEntity.kt)计算：`admin`（即使历史数据残留医院/科室）或无医院为 `ADMIN-{userSeq}`，非管理员有医院为 `{DR|NR|RC|USR}-{hospitalId}[-{deptCode}]-{userSeq}`，不存储请求中的自定义 `username`。登录按计算出的 username **精确匹配**，也接受前台账号省略科室的 `RC-{hospitalId}-{userSeq}` 形式。
+- `UserUpdate` 的 null 字段默认不更新。传入 `role` 时会同步校验并写入组织归属：`admin` 清空 `hospitalId/deptCode`；`doctor/nurse` 必须有有效医院+科室；`receptionist` 科室可选。其他更新仍只写 `fullName/passwordHash/role/isFrozen`，不写 `username`。
 
 以下仅为请求形状示例，所有占位字符串均非真实凭据，也不保证通过业务校验：
 
@@ -125,7 +125,7 @@
 | --- | --- | --- |
 | `GET /hospitals` | `includeInactive: Boolean = false`，按字符串 `toBoolean()` 解析 | 200 `HospitalInfo[]`；默认仅激活，true 时包含停用 |
 | `GET /hospitals/{id}` | 无 | 200 `HospitalInfo`，可返回停用医院；不存在 404 `{error: "医院不存在"}` |
-| `GET /hospitals/{hospitalId}/departments` | `includeInactive: Boolean = false` | 200 `DepartmentInfo[]`；仅按科室所属医院和可选激活状态筛选，不先验证医院是否存在/激活 |
+| `GET /hospitals/{hospitalId}/departments` | `includeInactive: Boolean = false` | 200 `DepartmentInfo[]`；默认仅返回激活科室，且父医院未激活/不存在时返回空数组；`includeInactive=true` 时不过滤父医院状态 |
 | `GET /departments/{id}` | 无 | 200 `DepartmentInfo`，可返回停用科室；不存在 404 `{error: "部门不存在"}` |
 
 这些读取没有 JWT 要求；停用不等于目录数据不可公开读取。
@@ -153,7 +153,7 @@
 
 | 方法与路径 | 实际鉴权 | 请求 body | 源码正常响应 / 额外行为 |
 | --- | --- | --- | --- |
-| `PUT /users/{id}` | 仅 JWT | `UserUpdate` | 200 `{success: Boolean}`；路径覆盖 body.id；不存在 404。可写角色、冻结、摘要等，但 username 不落库 |
+| `PUT /users/{id}` | 仅 JWT | `UserUpdate` | 200 `{success: Boolean}`；路径覆盖 body.id；不存在 404。可写角色、冻结、摘要等；传 `role` 时同步调整/校验医院与科室（admin 清空，doctor/nurse 必填），username 仍不落库 |
 | `PUT /password` | JWT，目标是 token subject | `oldPassword: String`、`newPassword: String` 必填 | 200 `{success: Boolean}`；旧密码错误 400/5002，弱新密码 400/5001 |
 | `PUT /users/{id}/password` | **仅 JWT，不检查管理员/本人/旧密码** | `newPassword: String` 必填 | 200 `{success: Boolean}`；目标不存在 404，新密码弱 400/5001 |
 | `PUT /username` | JWT，目标是 token subject | `newUsername: String` 必填 | 200 `{success: Boolean}`；按账号分段检查占用，已存在 409；**仓储未写 username，即使 true 也不能据此认定改名成功** |
@@ -177,7 +177,7 @@ Map 请求缺少上述必填键时路由一般抛普通 `Exception`，按 500 �
 | --- | --- | --- |
 | `POST /hospitals` | `HospitalCreate` | 201 `{hospitalId: String}`；ID 已存在（包括停用）400/4001 |
 | `PUT /hospitals/{id}` | `HospitalUpdate` | 200 `{success: true}`；不存在 404 `{error: "医院不存在"}` |
-| `DELETE /hospitals/{id}` | 无 | 200 `{success: true}`，停用；不存在同上 404 |
+| `DELETE /hospitals/{id}` | 无 | 200 `{success: true}`；在同一事务内停用医院及其全部科室；不存在同上 404 |
 | `POST /departments` | `DepartmentCreate` | 201 `{departmentId: String}`；医院不存在/未激活 400/4003；同医院同 ID 已存在 400/4002；其他主键冲突可能进入通用 500 |
 | `PUT /departments/{id}` | `DepartmentUpdate` | 200 `{success: true}`；不存在 404 `{error: "部门不存在"}` |
 | `DELETE /departments/{id}` | 无 | 200 `{success: true}`，停用；不存在同上 404 |

@@ -27,7 +27,7 @@ class UserEntity(id: EntityID<String>) : Entity<String>(id) {
     // receptionist -> RC-{hospitalId}-{deptCode}-{userSeq}
     val username: String
         get() {
-            if (hospitalId == null) return "ADMIN-$userSeq"
+            if (role == "admin" || hospitalId == null) return "ADMIN-$userSeq"
             val prefix = when (role) {
                 "doctor" -> "DR"
                 "nurse" -> "NR"
