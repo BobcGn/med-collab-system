@@ -9,15 +9,21 @@ import {
   Badge,
   Button,
   Card,
+  Descriptions,
   Empty,
+  Form,
   Input,
   Layout,
   Menu,
+  Pagination,
+  Popconfirm,
+  Radio,
   Select,
   Space,
   Spin,
   Statistic,
   Table,
+  Tabs,
   Tag,
 } from 'antd'
 
@@ -43,7 +49,6 @@ import {
   formatGender,
   formatPatientStatus,
   roleLabel,
-  statusClassName,
   trimToEmpty,
 } from './lib/display'
 import {
@@ -65,12 +70,7 @@ import {
 import { buildRegionVisual } from './lib/regionVisual'
 import {
   AppLink,
-  EmptyBlock,
-  ErrorBlock,
-  LoadingBlock,
   Modal,
-  PaginationBar,
-  ProfileField,
 } from './components/shared'
 import { PatientTable, buildPatientColumns } from './components/PatientTable'
 
@@ -393,14 +393,7 @@ function AppShell({ children }) {
 
 function LoginPage({ redirectTo }) {
   const { location, navigate } = useRouter()
-  const [formData, setFormData] = useState({
-    identifier: '',
-    role: 'doctor',
-    hospitalId: '',
-    deptCode: '',
-    serialNumber: '',
-    password: '',
-  })
+  const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [resolvedAccount, setResolvedAccount] = useState(null)
@@ -410,31 +403,34 @@ function LoginPage({ redirectTo }) {
   const [departments, setDepartments] = useState([])
   const [directoryError, setDirectoryError] = useState('')
 
+  const identifier = Form.useWatch('identifier', form) ?? ''
+  const role = Form.useWatch('role', form) ?? 'doctor'
+  const hospitalId = Form.useWatch('hospitalId', form) ?? ''
+  const deptCode = Form.useWatch('deptCode', form) ?? ''
+
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const requestedRole = params.get('role')
-    const role = ['admin', 'doctor', 'nurse', 'receptionist'].includes(requestedRole) ? requestedRole : 'doctor'
+    const nextRole = ['admin', 'doctor', 'nurse', 'receptionist'].includes(requestedRole) ? requestedRole : 'doctor'
     const serialNumber = trimToEmpty(params.get('serialNumber'))
-    const hospitalId = trimToEmpty(params.get('hospitalId'))
-    const deptCode = trimToEmpty(params.get('deptCode'))
+    const nextHospitalId = trimToEmpty(params.get('hospitalId'))
+    const nextDeptCode = trimToEmpty(params.get('deptCode'))
 
-    if (!params.has('role') && !serialNumber && !hospitalId && !deptCode) {
+    if (!params.has('role') && !serialNumber && !nextHospitalId && !nextDeptCode) {
       return
     }
 
-    setFormData((current) => ({
-      ...current,
-      identifier: serialNumber || current.identifier,
-      role,
-      hospitalId: role === 'admin' ? '' : hospitalId,
-      deptCode: role === 'admin' ? '' : deptCode,
-      serialNumber,
-    }))
-  }, [location.search])
+    form.setFieldsValue({
+      identifier: serialNumber || form.getFieldValue('identifier') || '',
+      role: nextRole,
+      hospitalId: nextRole === 'admin' ? '' : nextHospitalId,
+      deptCode: nextRole === 'admin' ? '' : nextDeptCode,
+    })
+  }, [location.search, form])
 
   useEffect(() => {
-    const identifier = trimToEmpty(formData.identifier)
-    if (!isFullAccountIdentifier(identifier)) {
+    const currentIdentifier = trimToEmpty(identifier)
+    if (!isFullAccountIdentifier(currentIdentifier)) {
       setResolvedAccount(null)
       setResolveError('')
       setResolving(false)
@@ -447,19 +443,17 @@ function LoginPage({ redirectTo }) {
     setResolveError('')
 
     const timer = setTimeout(() => {
-      authApi.resolveAccount(identifier)
+      authApi.resolveAccount(currentIdentifier)
         .then((result) => {
           if (!active) {
             return
           }
           setResolvedAccount(result)
-          setFormData((current) => ({
-            ...current,
-            role: result.role || current.role,
+          form.setFieldsValue({
+            role: result.role || form.getFieldValue('role'),
             hospitalId: result.hospitalId || '',
             deptCode: result.deptCode || '',
-            serialNumber: result.userSeq || '',
-          }))
+          })
         })
         .catch((error) => {
           if (!active) {
@@ -483,19 +477,11 @@ function LoginPage({ redirectTo }) {
       active = false
       clearTimeout(timer)
     }
-  }, [formData.identifier])
+  }, [identifier, form])
 
   const handleIdentifierChange = (event) => {
-    const value = event.target.value
-    const trimmed = value.trim()
-
-    setFormData((current) => ({
-      ...current,
-      identifier: value,
-      serialNumber: SERIAL_PATTERN.test(trimmed) ? trimmed : '',
-    }))
     setErrorMessage('')
-
+    const trimmed = event.target.value.trim()
     if (!isFullAccountIdentifier(trimmed)) {
       setResolvedAccount(null)
       setResolveError('')
@@ -524,13 +510,13 @@ function LoginPage({ redirectTo }) {
   }, [])
 
   useEffect(() => {
-    if (!formData.hospitalId) {
+    if (!hospitalId) {
       setDepartments([])
       return
     }
 
     let active = true
-    authApi.getHospitalDepartments(formData.hospitalId)
+    authApi.getHospitalDepartments(hospitalId)
       .then((result) => {
         if (active) {
           setDepartments(activeOptions(result))
@@ -546,35 +532,45 @@ function LoginPage({ redirectTo }) {
     return () => {
       active = false
     }
-  }, [formData.hospitalId])
+  }, [hospitalId])
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
+  const knownIdentifier = trimToEmpty(identifier)
+  const serialNumber = SERIAL_PATTERN.test(knownIdentifier) ? knownIdentifier : ''
+  const loginUsernamePreview = resolvedAccount?.username
+    || buildLoginUsername({ role, hospitalId, deptCode, serialNumber })
+  const accountLocked = Boolean(resolvedAccount) || resolving
+
+  const handleSubmit = async (values) => {
     setErrorMessage('')
 
-    const identifier = trimToEmpty(formData.identifier)
+    const submittedIdentifier = trimToEmpty(values.identifier)
     let username = ''
 
-    if (isFullAccountIdentifier(identifier)) {
+    if (isFullAccountIdentifier(submittedIdentifier)) {
       if (!resolvedAccount) {
         setErrorMessage(resolving ? '正在匹配账号，请稍候。' : '请检查完整用户名或用户 ID。')
         return
       }
       username = resolvedAccount.username
     } else {
-      if (!SERIAL_PATTERN.test(identifier)) {
+      if (!SERIAL_PATTERN.test(submittedIdentifier)) {
         setErrorMessage('请输入 6 位序列号，或粘贴管理员提供的完整用户名/用户 ID。')
         return
       }
-      if (formData.role !== 'admin' && !trimToEmpty(formData.hospitalId)) {
+      if (values.role !== 'admin' && !trimToEmpty(values.hospitalId)) {
         setErrorMessage('请输入 6 位序列号，并选择医院。')
         return
       }
-      if ((formData.role === 'doctor' || formData.role === 'nurse') && !trimToEmpty(formData.deptCode)) {
+      if ((values.role === 'doctor' || values.role === 'nurse') && !trimToEmpty(values.deptCode)) {
         setErrorMessage('请输入 6 位序列号，并选择科室。')
         return
       }
-      username = buildLoginUsername({ ...formData, serialNumber: identifier })
+      username = buildLoginUsername({
+        role: values.role,
+        hospitalId: values.hospitalId,
+        deptCode: values.deptCode,
+        serialNumber: submittedIdentifier,
+      })
     }
 
     if (!username) {
@@ -586,13 +582,12 @@ function LoginPage({ redirectTo }) {
     try {
       const result = await authApi.login({
         username,
-        password: formData.password,
+        password: values.password,
       })
 
       authStore.setToken(result.token)
       authStore.setCurrentUser(result.user)
 
-      // 根据角色跳转到不同首页
       const userRole = result.user?.role
       const redirectMap = {
         admin: redirectTo || '/dashboard',
@@ -608,171 +603,143 @@ function LoginPage({ redirectTo }) {
     }
   }
 
-  const loginUsernamePreview = resolvedAccount?.username || buildLoginUsername(formData)
-  const accountLocked = Boolean(resolvedAccount) || resolving
-
   return (
     <div className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
+      <div className="auth-card">
         <div className="auth-header">
           <div className="shell-kicker">React Client</div>
           <h2>医工协同创新平台</h2>
           <p>请输入账号信息以继续访问平台。</p>
         </div>
 
-        <div className="form-grid">
-          <label className="field">
-            <span>账号 / 序列号</span>
-            <input
-              value={formData.identifier}
-              onChange={handleIdentifierChange}
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark={false}
+          initialValues={{
+            identifier: '',
+            role: 'doctor',
+            hospitalId: '',
+            deptCode: '',
+            password: '',
+          }}
+          onFinish={handleSubmit}
+        >
+          <Form.Item
+            name="identifier"
+            label="账号 / 序列号"
+            rules={[{ required: true, message: '请输入 6 位序列号，或完整用户名 / 用户 ID' }]}
+          >
+            <Input
               placeholder="6 位序列号，或粘贴完整用户名 / 用户 ID"
               autoComplete="username"
-              required
+              onChange={handleIdentifierChange}
             />
-          </label>
-          <label className="field">
-            <span>身份选择</span>
-            <div className="segmented-control">
-              <button
-                type="button"
-                className={formData.role === 'admin' ? 'active' : ''}
-                disabled={accountLocked}
-                onClick={() => setFormData((current) => ({ ...current, role: 'admin', hospitalId: '', deptCode: '' }))}
-              >
-                管理员
-              </button>
-              <button
-                type="button"
-                className={formData.role === 'doctor' ? 'active' : ''}
-                disabled={accountLocked}
-                onClick={() => setFormData((current) => ({ ...current, role: 'doctor', hospitalId: '', deptCode: '' }))}
-              >
-                医生
-              </button>
-              <button
-                type="button"
-                className={formData.role === 'nurse' ? 'active' : ''}
-                disabled={accountLocked}
-                onClick={() => setFormData((current) => ({ ...current, role: 'nurse', hospitalId: '', deptCode: '' }))}
-              >
-                护士
-              </button>
-              <button
-                type="button"
-                className={formData.role === 'receptionist' ? 'active' : ''}
-                disabled={accountLocked}
-                onClick={() => setFormData((current) => ({ ...current, role: 'receptionist', hospitalId: '', deptCode: '' }))}
-              >
-                前台
-              </button>
-            </div>
-          </label>
+          </Form.Item>
 
-          {formData.role !== 'admin' ? (
+          <Form.Item name="role" label="身份选择">
+            <Radio.Group
+              optionType="button"
+              buttonStyle="solid"
+              disabled={accountLocked}
+              options={[
+                { value: 'admin', label: '管理员' },
+                { value: 'doctor', label: '医生' },
+                { value: 'nurse', label: '护士' },
+                { value: 'receptionist', label: '前台' },
+              ]}
+            />
+          </Form.Item>
+
+          {role !== 'admin' ? (
             <>
-              <label className="field">
-                <span>所属医院</span>
-                <select
-                  value={formData.hospitalId}
-                  onChange={(event) => {
-                    const hospitalId = event.target.value
-                    setFormData((current) => ({ ...current, hospitalId, deptCode: '' }))
-                  }}
+              <Form.Item
+                name="hospitalId"
+                label="所属医院"
+                rules={[{ required: true, message: '请选择医院' }]}
+              >
+                <Select
+                  placeholder="请选择医院"
                   disabled={accountLocked}
-                  required
-                >
-                  <option value="">请选择医院</option>
-                  {hospitals.map((hospital) => (
-                    <option key={hospital.id} value={hospital.id}>
-                      {hospital.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>所属科室{formData.role !== 'doctor' ? '（可选）' : ''}</span>
-                <select
-                  value={formData.deptCode}
-                  onChange={(event) => setFormData((current) => ({ ...current, deptCode: event.target.value }))}
+                  options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                />
+              </Form.Item>
+              <Form.Item
+                name="deptCode"
+                label={role === 'doctor' ? '所属科室' : '所属科室（可选）'}
+                rules={[{ required: role === 'doctor', message: '请选择科室' }]}
+              >
+                <Select
+                  placeholder={role === 'doctor' ? '请选择科室' : '无需选择'}
                   disabled={accountLocked}
-                  required={formData.role === 'doctor'}
-                >
-                  <option value="">{formData.role === 'doctor' ? '请选择科室' : '无需选择'}</option>
-                  {departments.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                />
+              </Form.Item>
             </>
           ) : null}
 
-          <label className="field">
-            <span>密码</span>
-            <input
-              type="password"
-              value={formData.password}
-              onChange={(event) => setFormData((current) => ({ ...current, password: event.target.value }))}
-              placeholder="请输入密码"
-              required
+          <Form.Item
+            name="password"
+            label="密码"
+            rules={[{ required: true, message: '请输入密码' }]}
+          >
+            <Input.Password placeholder="请输入密码" autoComplete="current-password" />
+          </Form.Item>
+
+          {resolving ? <Alert className="state-block" type="info" showIcon title="正在匹配账号..." /> : null}
+          {directoryError ? <Alert className="state-block" type="error" showIcon title={directoryError} /> : null}
+          {resolveError ? <Alert className="state-block" type="error" showIcon title={resolveError} /> : null}
+          {resolvedAccount ? (
+            <Alert
+              className="state-block"
+              type="info"
+              showIcon
+              title={`已自动匹配：${roleLabel(resolvedAccount.role)} · ${resolvedAccount.hospitalName || resolvedAccount.hospitalId || '无医院'} · ${resolvedAccount.deptName || resolvedAccount.deptCode || '无科室'} · 序列号 ${resolvedAccount.userSeq}`}
             />
-          </label>
-        </div>
+          ) : null}
+          {!resolvedAccount && serialNumber && (!hospitalId || ((role === 'doctor' || role === 'nurse') && !deptCode)) ? (
+            <Alert className="state-block" type="info" showIcon title="6 位序列号需要配合医院/科室登录，请选择后再提交。" />
+          ) : null}
 
-        {resolving ? <div className="alert-banner info-banner">正在匹配账号...</div> : null}
-        {directoryError ? <div className="alert-banner error-banner">{directoryError}</div> : null}
-        {resolveError ? <div className="alert-banner error-banner">{resolveError}</div> : null}
-        {resolvedAccount ? (
-          <div className="alert-banner info-banner">
-            已自动匹配：{roleLabel(resolvedAccount.role)} · {resolvedAccount.hospitalName || resolvedAccount.hospitalId || '无医院'} · {resolvedAccount.deptName || resolvedAccount.deptCode || '无科室'} · 序列号 {resolvedAccount.userSeq}
-          </div>
-        ) : null}
-        {!resolvedAccount && SERIAL_PATTERN.test(trimToEmpty(formData.identifier)) && (!formData.hospitalId || ((formData.role === 'doctor' || formData.role === 'nurse') && !formData.deptCode)) ? (
-          <div className="alert-banner info-banner">6 位序列号需要配合医院/科室登录，请选择后再提交。</div>
-        ) : null}
+          <Alert
+            className="state-block"
+            type="info"
+            title={(
+              <span>
+                当前登录账号：<code className="inline-code">{loginUsernamePreview || '请输入 6 位序列号，或粘贴完整用户名/用户 ID'}</code>
+              </span>
+            )}
+          />
 
-        <div className="alert-banner info-banner">
-          当前登录账号：
-          <code className="inline-code">
-            {loginUsernamePreview || '请输入 6 位序列号，或粘贴完整用户名/用户 ID'}
-          </code>
-        </div>
+          {errorMessage ? <Alert className="state-block" type="error" showIcon title={errorMessage} /> : null}
 
-        {errorMessage ? <div className="alert-banner error-banner">{errorMessage}</div> : null}
-
-        <div className="auth-actions">
-          <button type="submit" className="button button-primary" disabled={loading}>
-            {loading ? '登录中...' : '登录'}
-          </button>
-          <AppLink to="/register" className="text-link">
-            还没有账号？立即注册
-          </AppLink>
-        </div>
-      </form>
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading}>
+              登录
+            </Button>
+            <AppLink to="/register" className="text-link">还没有账号？立即注册</AppLink>
+          </Space>
+        </Form>
+      </div>
     </div>
   )
 }
 
 function RegisterPage() {
   const { navigate } = useRouter()
-  const [formData, setFormData] = useState({
-    role: 'doctor',
-    hospitalId: '',
-    deptCode: '',
-    fullName: '',
-    password: '',
-  })
-  const [confirmPassword, setConfirmPassword] = useState('')
+  const [form] = Form.useForm()
   const [loading, setLoading] = useState(false)
   const [errorMessage, setErrorMessage] = useState('')
   const [registerSuccess, setRegisterSuccess] = useState(false)
   const [registeredAccount, setRegisteredAccount] = useState(null)
   const [copySuccess, setCopySuccess] = useState(false)
+  const [copyError, setCopyError] = useState(false)
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
   const [directoryError, setDirectoryError] = useState('')
+
+  const role = Form.useWatch('role', form) || 'doctor'
+  const hospitalId = Form.useWatch('hospitalId', form)
 
   useEffect(() => {
     let active = true
@@ -795,13 +762,13 @@ function RegisterPage() {
   }, [])
 
   useEffect(() => {
-    if (!formData.hospitalId || formData.role === 'admin') {
+    if (!hospitalId || role === 'admin') {
       setDepartments([])
       return
     }
 
     let active = true
-    authApi.getHospitalDepartments(formData.hospitalId)
+    authApi.getHospitalDepartments(hospitalId)
       .then((result) => {
         if (active) {
           setDepartments(activeOptions(result))
@@ -817,28 +784,19 @@ function RegisterPage() {
     return () => {
       active = false
     }
-  }, [formData.hospitalId, formData.role])
+  }, [hospitalId, role])
 
-  const handleSubmit = async (event) => {
-    event.preventDefault()
+  const handleFinish = async (values) => {
     setLoading(true)
     setErrorMessage('')
 
     try {
-      if (formData.password !== confirmPassword) {
-        throw new Error('两次输入的密码不一致')
-      }
-
-      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(formData.password)) {
-        throw new Error('密码强度不足，请至少输入 8 位并包含大小写字母和数字。')
-      }
-
       const response = await authApi.register({
-        role: formData.role,
-        hospitalId: formData.role === 'admin' ? null : trimToEmpty(formData.hospitalId),
-        deptCode: formData.role === 'admin' ? null : trimToEmpty(formData.deptCode),
-        fullName: trimToEmpty(formData.fullName),
-        password: formData.password,
+        role: values.role,
+        hospitalId: values.role === 'admin' ? null : trimToEmpty(values.hospitalId),
+        deptCode: values.role === 'admin' ? null : trimToEmpty(values.deptCode),
+        fullName: trimToEmpty(values.fullName),
+        password: values.password,
       })
 
       const username = response?.user?.username || ''
@@ -847,11 +805,11 @@ function RegisterPage() {
         : username.split('-').pop() || username
 
       setRegisteredAccount({
-        role: response?.user?.role || formData.role,
+        role: response?.user?.role || values.role,
         username,
         serialNumber,
-        hospitalId: response?.user?.hospitalId || trimToEmpty(formData.hospitalId),
-        deptCode: response?.user?.deptCode || trimToEmpty(formData.deptCode),
+        hospitalId: response?.user?.hospitalId || trimToEmpty(values.hospitalId),
+        deptCode: response?.user?.deptCode || trimToEmpty(values.deptCode),
       })
       setRegisterSuccess(true)
     } catch (error) {
@@ -865,9 +823,11 @@ function RegisterPage() {
     try {
       await navigator.clipboard.writeText(registeredAccount?.serialNumber || '')
       setCopySuccess(true)
+      setCopyError(false)
       window.setTimeout(() => setCopySuccess(false), 1500)
     } catch (error) {
       console.error('复制失败:', error)
+      setCopyError(true)
     }
   }
 
@@ -886,32 +846,17 @@ function RegisterPage() {
             <p>请记录以下登录信息。返回登录页后将自动为你填入可登录的账号信息。</p>
           </div>
           <div className="serial-display">{registeredAccount?.serialNumber}</div>
-          <div className="detail-grid">
-            <div className="profile-field">
-              <span>完整账号</span>
-              <strong>{registeredAccount?.username || '-'}</strong>
-            </div>
-            <div className="profile-field">
-              <span>角色</span>
-              <strong>{roleLabel(registeredAccount?.role)}</strong>
-            </div>
-            <div className="profile-field">
-              <span>所属医院</span>
-              <strong>{registeredAccount?.hospitalId || '-'}</strong>
-            </div>
-            <div className="profile-field">
-              <span>所属科室</span>
-              <strong>{registeredAccount?.deptCode || '-'}</strong>
-            </div>
-          </div>
-          <div className="auth-actions">
-            <button type="button" className="button button-secondary" onClick={copySerialNumber}>
-              {copySuccess ? '已复制' : '复制序列号'}
-            </button>
-            <button type="button" className="button button-primary" onClick={navigateToLoginWithAccount}>
-              前往登录
-            </button>
-          </div>
+          <Descriptions column={1} size="small" bordered>
+            <Descriptions.Item label="完整账号">{registeredAccount?.username || '-'}</Descriptions.Item>
+            <Descriptions.Item label="角色">{roleLabel(registeredAccount?.role)}</Descriptions.Item>
+            <Descriptions.Item label="所属医院">{registeredAccount?.hospitalId || '-'}</Descriptions.Item>
+            <Descriptions.Item label="所属科室">{registeredAccount?.deptCode || '-'}</Descriptions.Item>
+          </Descriptions>
+          {copyError ? <Alert className="state-block" type="error" showIcon title="复制失败，请手动选中序列号复制。" /> : null}
+          <Space style={{ marginTop: 16 }}>
+            <Button onClick={copySerialNumber}>{copySuccess ? '已复制' : '复制序列号'}</Button>
+            <Button type="primary" onClick={navigateToLoginWithAccount}>前往登录</Button>
+          </Space>
         </div>
       </div>
     )
@@ -919,105 +864,119 @@ function RegisterPage() {
 
   return (
     <div className="auth-page">
-      <form className="auth-card auth-card-wide" onSubmit={handleSubmit}>
+      <div className="auth-card auth-card-wide">
         <div className="auth-header">
           <div className="shell-kicker">Create Account</div>
           <h2>创建平台账号</h2>
           <p>管理员和医护用户都可以通过当前表单注册。</p>
         </div>
 
-        <div className="form-grid two-column">
-          <label className="field">
-            <span>角色</span>
-            <select value={formData.role} onChange={(event) => setFormData((current) => ({ ...current, role: event.target.value }))}>
-              <option value="admin">管理员</option>
-              <option value="doctor">医生</option>
-              <option value="nurse">护士</option>
-              <option value="receptionist">前台</option>
-            </select>
-          </label>
+        {directoryError ? <Alert className="state-block" type="error" showIcon title={directoryError} /> : null}
+        {errorMessage ? <Alert className="state-block" type="error" showIcon title={errorMessage} /> : null}
 
-          <label className="field">
-            <span>姓名</span>
-            <input
-              value={formData.fullName}
-              onChange={(event) => setFormData((current) => ({ ...current, fullName: event.target.value }))}
-              placeholder="请输入姓名"
-              required
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark
+          initialValues={{ role: 'doctor', fullName: '', hospitalId: '', deptCode: '', password: '', confirmPassword: '' }}
+          onFinish={handleFinish}
+          onValuesChange={(changed) => {
+            if ('role' in changed || 'hospitalId' in changed) {
+              form.setFieldValue('deptCode', '')
+            }
+          }}
+        >
+          <Form.Item name="role" label="角色" rules={[{ required: true, message: '请选择角色' }]}>
+            <Select
+              options={[
+                { value: 'admin', label: '管理员' },
+                { value: 'doctor', label: '医生' },
+                { value: 'nurse', label: '护士' },
+                { value: 'receptionist', label: '前台' },
+              ]}
             />
-          </label>
+          </Form.Item>
 
-          {formData.role !== 'admin' ? (
+          <Form.Item
+            name="fullName"
+            label="姓名"
+            rules={[{ required: true, message: '请输入姓名' }]}
+          >
+            <Input placeholder="请输入姓名" />
+          </Form.Item>
+
+          {role !== 'admin' ? (
             <>
-              <label className="field">
-                <span>所属医院</span>
-                <select
-                  value={formData.hospitalId}
-                  onChange={(event) => setFormData((current) => ({ ...current, hospitalId: event.target.value, deptCode: '' }))}
-                  required
-                >
-                  <option value="">请选择医院</option>
-                  {hospitals.map((hospital) => (
-                    <option key={hospital.id} value={hospital.id}>
-                      {hospital.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Form.Item
+                name="hospitalId"
+                label="所属医院"
+                rules={[{ required: true, message: '请选择医院' }]}
+              >
+                <Select
+                  placeholder="请选择医院"
+                  options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                />
+              </Form.Item>
 
-              <label className="field">
-                <span>所属科室{formData.role === 'receptionist' ? '（可选）' : ''}</span>
-                <select
-                  value={formData.deptCode}
-                  onChange={(event) => setFormData((current) => ({ ...current, deptCode: event.target.value }))}
-                  required={formData.role === 'doctor' || formData.role === 'nurse'}
-                >
-                  <option value="">{formData.role === 'receptionist' ? '无需选择' : '请选择科室'}</option>
-                  {departments.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Form.Item
+                name="deptCode"
+                label={role === 'receptionist' ? '所属科室（可选）' : '所属科室'}
+                rules={[
+                  {
+                    required: role === 'doctor' || role === 'nurse',
+                    message: '请选择科室',
+                  },
+                ]}
+              >
+                <Select
+                  placeholder={role === 'receptionist' ? '无需选择' : '请选择科室'}
+                  options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                />
+              </Form.Item>
             </>
           ) : null}
 
-          <label className="field">
-            <span>密码</span>
-            <input
-              type="password"
-              value={formData.password}
-              onChange={(event) => setFormData((current) => ({ ...current, password: event.target.value }))}
-              placeholder="至少 8 位，包含大小写字母和数字"
-              required
-            />
-          </label>
+          <Form.Item
+            name="password"
+            label="密码"
+            rules={[
+              { required: true, message: '请输入密码' },
+              {
+                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
+                message: '至少 8 位，并包含大小写字母和数字',
+              },
+            ]}
+          >
+            <Input.Password placeholder="至少 8 位，包含大小写字母和数字" autoComplete="new-password" />
+          </Form.Item>
 
-          <label className="field">
-            <span>确认密码</span>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(event) => setConfirmPassword(event.target.value)}
-              placeholder="再次输入密码"
-              required
-            />
-          </label>
-        </div>
+          <Form.Item
+            name="confirmPassword"
+            label="确认密码"
+            dependencies={['password']}
+            rules={[
+              { required: true, message: '请再次输入密码' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('password') === value) {
+                    return Promise.resolve()
+                  }
+                  return Promise.reject(new Error('两次输入的密码不一致'))
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="再次输入密码" autoComplete="new-password" />
+          </Form.Item>
 
-        {directoryError ? <div className="alert-banner error-banner">{directoryError}</div> : null}
-        {errorMessage ? <div className="alert-banner error-banner">{errorMessage}</div> : null}
-
-        <div className="auth-actions">
-          <button type="submit" className="button button-primary" disabled={loading}>
-            {loading ? '提交中...' : '注册'}
-          </button>
-          <AppLink to="/login" className="text-link">
-            返回登录
-          </AppLink>
-        </div>
-      </form>
+          <Space>
+            <Button type="primary" htmlType="submit" loading={loading}>
+              注册
+            </Button>
+            <AppLink to="/login" className="text-link">返回登录</AppLink>
+          </Space>
+        </Form>
+      </div>
     </div>
   )
 }
@@ -1026,97 +985,102 @@ function RegistrationPage() {
   const { navigate } = useRouter()
   const auth = useAuthState()
   const user = auth.user
+  const [form] = Form.useForm()
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
   const [doctors, setDoctors] = useState([])
-  const [loading, setLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [success, setSuccess] = useState(null)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({
-    name: '',
-    gender: 'M',
-    birthDate: '',
-    phone: '',
-    idCard: '',
-    hospitalId: user?.hospitalId || '',
-    department: user?.deptCode || '',
-    doctorId: '',
-  })
 
-  // 加载医院列表
+  const hospitalId = Form.useWatch('hospitalId', form)
+  const department = Form.useWatch('department', form)
+
   useEffect(() => {
     authApi.getAllHospitals()
-      .then(setHospitals)
+      .then((result) => setHospitals(activeOptions(result)))
       .catch(() => setError('加载医院列表失败'))
   }, [])
 
-  // 选择医院后加载科室
   useEffect(() => {
-    if (!form.hospitalId) {
+    if (!hospitalId) {
       setDepartments([])
-      setForm((prev) => ({ ...prev, department: '', doctorId: '' }))
+      setDoctors([])
       return
     }
-    authApi.getHospitalDepartments(form.hospitalId)
-      .then((depts) => {
-        setDepartments(depts)
-        // 如果用户已有科室且在科室列表中，自动选中
-        if (form.department && depts.some((d) => d.deptCode === form.department || d.id === form.department)) {
-          // keep current department
+
+    let active = true
+    authApi.getHospitalDepartments(hospitalId)
+      .then((result) => {
+        if (active) {
+          setDepartments(activeOptions(result))
         }
       })
-      .catch(() => setError('加载科室列表失败'))
-  }, [form.hospitalId])
+      .catch(() => {
+        if (active) {
+          setError('加载科室列表失败')
+        }
+      })
 
-  // 选择科室后加载医生
+    return () => {
+      active = false
+    }
+  }, [hospitalId])
+
   useEffect(() => {
-    if (!form.hospitalId || !form.department) {
+    if (!hospitalId || !department) {
       setDoctors([])
-      setForm((prev) => ({ ...prev, doctorId: '' }))
       return
     }
-    authApi.getDepartmentDoctors(form.hospitalId, form.department)
-      .then(setDoctors)
-      .catch(() => setError('加载医生列表失败'))
-  }, [form.hospitalId, form.department])
 
-  const handleSubmit = async (e) => {
-    e.preventDefault()
+    let active = true
+    authApi.getDepartmentDoctors(hospitalId, department)
+      .then((result) => {
+        if (active) {
+          setDoctors(Array.isArray(result) ? result : [])
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setError('加载医生列表失败')
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [hospitalId, department])
+
+  const handleSubmit = async (values) => {
     setError('')
     setSubmitting(true)
     try {
-      if (!form.name.trim()) throw new Error('请输入患者姓名')
-      if (!form.doctorId) throw new Error('请选择主治医生')
-
-      // 生成病历号
       const now = new Date()
       const dateStr = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`
       const randomStr = String(Math.floor(Math.random() * 10000)).padStart(4, '0')
       const patientId = `MRN-${dateStr}-${randomStr}`
 
       const payload = {
-        hospitalId: form.hospitalId,
+        hospitalId: values.hospitalId,
         patientId,
-        name: form.name.trim(),
-        gender: form.gender,
-        birthDate: form.birthDate || null,
-        phone: form.phone.replace(/\D/g, '') || null,
-        idCard: form.idCard.replace(/\s/g, '') || null,
-        department: form.department,
-        attendingDoctorId: form.doctorId,
+        name: values.name.trim(),
+        gender: values.gender,
+        birthDate: values.birthDate || null,
+        phone: values.phone ? values.phone.replace(/\D/g, '') || null : null,
+        idCard: values.idCard ? values.idCard.replace(/\s/g, '') || null : null,
+        department: values.department,
+        attendingDoctorId: values.doctorId,
       }
 
-      const createdPatient = await patientApi.createPatient(payload)
+      await patientApi.createPatient(payload)
 
-      // 通知医生
-      const doctor = doctors.find((d) => d.id === form.doctorId || d.userId === form.doctorId)
-      const doctorUserId = doctor?.userId || form.doctorId
+      const doctor = doctors.find((d) => d.id === values.doctorId || d.userId === values.doctorId)
+      const doctorUserId = doctor?.userId || values.doctorId
 
       authApi.sendNotification({
         userId: doctorUserId,
         title: '新患者登记',
-        content: `前台 ${user?.fullName || ''} 为您登记了新患者：${form.name}（病历号：${patientId}）`,
+        content: `前台 ${user?.fullName || ''} 为您登记了新患者：${values.name}（病历号：${patientId}）`,
         type: 'patient_registration',
       }).catch((notifyErr) => {
         console.warn('通知医生失败（不影响登记）:', notifyErr)
@@ -1124,9 +1088,11 @@ function RegistrationPage() {
 
       setSuccess({
         patientId,
-        name: form.name.trim(),
+        name: values.name.trim(),
         doctorName: doctor?.fullName || doctor?.name || '已选医生',
       })
+      form.resetFields()
+      form.setFieldsValue({ hospitalId: user?.hospitalId || '', department: user?.deptCode || '' })
     } catch (err) {
       setError(err.message || '登记失败，请重试')
     } finally {
@@ -1137,14 +1103,18 @@ function RegistrationPage() {
   if (success) {
     return (
       <Card title="登记成功">
-        <div className="alert-banner success-banner">
-          患者 <strong>{success.name}</strong>（病历号：{success.patientId}）已成功登记，
-          已通知医生 <strong>{success.doctorName}</strong>。
-        </div>
+        <Alert
+          type="success"
+          showIcon
+          title={(
+            <>
+              患者 <strong>{success.name}</strong>（病历号：{success.patientId}）已成功登记，
+              已通知医生 <strong>{success.doctorName}</strong>。
+            </>
+          )}
+        />
         <Space style={{ marginTop: 16 }}>
-          <Button type="primary" onClick={() => { setSuccess(null); setForm({ name: '', gender: 'M', birthDate: '', phone: '', idCard: '', hospitalId: user?.hospitalId || '', department: user?.deptCode || '', doctorId: '' }) }}>
-            继续登记
-          </Button>
+          <Button type="primary" onClick={() => setSuccess(null)}>继续登记</Button>
           <Button onClick={() => navigate('/patients/list')}>查看患者列表</Button>
         </Space>
       </Card>
@@ -1153,109 +1123,87 @@ function RegistrationPage() {
 
   return (
     <Card title="患者登记" extra={<span className="text-secondary">为就诊患者创建档案，登记后将通知对应医生</span>}>
-      <form className="form-grid" onSubmit={handleSubmit}>
-          {error ? <div className="alert-banner error-banner">{error}</div> : null}
+      {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
 
-          <div className="form-grid two-column">
-            <label className="field">
-              <span>患者姓名 <span className="required-mark">*</span></span>
-              <input
-                value={form.name}
-                onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder="请输入患者姓名"
-                required
-              />
-            </label>
+      <Form
+        key={`${user?.hospitalId || ''}-${user?.deptCode || ''}`}
+        form={form}
+        layout="vertical"
+        requiredMark
+        initialValues={{
+          name: '',
+          gender: 'M',
+          birthDate: '',
+          phone: '',
+          idCard: '',
+          hospitalId: user?.hospitalId || '',
+          department: user?.deptCode || '',
+          doctorId: '',
+        }}
+        onFinish={handleSubmit}
+        onValuesChange={(changed) => {
+          if ('hospitalId' in changed) {
+            form.setFieldsValue({ department: '', doctorId: '' })
+          }
+          if ('department' in changed) {
+            form.setFieldValue('doctorId', '')
+          }
+        }}
+      >
+        <div className="form-grid two-column">
+          <Form.Item name="name" label="患者姓名" rules={[{ required: true, message: '请输入患者姓名' }]}>
+            <Input placeholder="请输入患者姓名" />
+          </Form.Item>
 
-            <label className="field">
-              <span>性别 <span className="required-mark">*</span></span>
-              <select
-                value={form.gender}
-                onChange={(e) => setForm((prev) => ({ ...prev, gender: e.target.value }))}
-              >
-                <option value="M">男</option>
-                <option value="F">女</option>
-              </select>
-            </label>
+          <Form.Item name="gender" label="性别" rules={[{ required: true, message: '请选择性别' }]}>
+            <Select
+              options={[
+                { value: 'M', label: '男' },
+                { value: 'F', label: '女' },
+              ]}
+            />
+          </Form.Item>
 
-            <label className="field">
-              <span>出生日期</span>
-              <input
-                type="date"
-                value={form.birthDate}
-                onChange={(e) => setForm((prev) => ({ ...prev, birthDate: e.target.value }))}
-              />
-            </label>
+          <Form.Item name="birthDate" label="出生日期">
+            <Input type="date" />
+          </Form.Item>
 
-            <label className="field">
-              <span>联系电话</span>
-              <input
-                value={form.phone}
-                onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))}
-                placeholder="请输入11位手机号"
-              />
-            </label>
+          <Form.Item name="phone" label="联系电话">
+            <Input placeholder="请输入 11 位手机号" />
+          </Form.Item>
 
-            <label className="field">
-              <span>身份证号</span>
-              <input
-                value={form.idCard}
-                onChange={(e) => setForm((prev) => ({ ...prev, idCard: e.target.value }))}
-                placeholder="请输入身份证号（选填）"
-              />
-            </label>
+          <Form.Item name="idCard" label="身份证号">
+            <Input placeholder="请输入身份证号（选填）" />
+          </Form.Item>
 
-            <label className="field">
-              <span>所属医院 <span className="required-mark">*</span></span>
-              <select
-                value={form.hospitalId}
-                onChange={(e) => setForm((prev) => ({ ...prev, hospitalId: e.target.value, department: '', doctorId: '' }))}
-                required
-              >
-                <option value="">请选择医院</option>
-                {hospitals.map((h) => (
-                  <option key={h.id} value={h.id}>{h.name}</option>
-                ))}
-              </select>
-            </label>
+          <Form.Item name="hospitalId" label="所属医院" rules={[{ required: true, message: '请选择医院' }]}>
+            <Select
+              placeholder="请选择医院"
+              options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+            />
+          </Form.Item>
 
-            <label className="field">
-              <span>所属科室 <span className="required-mark">*</span></span>
-              <select
-                value={form.department}
-                onChange={(e) => setForm((prev) => ({ ...prev, department: e.target.value, doctorId: '' }))}
-                required
-                disabled={!form.hospitalId}
-              >
-                <option value="">{form.hospitalId ? '请选择科室' : '请先选择医院'}</option>
-                {departments.map((d) => (
-                  <option key={d.id} value={d.deptCode || d.id}>{d.name}</option>
-                ))}
-              </select>
-            </label>
+          <Form.Item name="department" label="所属科室" rules={[{ required: true, message: '请选择科室' }]}>
+            <Select
+              placeholder={hospitalId ? '请选择科室' : '请先选择医院'}
+              disabled={!hospitalId}
+              options={departments.map((d) => ({ value: d.deptCode || d.id, label: d.name }))}
+            />
+          </Form.Item>
 
-            <label className="field">
-              <span>主治医生 <span className="required-mark">*</span></span>
-              <select
-                value={form.doctorId}
-                onChange={(e) => setForm((prev) => ({ ...prev, doctorId: e.target.value }))}
-                required
-                disabled={!form.department}
-              >
-                <option value="">{form.department ? '请选择医生' : '请先选择科室'}</option>
-                {doctors.map((d) => (
-                  <option key={d.id} value={d.userId || d.id}>{d.fullName || d.name}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <Form.Item name="doctorId" label="主治医生" rules={[{ required: true, message: '请选择主治医生' }]}>
+            <Select
+              placeholder={department ? '请选择医生' : '请先选择科室'}
+              disabled={!department}
+              options={doctors.map((d) => ({ value: d.userId || d.id, label: d.fullName || d.name }))}
+            />
+          </Form.Item>
+        </div>
 
-          <div className="form-actions">
-            <button type="submit" className="button button-primary" disabled={submitting}>
-              {submitting ? '提交中...' : '确认登记'}
-            </button>
-          </div>
-        </form>
+        <Button type="primary" htmlType="submit" loading={submitting}>
+          确认登记
+        </Button>
+      </Form>
     </Card>
   )
 }
@@ -1356,7 +1304,7 @@ function DashboardPage() {
   return (
     <div className="page-grid">
       <Card title={isAdmin ? '管理员工作台' : `${roleLabel(auth.user?.role)}工作台`}>
-        {error ? <Alert className="state-block" type="warning" showIcon message={error} /> : null}
+        {error ? <Alert className="state-block" type="warning" showIcon title={error} /> : null}
 
         <Spin spinning={loading}>
           <div className="stats-grid">
@@ -1471,7 +1419,7 @@ function NotificationsPage() {
 
       <section className="panel">
         {notifications.length === 0 ? (
-          <EmptyBlock title="当前没有系统通知" hint="新的公告或通知到达后会实时显示在这里。" />
+          <Empty description="当前没有系统通知，新的公告或通知到达后会实时显示在这里。" />
         ) : (
           <div className="notification-list">
             {notifications.map((item) => (
@@ -1493,85 +1441,91 @@ function NotificationsPage() {
 }
 
 function AnnouncementsPage() {
+  const { message } = AntApp.useApp()
   const { notifications, connectionStatus, socketRef } = useNotificationsSnapshot()
   const auth = useAuthState()
-  const [draft, setDraft] = useState({
-    title: '',
-    content: '',
-    priority: 'normal',
-  })
+  const [form] = Form.useForm()
+  const [publishing, setPublishing] = useState(false)
 
-  const canPublish = auth.user?.role === ADMIN_ROLE &&
-    connectionStatus === 'connected' &&
-    draft.title.trim() &&
-    draft.content.trim()
+  const isAdmin = auth.user?.role === ADMIN_ROLE
+  const connected = connectionStatus === 'connected'
 
-  const publishAnnouncement = () => {
-    if (!canPublish || !socketRef.current) {
+  const publishAnnouncement = async (values) => {
+    if (!socketRef.current) {
+      message.error('公告通道未连接，请稍后重试。')
       return
     }
 
-    socketRef.current.send(JSON.stringify({
-      type: 'publish',
-      title: draft.title,
-      content: draft.content,
-      priority: draft.priority,
-    }))
-
-    setDraft({
-      title: '',
-      content: '',
-      priority: 'normal',
-    })
+    setPublishing(true)
+    try {
+      socketRef.current.send(JSON.stringify({
+        type: 'publish',
+        title: values.title.trim(),
+        content: values.content.trim(),
+        priority: values.priority,
+      }))
+      form.resetFields()
+      message.success('公告已发布。')
+    } catch (error) {
+      message.error(error.message || '公告发布失败。')
+    } finally {
+      setPublishing(false)
+    }
   }
 
   return (
     <div className="page-grid">
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>系统公告</h2>
-            <p>所有系统级消息都通过公告通道广播，同时同步到通知中心。</p>
-          </div>
-          <span className={`connection-pill ${connectionStatus}`}>{connectionStatus}</span>
-        </div>
-
-        {auth.user?.role === ADMIN_ROLE ? (
-          <div className="form-grid two-column">
-            <label className="field">
-              <span>公告标题</span>
-              <input value={draft.title} onChange={(event) => setDraft((current) => ({ ...current, title: event.target.value }))} />
-            </label>
-            <label className="field">
-              <span>优先级</span>
-              <select value={draft.priority} onChange={(event) => setDraft((current) => ({ ...current, priority: event.target.value }))}>
-                <option value="normal">普通</option>
-                <option value="important">重要</option>
-                <option value="urgent">紧急</option>
-              </select>
-            </label>
-            <label className="field field-span-2">
-              <span>公告内容</span>
-              <textarea value={draft.content} onChange={(event) => setDraft((current) => ({ ...current, content: event.target.value }))} rows="4" />
-            </label>
-            <div className="field-actions field-span-2">
-              <button type="button" className="button button-primary" disabled={!canPublish} onClick={publishAnnouncement}>
-                发布公告
-              </button>
-            </div>
-          </div>
+      <Card
+        title="系统公告"
+        extra={<Tag color={connected ? 'green' : 'default'}>{connected ? '已连接' : '未连接'}</Tag>}
+      >
+        {!connected ? (
+          <Alert className="state-block" type="warning" showIcon title="公告通道未连接，发布功能不可用。" />
         ) : null}
-      </section>
 
-      <section className="panel">
+        {isAdmin ? (
+          <Form
+            form={form}
+            layout="vertical"
+            requiredMark
+            initialValues={{ title: '', content: '', priority: 'normal' }}
+            onFinish={publishAnnouncement}
+          >
+            <div className="form-grid two-column">
+              <Form.Item name="title" label="公告标题" rules={[{ required: true, message: '请输入公告标题' }]}>
+                <Input placeholder="请输入公告标题" />
+              </Form.Item>
+              <Form.Item name="priority" label="优先级" rules={[{ required: true, message: '请选择优先级' }]}>
+                <Select
+                  options={[
+                    { value: 'normal', label: '普通' },
+                    { value: 'important', label: '重要' },
+                    { value: 'urgent', label: '紧急' },
+                  ]}
+                />
+              </Form.Item>
+            </div>
+            <Form.Item name="content" label="公告内容" rules={[{ required: true, message: '请输入公告内容' }]}>
+              <Input.TextArea rows={4} placeholder="请输入公告内容" />
+            </Form.Item>
+            <Button type="primary" htmlType="submit" loading={publishing} disabled={!connected}>
+              发布公告
+            </Button>
+          </Form>
+        ) : null}
+      </Card>
+
+      <Card title="公告列表">
         {notifications.length === 0 ? (
-          <EmptyBlock title="当前没有公告" hint="新公告会实时推送到这个页面。" />
+          <Empty description="当前没有公告，新公告会实时推送到这个页面。" />
         ) : (
           <div className="notification-list">
             {notifications.map((item) => (
               <article key={item.id} className="notification-card">
                 <div className="notification-top">
-                  <span className={`priority-pill ${item.priority || 'normal'}`}>{item.priority || 'normal'}</span>
+                  <Tag color={item.priority === 'urgent' ? 'red' : item.priority === 'important' ? 'orange' : 'default'}>
+                    {item.priority === 'urgent' ? '紧急' : item.priority === 'important' ? '重要' : '普通'}
+                  </Tag>
                   <span>{formatDateTime(item.createdAt)}</span>
                 </div>
                 <h3>{item.title}</h3>
@@ -1581,7 +1535,7 @@ function AnnouncementsPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   )
 }
@@ -1589,19 +1543,16 @@ function AnnouncementsPage() {
 function UserProfilePage() {
   const { message } = AntApp.useApp()
   const auth = useAuthState()
+  const [passwordFormRef] = Form.useForm()
+  const [usernameFormRef] = Form.useForm()
   const [user, setUser] = useState(auth.user)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [formError, setFormError] = useState('')
   const [changingPassword, setChangingPassword] = useState(false)
   const [changingUsername, setChangingUsername] = useState(false)
-  const [formLoading, setFormLoading] = useState(false)
-  const [passwordForm, setPasswordForm] = useState({
-    oldPassword: '',
-    newPassword: '',
-    confirmPassword: '',
-  })
-  const [usernameForm, setUsernameForm] = useState({ newUsername: '' })
+  const [passwordLoading, setPasswordLoading] = useState(false)
+  const [usernameLoading, setUsernameLoading] = useState(false)
 
   const fetchCurrentUser = async () => {
     setLoading(true)
@@ -1626,152 +1577,149 @@ function UserProfilePage() {
     setChangingPassword(false)
     setChangingUsername(false)
     setFormError('')
-    setPasswordForm({
-      oldPassword: '',
-      newPassword: '',
-      confirmPassword: '',
-    })
-    setUsernameForm({ newUsername: '' })
+    passwordFormRef.resetFields()
+    usernameFormRef.resetFields()
   }
 
-  const submitPasswordChange = async (event) => {
-    event.preventDefault()
+  const submitPasswordChange = async (values) => {
     setFormError('')
-
-    if (passwordForm.newPassword !== passwordForm.confirmPassword) {
-      setFormError('两次输入的密码不一致。')
-      return
-    }
-
-    if (passwordForm.newPassword.length < 6) {
-      setFormError('密码长度至少为 6 位。')
-      return
-    }
-
-    setFormLoading(true)
+    setPasswordLoading(true)
     try {
       await authApi.changePassword({
-        oldPassword: passwordForm.oldPassword,
-        newPassword: passwordForm.newPassword,
+        oldPassword: values.oldPassword,
+        newPassword: values.newPassword,
       })
       closeModals()
       message.success('密码修改成功。')
     } catch (submitError) {
       setFormError(submitError.message || '密码修改失败。')
     } finally {
-      setFormLoading(false)
+      setPasswordLoading(false)
     }
   }
 
-  const submitUsernameChange = async (event) => {
-    event.preventDefault()
+  const submitUsernameChange = async (values) => {
     setFormError('')
-    setFormLoading(true)
+    setUsernameLoading(true)
     try {
-      await authApi.changeUsername(usernameForm.newUsername)
+      await authApi.changeUsername(values.newUsername)
       await fetchCurrentUser()
       closeModals()
       message.success('用户名修改成功。')
     } catch (submitError) {
       setFormError(submitError.message || '用户名修改失败。')
     } finally {
-      setFormLoading(false)
+      setUsernameLoading(false)
     }
   }
 
   if (loading) {
-    return <LoadingBlock />
+    return <Spin className="state-block" />
   }
 
   if (error) {
-    return <ErrorBlock message={error} />
+    return <Alert className="state-block" type="error" showIcon title={error} />
   }
 
   return (
     <>
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>个人中心</h2>
-            <p>查看账号信息、修改密码，以及管理员用户名维护。</p>
-          </div>
-          <div className="header-actions">
-            <button type="button" className="button button-secondary" onClick={() => setChangingPassword(true)}>
-              修改密码
-            </button>
+      <Card
+        title="个人中心"
+        extra={(
+          <Space>
+            <Button onClick={() => setChangingPassword(true)}>修改密码</Button>
             {user?.role === ADMIN_ROLE ? (
-              <button type="button" className="button button-primary" onClick={() => setChangingUsername(true)}>
-                修改用户名
-              </button>
+              <Button type="primary" onClick={() => setChangingUsername(true)}>修改用户名</Button>
             ) : null}
-          </div>
-        </div>
+          </Space>
+        )}
+      >
+        <Descriptions column={{ xs: 1, sm: 2, lg: 3 }} size="middle" bordered>
+          <Descriptions.Item label="姓名">{user?.fullName || '-'}</Descriptions.Item>
+          <Descriptions.Item label="用户名">{user?.username || '-'}</Descriptions.Item>
+          <Descriptions.Item label="角色">{roleLabel(user?.role)}</Descriptions.Item>
+          <Descriptions.Item label="医院">{user?.hospitalName || user?.hospitalId || '-'}</Descriptions.Item>
+          <Descriptions.Item label="科室">{user?.deptName || user?.deptCode || '-'}</Descriptions.Item>
+          <Descriptions.Item label="创建时间">{formatDateTime(user?.createdAt)}</Descriptions.Item>
+        </Descriptions>
+      </Card>
 
-        <div className="detail-grid">
-          <ProfileField label="姓名" value={user?.fullName} />
-          <ProfileField label="用户名" value={user?.username} />
-          <ProfileField label="角色" value={roleLabel(user?.role)} />
-          <ProfileField label="医院" value={user?.hospitalName || user?.hospitalId} />
-          <ProfileField label="科室" value={user?.deptName || user?.deptCode} />
-          <ProfileField label="创建时间" value={formatDateTime(user?.createdAt)} />
-        </div>
-      </section>
-
-      <Modal open={changingPassword} title="修改密码" onClose={closeModals}>
-        <form className="form-grid" onSubmit={submitPasswordChange}>
-          <label className="field">
-            <span>旧密码</span>
-            <input
-              type="password"
-              value={passwordForm.oldPassword}
-              onChange={(event) => setPasswordForm((current) => ({ ...current, oldPassword: event.target.value }))}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>新密码</span>
-            <input
-              type="password"
-              value={passwordForm.newPassword}
-              onChange={(event) => setPasswordForm((current) => ({ ...current, newPassword: event.target.value }))}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>确认新密码</span>
-            <input
-              type="password"
-              value={passwordForm.confirmPassword}
-              onChange={(event) => setPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))}
-              required
-            />
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '保存'}
-            </button>
-          </div>
-        </form>
+      <Modal
+        open={changingPassword}
+        title="修改密码"
+        onClose={closeModals}
+        footer={(
+          <Space>
+            <Button onClick={closeModals}>取消</Button>
+            <Button type="primary" loading={passwordLoading} onClick={() => passwordFormRef.submit()}>保存</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={passwordFormRef} layout="vertical" requiredMark onFinish={submitPasswordChange}>
+          <Form.Item
+            name="oldPassword"
+            label="旧密码"
+            rules={[{ required: true, message: '请输入旧密码' }]}
+          >
+            <Input.Password placeholder="请输入当前密码" autoComplete="current-password" />
+          </Form.Item>
+          <Form.Item
+            name="newPassword"
+            label="新密码"
+            rules={[
+              { required: true, message: '请输入新密码' },
+              { min: 8, message: '密码长度至少为 8 位' },
+              {
+                pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/,
+                message: '至少 8 位，并包含大小写字母和数字',
+              },
+            ]}
+          >
+            <Input.Password placeholder="至少 8 位，包含大小写字母和数字" autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item
+            name="confirmPassword"
+            label="确认新密码"
+            dependencies={['newPassword']}
+            rules={[
+              { required: true, message: '请再次输入新密码' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('newPassword') === value) {
+                    return Promise.resolve()
+                  }
+                  return Promise.reject(new Error('两次输入的密码不一致'))
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="再次输入新密码" autoComplete="new-password" />
+          </Form.Item>
+        </Form>
       </Modal>
 
-      <Modal open={changingUsername} title="修改管理员用户名" onClose={closeModals}>
-        <form className="form-grid" onSubmit={submitUsernameChange}>
-          <label className="field">
-            <span>新用户名</span>
-            <input
-              value={usernameForm.newUsername}
-              onChange={(event) => setUsernameForm({ newUsername: event.target.value })}
-              required
-            />
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '保存'}
-            </button>
-          </div>
-        </form>
+      <Modal
+        open={changingUsername}
+        title="修改管理员用户名"
+        onClose={closeModals}
+        footer={(
+          <Space>
+            <Button onClick={closeModals}>取消</Button>
+            <Button type="primary" loading={usernameLoading} onClick={() => usernameFormRef.submit()}>保存</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={usernameFormRef} layout="vertical" requiredMark onFinish={submitUsernameChange}>
+          <Form.Item
+            name="newUsername"
+            label="新用户名"
+            rules={[{ required: true, message: '请输入新用户名' }]}
+          >
+            <Input placeholder="请输入新用户名" />
+          </Form.Item>
+        </Form>
       </Modal>
     </>
   )
@@ -1779,6 +1727,8 @@ function UserProfilePage() {
 
 function UserManagePage() {
   const { message } = AntApp.useApp()
+  const [form] = Form.useForm()
+  const [resetForm] = Form.useForm()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -1795,11 +1745,9 @@ function UserManagePage() {
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
   const [modal, setModal] = useState({ type: '', payload: null })
-  const [userForm, setUserForm] = useState(createEmptyUserForm())
-  const [resetPasswordForm, setResetPasswordForm] = useState({
-    newPassword: '',
-    confirmPassword: '',
-  })
+
+  const formRole = Form.useWatch('role', form) || 'doctor'
+  const formHospitalId = Form.useWatch('hospitalId', form)
 
   useEffect(() => {
     authApi.getAllHospitals()
@@ -1811,18 +1759,18 @@ function UserManagePage() {
   }, [message])
 
   useEffect(() => {
-    if (!userForm.hospitalId) {
+    if (!formHospitalId || formRole === 'admin') {
       setDepartments([])
       return
     }
 
-    authApi.getHospitalDepartments(userForm.hospitalId)
+    authApi.getHospitalDepartments(formHospitalId)
       .then((result) => setDepartments(activeOptions(result)))
       .catch((fetchError) => {
         console.error('加载科室列表失败:', fetchError)
         message.error('科室列表加载失败，科室选择可能不完整。')
       })
-  }, [userForm.hospitalId, message])
+  }, [formHospitalId, formRole, message])
 
   const loadUsers = async (page = pagination.page) => {
     setLoading(true)
@@ -1871,8 +1819,16 @@ function UserManagePage() {
         <Space size={4} wrap>
           <Button size="small" onClick={() => setModal({ type: 'view', payload: user })}>查看</Button>
           <Button size="small" onClick={() => openEditModal(user)}>编辑</Button>
-          <Button size="small" onClick={() => setModal({ type: 'reset-password', payload: user })}>重置密码</Button>
-          <Button size="small" danger onClick={() => setModal({ type: 'delete', payload: user })}>删除</Button>
+          <Button size="small" onClick={() => openResetModal(user)}>重置密码</Button>
+          <Popconfirm
+            title="确定要删除该用户吗？"
+            okText="删除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => deleteUser(user)}
+          >
+            <Button size="small" danger>删除</Button>
+          </Popconfirm>
         </Space>
       ),
     },
@@ -1905,13 +1861,14 @@ function UserManagePage() {
 
   const openCreateModal = () => {
     setFormError('')
-    setUserForm(createEmptyUserForm())
     setModal({ type: 'create', payload: null })
+    form.setFieldsValue(createEmptyUserForm())
   }
 
   const openEditModal = (user) => {
     setFormError('')
-    setUserForm({
+    setModal({ type: 'edit', payload: user })
+    form.setFieldsValue({
       hospitalId: user.hospitalId || '',
       deptCode: user.deptCode || '',
       fullName: user.fullName || '',
@@ -1920,39 +1877,44 @@ function UserManagePage() {
       username: user.username || '',
       userSeq: user.userSeq || '',
     })
-    setModal({ type: 'edit', payload: user })
+  }
+
+  const openResetModal = (user) => {
+    setFormError('')
+    setModal({ type: 'reset-password', payload: user })
+    resetForm.resetFields()
   }
 
   const closeModal = () => {
     setModal({ type: '', payload: null })
     setFormError('')
-    setResetPasswordForm({ newPassword: '', confirmPassword: '' })
-    setUserForm(createEmptyUserForm())
+    form.resetFields()
+    resetForm.resetFields()
   }
 
-  const submitUser = async (event) => {
-    event.preventDefault()
+  const submitUser = async (values) => {
     setFormLoading(true)
     setFormError('')
     try {
       if (modal.type === 'edit') {
         await authApi.updateUser(modal.payload.id, {
-          fullName: userForm.fullName,
-          role: userForm.role,
-          hospitalId: userForm.role === 'admin' ? null : trimToEmpty(userForm.hospitalId),
-          deptCode: userForm.role === 'admin' ? null : trimToEmpty(userForm.deptCode),
+          fullName: values.fullName,
+          role: values.role,
+          hospitalId: values.role === 'admin' ? null : trimToEmpty(values.hospitalId),
+          deptCode: values.role === 'admin' ? null : trimToEmpty(values.deptCode),
         })
       } else {
         await authApi.register({
-          hospitalId: userForm.role === 'admin' ? null : userForm.hospitalId,
-          deptCode: userForm.role === 'admin' ? null : userForm.deptCode,
-          fullName: userForm.fullName,
-          password: userForm.password,
-          role: userForm.role,
+          hospitalId: values.role === 'admin' ? null : values.hospitalId,
+          deptCode: values.role === 'admin' ? null : values.deptCode,
+          fullName: values.fullName,
+          password: values.password,
+          role: values.role,
         })
       }
 
       await loadUsers(0)
+      message.success(modal.type === 'edit' ? '用户信息已更新。' : '用户已创建。')
       closeModal()
     } catch (submitError) {
       setFormError(submitError.message || '保存用户失败。')
@@ -1961,18 +1923,11 @@ function UserManagePage() {
     }
   }
 
-  const submitResetPassword = async (event) => {
-    event.preventDefault()
+  const submitResetPassword = async (values) => {
     setFormError('')
-
-    if (resetPasswordForm.newPassword !== resetPasswordForm.confirmPassword) {
-      setFormError('两次输入的密码不一致。')
-      return
-    }
-
     setFormLoading(true)
     try {
-      await authApi.resetPassword(modal.payload.id, resetPasswordForm.newPassword)
+      await authApi.resetPassword(modal.payload.id, values.newPassword)
       closeModal()
       message.success('密码重置成功。')
     } catch (submitError) {
@@ -1982,206 +1937,201 @@ function UserManagePage() {
     }
   }
 
-  const deleteUser = async () => {
+  const deleteUser = async (user) => {
     setFormLoading(true)
-    setFormError('')
     try {
-      await authApi.deleteUser(modal.payload.id)
+      await authApi.deleteUser(user.id)
       await loadUsers(0)
-      closeModal()
+      message.success('用户已删除。')
     } catch (submitError) {
-      setFormError(submitError.message || '删除用户失败。')
+      message.error(submitError.message || '删除用户失败。')
     } finally {
       setFormLoading(false)
     }
   }
 
   return (
-    <>
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>用户管理</h2>
-            <p>支持按角色筛选、按关键字搜索，以及用户创建、编辑、重置密码和删除。</p>
-          </div>
-          <button type="button" className="button button-primary" onClick={openCreateModal}>
-            新增用户
-          </button>
-        </div>
-
-        <div className="toolbar-row">
-          <input
-            value={searchKeyword}
-            onChange={(event) => setSearchKeyword(event.target.value)}
-            placeholder="搜索姓名或用户名"
-          />
-          <select value={roleFilter} onChange={(event) => setRoleFilter(event.target.value)}>
-            <option value="">全部角色</option>
-            <option value="doctor">医生</option>
-            <option value="receptionist">前台</option>
-            <option value="admin">管理员</option>
-          </select>
-          <button type="button" className="button button-secondary" onClick={executeSearch}>
-            搜索
-          </button>
-          <button type="button" className="button button-secondary" onClick={() => loadUsers(0)}>
-            刷新
-          </button>
-        </div>
-
-        {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
-
-        <Table
-          rowKey="id"
-          loading={loading}
-          columns={userColumns}
-          dataSource={users}
-          locale={{ emptyText: '暂无用户数据' }}
-          pagination={{
-            current: pagination.page + 1,
-            pageSize: pagination.size,
-            total: pagination.total,
-            showSizeChanger: false,
-            showTotal: (total) => `共 ${total} 条`,
-            onChange: (page) => loadUsers(page - 1),
-          }}
+    <Card
+      title="用户管理"
+      extra={<Button type="primary" onClick={openCreateModal}>新增用户</Button>}
+    >
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Input
+          allowClear
+          placeholder="搜索姓名或用户名"
+          value={searchKeyword}
+          onChange={(event) => setSearchKeyword(event.target.value)}
+          onPressEnter={executeSearch}
+          style={{ width: 220 }}
         />
-      </section>
+        <Select
+          value={roleFilter}
+          onChange={setRoleFilter}
+          style={{ width: 140 }}
+          options={[
+            { value: '', label: '全部角色' },
+            { value: 'doctor', label: '医生' },
+            { value: 'nurse', label: '护士' },
+            { value: 'receptionist', label: '前台' },
+            { value: 'admin', label: '管理员' },
+          ]}
+        />
+        <Button onClick={executeSearch}>搜索</Button>
+        <Button onClick={() => loadUsers(0)}>刷新</Button>
+      </Space>
 
-      <Modal open={modal.type === 'create' || modal.type === 'edit'} title={modal.type === 'edit' ? '编辑用户' : '新增用户'} onClose={closeModal}>
-        <form className="form-grid" onSubmit={submitUser}>
-          {userForm.role !== 'admin' ? (
+      {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
+
+      <Table
+        rowKey="id"
+        loading={loading}
+        columns={userColumns}
+        dataSource={users}
+        locale={{ emptyText: '暂无用户数据' }}
+        pagination={{
+          current: pagination.page + 1,
+          pageSize: pagination.size,
+          total: pagination.total,
+          showSizeChanger: false,
+          showTotal: (total) => `共 ${total} 条`,
+          onChange: (page) => loadUsers(page - 1),
+        }}
+      />
+
+      <Modal
+        open={modal.type === 'create' || modal.type === 'edit'}
+        title={modal.type === 'edit' ? '编辑用户' : '新增用户'}
+        onClose={closeModal}
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => form.submit()}>保存</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark
+          initialValues={createEmptyUserForm()}
+          onFinish={submitUser}
+          onValuesChange={(changed) => {
+            if ('role' in changed || 'hospitalId' in changed) {
+              form.setFieldValue('deptCode', '')
+            }
+          }}
+        >
+          <Form.Item name="role" label="角色" rules={[{ required: true, message: '请选择角色' }]}>
+            <Select
+              options={[
+                { value: 'doctor', label: '医生' },
+                { value: 'nurse', label: '护士' },
+                { value: 'receptionist', label: '前台' },
+                { value: 'admin', label: '管理员' },
+              ]}
+            />
+          </Form.Item>
+
+          {formRole !== 'admin' ? (
             <>
-              <label className="field">
-                <span>医院</span>
-                <select
-                  value={userForm.hospitalId}
-                  onChange={(event) => setUserForm((current) => ({ ...current, hospitalId: event.target.value, deptCode: '' }))}
-                  required
-                >
-                  <option value="">请选择医院</option>
-                  {hospitals.map((hospital) => (
-                    <option key={hospital.id} value={hospital.id}>
-                      {hospital.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className="field">
-                <span>科室{userForm.role === 'receptionist' ? '（可选）' : ''}</span>
-                <select
-                  value={userForm.deptCode}
-                  onChange={(event) => setUserForm((current) => ({ ...current, deptCode: event.target.value }))}
-                  required={userForm.role === 'doctor' || userForm.role === 'nurse'}
-                >
-                  <option value="">{userForm.role === 'receptionist' ? '无需选择（可选）' : '请选择科室'}</option>
-                  {departments.map((department) => (
-                    <option key={department.id} value={department.id}>
-                      {department.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <Form.Item name="hospitalId" label="医院" rules={[{ required: true, message: '请选择医院' }]}>
+                <Select
+                  placeholder="请选择医院"
+                  options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                />
+              </Form.Item>
+              <Form.Item
+                name="deptCode"
+                label={formRole === 'receptionist' ? '科室（可选）' : '科室'}
+                rules={[
+                  { required: formRole === 'doctor' || formRole === 'nurse', message: '请选择科室' },
+                ]}
+              >
+                <Select
+                  placeholder={formRole === 'receptionist' ? '无需选择（可选）' : '请选择科室'}
+                  options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                />
+              </Form.Item>
             </>
           ) : null}
-          <label className="field">
-            <span>姓名</span>
-            <input value={userForm.fullName} onChange={(event) => setUserForm((current) => ({ ...current, fullName: event.target.value }))} required />
-          </label>
-          <label className="field">
-            <span>角色</span>
-            <select
-              value={userForm.role}
-              onChange={(event) => {
-                const role = event.target.value
-                setUserForm((current) => ({
-                  ...current,
-                  role,
-                  hospitalId: role === 'admin' ? '' : current.hospitalId,
-                  deptCode: role === 'admin' ? '' : current.deptCode,
-                }))
-              }}
-            >
-              <option value="doctor">医生</option>
-              <option value="nurse">护士</option>
-              <option value="receptionist">前台</option>
-              <option value="admin">管理员</option>
-            </select>
-          </label>
+
+          <Form.Item name="fullName" label="姓名" rules={[{ required: true, message: '请输入姓名' }]}>
+            <Input placeholder="请输入姓名" />
+          </Form.Item>
+
           {modal.type === 'create' ? (
-            <label className="field field-span-2">
-              <span>初始密码</span>
-              <input
-                type="password"
-                value={userForm.password}
-                onChange={(event) => setUserForm((current) => ({ ...current, password: event.target.value }))}
-                required
-              />
-            </label>
+            <Form.Item
+              name="password"
+              label="初始密码"
+              rules={[
+                { required: true, message: '请输入初始密码' },
+                { min: 8, message: '密码至少 8 位' },
+              ]}
+            >
+              <Input.Password placeholder="至少 8 位" autoComplete="new-password" />
+            </Form.Item>
           ) : null}
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '保存'}
-            </button>
-          </div>
-        </form>
+        </Form>
       </Modal>
 
       <Modal open={modal.type === 'view'} title="用户详情" onClose={closeModal}>
         {modal.payload ? (
-          <div className="detail-grid">
-            <ProfileField label="姓名" value={modal.payload.fullName} />
-            <ProfileField label="用户名" value={modal.payload.username} />
-            <ProfileField label="角色" value={roleLabel(modal.payload.role)} />
-            <ProfileField label="医院" value={modal.payload.hospitalName || modal.payload.hospitalId} />
-            <ProfileField label="科室" value={modal.payload.deptName || modal.payload.deptCode} />
-            <ProfileField label="创建时间" value={formatDateTime(modal.payload.createdAt)} />
-          </div>
+          <Descriptions column={1} size="small" bordered>
+            <Descriptions.Item label="姓名">{modal.payload.fullName || '-'}</Descriptions.Item>
+            <Descriptions.Item label="用户名">{modal.payload.username || '-'}</Descriptions.Item>
+            <Descriptions.Item label="角色">{roleLabel(modal.payload.role)}</Descriptions.Item>
+            <Descriptions.Item label="医院">{modal.payload.hospitalName || modal.payload.hospitalId || '-'}</Descriptions.Item>
+            <Descriptions.Item label="科室">{modal.payload.deptName || modal.payload.deptCode || '-'}</Descriptions.Item>
+            <Descriptions.Item label="创建时间">{formatDateTime(modal.payload.createdAt)}</Descriptions.Item>
+          </Descriptions>
         ) : null}
       </Modal>
 
-      <Modal open={modal.type === 'reset-password'} title="重置密码" onClose={closeModal}>
-        <form className="form-grid" onSubmit={submitResetPassword}>
-          <label className="field">
-            <span>新密码</span>
-            <input
-              type="password"
-              value={resetPasswordForm.newPassword}
-              onChange={(event) => setResetPasswordForm((current) => ({ ...current, newPassword: event.target.value }))}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>确认新密码</span>
-            <input
-              type="password"
-              value={resetPasswordForm.confirmPassword}
-              onChange={(event) => setResetPasswordForm((current) => ({ ...current, confirmPassword: event.target.value }))}
-              required
-            />
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '确认重置'}
-            </button>
-          </div>
-        </form>
+      <Modal
+        open={modal.type === 'reset-password'}
+        title="重置密码"
+        onClose={closeModal}
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => resetForm.submit()}>确认重置</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={resetForm} layout="vertical" requiredMark onFinish={submitResetPassword}>
+          <Form.Item
+            name="newPassword"
+            label="新密码"
+            rules={[
+              { required: true, message: '请输入新密码' },
+              { min: 8, message: '密码至少 8 位' },
+            ]}
+          >
+            <Input.Password placeholder="至少 8 位" autoComplete="new-password" />
+          </Form.Item>
+          <Form.Item
+            name="confirmPassword"
+            label="确认新密码"
+            dependencies={['newPassword']}
+            rules={[
+              { required: true, message: '请再次输入新密码' },
+              ({ getFieldValue }) => ({
+                validator(_, value) {
+                  if (!value || getFieldValue('newPassword') === value) {
+                    return Promise.resolve()
+                  }
+                  return Promise.reject(new Error('两次输入的密码不一致'))
+                },
+              }),
+            ]}
+          >
+            <Input.Password placeholder="再次输入新密码" autoComplete="new-password" />
+          </Form.Item>
+        </Form>
       </Modal>
-
-      <Modal open={modal.type === 'delete'} title="删除用户" onClose={closeModal}>
-        <div className="confirm-stack">
-          <p>确定要删除用户 “{modal.payload?.fullName || ''}” 吗？</p>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="button" className="button button-danger" disabled={formLoading} onClick={deleteUser}>
-              {formLoading ? '删除中...' : '确认删除'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-    </>
+    </Card>
   )
 }
 
@@ -2198,6 +2148,7 @@ function createEmptyUserForm() {
 }
 
 function HospitalManagePage() {
+  const { message } = AntApp.useApp()
   const [activeTab, setActiveTab] = useState('hospitals')
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
@@ -2209,8 +2160,8 @@ function HospitalManagePage() {
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
   const [modal, setModal] = useState({ type: '', payload: null })
-  const [hospitalForm, setHospitalForm] = useState({ id: '', name: '' })
-  const [departmentForm, setDepartmentForm] = useState({ id: '', hospitalId: '', name: '' })
+  const [hospitalForm] = Form.useForm()
+  const [departmentForm] = Form.useForm()
 
   const loadHospitals = async () => {
     setLoading(true)
@@ -2264,21 +2215,45 @@ function HospitalManagePage() {
   const closeModal = () => {
     setModal({ type: '', payload: null })
     setFormError('')
-    setHospitalForm({ id: '', name: '' })
-    setDepartmentForm({ id: '', hospitalId: '', name: '' })
+    hospitalForm.resetFields()
+    departmentForm.resetFields()
   }
 
-  const submitHospital = async (event) => {
-    event.preventDefault()
+  const openHospitalModal = (type, payload = null) => {
+    setFormError('')
+    setModal({ type, payload })
+    if (type === 'edit-hospital') {
+      hospitalForm.setFieldsValue({ id: payload.id, name: payload.name })
+    } else {
+      hospitalForm.resetFields()
+    }
+  }
+
+  const openDepartmentModal = (type, payload = null) => {
+    setFormError('')
+    setModal({ type, payload })
+    if (type === 'edit-department') {
+      departmentForm.setFieldsValue({
+        id: payload.id,
+        hospitalId: payload.hospitalId,
+        name: payload.name,
+      })
+    } else {
+      departmentForm.setFieldsValue({ id: '', hospitalId: departmentHospitalId, name: '' })
+    }
+  }
+
+  const submitHospital = async (values) => {
     setFormLoading(true)
     setFormError('')
     try {
       if (modal.type === 'edit-hospital') {
-        await authApi.updateHospital(modal.payload.id, { name: hospitalForm.name })
+        await authApi.updateHospital(modal.payload.id, { name: values.name })
       } else {
-        await authApi.createHospital(hospitalForm)
+        await authApi.createHospital({ id: values.id, name: values.name })
       }
       await loadHospitals()
+      message.success(modal.type === 'edit-hospital' ? '医院已更新。' : '医院已创建。')
       closeModal()
     } catch (submitError) {
       setFormError(submitError.message || '保存医院失败。')
@@ -2287,17 +2262,21 @@ function HospitalManagePage() {
     }
   }
 
-  const submitDepartment = async (event) => {
-    event.preventDefault()
+  const submitDepartment = async (values) => {
     setFormLoading(true)
     setFormError('')
     try {
       if (modal.type === 'edit-department') {
-        await authApi.updateDepartment(modal.payload.id, { name: departmentForm.name })
+        await authApi.updateDepartment(modal.payload.id, { name: values.name })
       } else {
-        await authApi.createDepartment(departmentForm)
+        await authApi.createDepartment({
+          id: values.id,
+          hospitalId: values.hospitalId,
+          name: values.name,
+        })
       }
-      await loadDepartments(departmentHospitalId || departmentForm.hospitalId)
+      await loadDepartments(values.hospitalId || departmentHospitalId)
+      message.success(modal.type === 'edit-department' ? '科室已更新。' : '科室已创建。')
       closeModal()
     } catch (submitError) {
       setFormError(submitError.message || '保存科室失败。')
@@ -2306,259 +2285,236 @@ function HospitalManagePage() {
     }
   }
 
-  const deleteCurrentItem = async () => {
+  const hospitalColumns = [
+    { title: 'ID', dataIndex: 'id', key: 'id' },
+    { title: '名称', dataIndex: 'name', key: 'name' },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 220,
+      render: (_, hospital) => (
+        <Space size={4} wrap>
+          <Button size="small" onClick={() => setModal({ type: 'view-hospital', payload: hospital })}>查看</Button>
+          <Button size="small" onClick={() => openHospitalModal('edit-hospital', hospital)}>编辑</Button>
+          <Popconfirm
+            title={`确定删除医院「${hospital.name}」吗？`}
+            okText="删除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => deleteItem('delete-hospital', hospital)}
+          >
+            <Button size="small" danger>删除</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ]
+
+  const departmentColumns = [
+    { title: 'ID', dataIndex: 'id', key: 'id' },
+    {
+      title: '医院',
+      key: 'hospital',
+      render: (_, d) => hospitals.find((hospital) => hospital.id === d.hospitalId)?.name || d.hospitalId,
+    },
+    { title: '名称', dataIndex: 'name', key: 'name' },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 220,
+      render: (_, department) => (
+        <Space size={4} wrap>
+          <Button size="small" onClick={() => setModal({ type: 'view-department', payload: department })}>查看</Button>
+          <Button size="small" onClick={() => openDepartmentModal('edit-department', department)}>编辑</Button>
+          <Popconfirm
+            title={`确定删除科室「${department.name}」吗？`}
+            okText="删除"
+            cancelText="取消"
+            okButtonProps={{ danger: true }}
+            onConfirm={() => deleteItem('delete-department', department)}
+          >
+            <Button size="small" danger>删除</Button>
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ]
+
+  const deleteItem = async (type, item) => {
     setFormLoading(true)
-    setFormError('')
     try {
-      if (modal.type === 'delete-hospital') {
-        await authApi.deleteHospital(modal.payload.id)
+      if (type === 'delete-hospital') {
+        await authApi.deleteHospital(item.id)
         await loadHospitals()
+        message.success('医院已删除。')
       } else {
-        await authApi.deleteDepartment(modal.payload.id)
+        await authApi.deleteDepartment(item.id)
         await loadDepartments()
+        message.success('科室已删除。')
       }
-      closeModal()
     } catch (submitError) {
-      setFormError(submitError.message || '删除失败。')
+      message.error(submitError.message || '删除失败。')
     } finally {
       setFormLoading(false)
     }
   }
 
   return (
-    <>
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>医院与科室管理</h2>
-            <p>管理员可维护医院主数据和对应科室信息。</p>
-          </div>
-        </div>
-
-        <div className="tab-bar">
-          <button type="button" className={activeTab === 'hospitals' ? 'active' : ''} onClick={() => setActiveTab('hospitals')}>
-            医院管理
-          </button>
-          <button type="button" className={activeTab === 'departments' ? 'active' : ''} onClick={() => setActiveTab('departments')}>
-            科室管理
-          </button>
-        </div>
-
-        {activeTab === 'hospitals' ? (
-          <>
-            <div className="toolbar-row">
-              <input value={hospitalSearch} onChange={(event) => setHospitalSearch(event.target.value)} placeholder="搜索医院名称或 ID" />
-              <button type="button" className="button button-secondary" onClick={loadHospitals}>
-                刷新
-              </button>
-              <button type="button" className="button button-primary" onClick={() => setModal({ type: 'create-hospital', payload: null })}>
-                新增医院
-              </button>
-            </div>
-            {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
-            <Table
-              rowKey="id"
-              loading={loading}
-              dataSource={filteredHospitals}
-              locale={{ emptyText: '暂无医院数据' }}
-              pagination={false}
-              columns={[
-                { title: 'ID', dataIndex: 'id', key: 'id' },
-                { title: '名称', dataIndex: 'name', key: 'name' },
-                {
-                  title: '操作',
-                  key: 'actions',
-                  width: 220,
-                  render: (_, hospital) => (
-                    <Space size={4} wrap>
-                      <Button size="small" onClick={() => setModal({ type: 'view-hospital', payload: hospital })}>查看</Button>
-                      <Button
-                        size="small"
-                        onClick={() => {
-                          setHospitalForm({ id: hospital.id, name: hospital.name })
-                          setModal({ type: 'edit-hospital', payload: hospital })
-                        }}
-                      >
-                        编辑
-                      </Button>
-                      <Button size="small" danger onClick={() => setModal({ type: 'delete-hospital', payload: hospital })}>删除</Button>
-                    </Space>
-                  ),
-                },
-              ]}
-            />
-          </>
-        ) : (
-          <>
-            <div className="toolbar-row">
-              <select
-                value={departmentHospitalId}
-                onChange={(event) => {
-                  const hospitalId = event.target.value
-                  setDepartmentHospitalId(hospitalId)
-                  loadDepartments(hospitalId)
-                }}
-              >
-                <option value="">请选择医院</option>
-                {hospitals.map((hospital) => (
-                  <option key={hospital.id} value={hospital.id}>
-                    {hospital.name}
-                  </option>
-                ))}
-              </select>
-              <input value={departmentSearch} onChange={(event) => setDepartmentSearch(event.target.value)} placeholder="搜索科室名称或 ID" />
-              <button type="button" className="button button-secondary" onClick={() => loadDepartments()}>
-                刷新
-              </button>
-              <button
-                type="button"
-                className="button button-primary"
-                disabled={!departmentHospitalId}
-                onClick={() => {
-                  setDepartmentForm({ id: '', hospitalId: departmentHospitalId, name: '' })
-                  setModal({ type: 'create-department', payload: null })
-                }}
-              >
-                新增科室
-              </button>
-            </div>
-            {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
-            <Table
-              rowKey="id"
-              loading={loading}
-              dataSource={departmentHospitalId ? filteredDepartments : []}
-              locale={{ emptyText: departmentHospitalId ? '暂无科室数据' : '请先选择医院' }}
-              pagination={false}
-              columns={[
-                { title: 'ID', dataIndex: 'id', key: 'id' },
-                {
-                  title: '医院',
-                  key: 'hospital',
-                  render: (_, d) => hospitals.find((hospital) => hospital.id === d.hospitalId)?.name || d.hospitalId,
-                },
-                { title: '名称', dataIndex: 'name', key: 'name' },
-                {
-                  title: '操作',
-                  key: 'actions',
-                  width: 220,
-                  render: (_, department) => (
-                    <Space size={4} wrap>
-                      <Button size="small" onClick={() => setModal({ type: 'view-department', payload: department })}>查看</Button>
-                      <Button
-                        size="small"
-                        onClick={() => {
-                          setDepartmentForm({ id: department.id, hospitalId: department.hospitalId, name: department.name })
-                          setModal({ type: 'edit-department', payload: department })
-                        }}
-                      >
-                        编辑
-                      </Button>
-                      <Button size="small" danger onClick={() => setModal({ type: 'delete-department', payload: department })}>删除</Button>
-                    </Space>
-                  ),
-                },
-              ]}
-            />
-          </>
-        )}
-      </section>
+    <Card title="医院与科室管理">
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        items={[
+          {
+            key: 'hospitals',
+            label: '医院管理',
+            children: (
+              <>
+                <Space wrap style={{ marginBottom: 16 }}>
+                  <Input
+                    allowClear
+                    placeholder="搜索医院名称或 ID"
+                    value={hospitalSearch}
+                    onChange={(event) => setHospitalSearch(event.target.value)}
+                    style={{ width: 220 }}
+                  />
+                  <Button onClick={loadHospitals}>刷新</Button>
+                  <Button type="primary" onClick={() => openHospitalModal('create-hospital')}>新增医院</Button>
+                </Space>
+                {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
+                <Table
+                  rowKey="id"
+                  loading={loading}
+                  dataSource={filteredHospitals}
+                  locale={{ emptyText: '暂无医院数据' }}
+                  pagination={false}
+                  columns={hospitalColumns}
+                />
+              </>
+            ),
+          },
+          {
+            key: 'departments',
+            label: '科室管理',
+            children: (
+              <>
+                <Space wrap style={{ marginBottom: 16 }}>
+                  <Select
+                    value={departmentHospitalId || undefined}
+                    onChange={(hospitalId) => {
+                      setDepartmentHospitalId(hospitalId)
+                      loadDepartments(hospitalId)
+                    }}
+                    placeholder="请选择医院"
+                    style={{ width: 220 }}
+                    options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                  />
+                  <Input
+                    allowClear
+                    placeholder="搜索科室名称或 ID"
+                    value={departmentSearch}
+                    onChange={(event) => setDepartmentSearch(event.target.value)}
+                    style={{ width: 220 }}
+                  />
+                  <Button onClick={() => loadDepartments()}>刷新</Button>
+                  <Button
+                    type="primary"
+                    disabled={!departmentHospitalId}
+                    onClick={() => openDepartmentModal('create-department')}
+                  >
+                    新增科室
+                  </Button>
+                </Space>
+                {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
+                <Table
+                  rowKey="id"
+                  loading={loading}
+                  dataSource={departmentHospitalId ? filteredDepartments : []}
+                  locale={{ emptyText: departmentHospitalId ? '暂无科室数据' : '请先选择医院' }}
+                  pagination={false}
+                  columns={departmentColumns}
+                />
+              </>
+            ),
+          },
+        ]}
+      />
 
       <Modal
         open={modal.type === 'create-hospital' || modal.type === 'edit-hospital'}
         title={modal.type === 'edit-hospital' ? '编辑医院' : '新增医院'}
         onClose={closeModal}
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => hospitalForm.submit()}>保存</Button>
+          </Space>
+        )}
       >
-        <form className="form-grid" onSubmit={submitHospital}>
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={hospitalForm} layout="vertical" requiredMark onFinish={submitHospital}>
           {modal.type === 'create-hospital' ? (
-            <label className="field">
-              <span>医院 ID</span>
-              <input value={hospitalForm.id} onChange={(event) => setHospitalForm((current) => ({ ...current, id: event.target.value }))} required />
-            </label>
+            <Form.Item name="id" label="医院 ID" rules={[{ required: true, message: '请输入医院 ID' }]}>
+              <Input placeholder="例如 H004" />
+            </Form.Item>
           ) : null}
-          <label className="field">
-            <span>医院名称</span>
-            <input value={hospitalForm.name} onChange={(event) => setHospitalForm((current) => ({ ...current, name: event.target.value }))} required />
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '保存'}
-            </button>
-          </div>
-        </form>
+          <Form.Item name="name" label="医院名称" rules={[{ required: true, message: '请输入医院名称' }]}>
+            <Input placeholder="请输入医院名称" />
+          </Form.Item>
+        </Form>
       </Modal>
 
       <Modal
         open={modal.type === 'create-department' || modal.type === 'edit-department'}
         title={modal.type === 'edit-department' ? '编辑科室' : '新增科室'}
         onClose={closeModal}
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => departmentForm.submit()}>保存</Button>
+          </Space>
+        )}
       >
-        <form className="form-grid" onSubmit={submitDepartment}>
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={departmentForm} layout="vertical" requiredMark onFinish={submitDepartment}>
           {modal.type === 'create-department' ? (
-            <label className="field">
-              <span>科室 ID</span>
-              <input value={departmentForm.id} onChange={(event) => setDepartmentForm((current) => ({ ...current, id: event.target.value }))} required />
-            </label>
+            <Form.Item name="id" label="科室 ID" rules={[{ required: true, message: '请输入科室 ID' }]}>
+              <Input placeholder="例如 D005" />
+            </Form.Item>
           ) : null}
-          <label className="field">
-            <span>所属医院</span>
-            <select
-              value={departmentForm.hospitalId}
-              onChange={(event) => setDepartmentForm((current) => ({ ...current, hospitalId: event.target.value }))}
-              required
-            >
-              <option value="">请选择医院</option>
-              {hospitals.map((hospital) => (
-                <option key={hospital.id} value={hospital.id}>
-                  {hospital.name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label className="field">
-            <span>科室名称</span>
-            <input value={departmentForm.name} onChange={(event) => setDepartmentForm((current) => ({ ...current, name: event.target.value }))} required />
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '保存'}
-            </button>
-          </div>
-        </form>
+          <Form.Item name="hospitalId" label="所属医院" rules={[{ required: true, message: '请选择医院' }]}>
+            <Select
+              placeholder="请选择医院"
+              options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+            />
+          </Form.Item>
+          <Form.Item name="name" label="科室名称" rules={[{ required: true, message: '请输入科室名称' }]}>
+            <Input placeholder="请输入科室名称" />
+          </Form.Item>
+        </Form>
       </Modal>
 
       <Modal open={modal.type === 'view-hospital'} title="医院详情" onClose={closeModal}>
         {modal.payload ? (
-          <div className="detail-grid">
-            <ProfileField label="ID" value={modal.payload.id} />
-            <ProfileField label="名称" value={modal.payload.name} />
-          </div>
+          <Descriptions column={1} size="small" bordered>
+            <Descriptions.Item label="ID">{modal.payload.id}</Descriptions.Item>
+            <Descriptions.Item label="名称">{modal.payload.name}</Descriptions.Item>
+          </Descriptions>
         ) : null}
       </Modal>
 
       <Modal open={modal.type === 'view-department'} title="科室详情" onClose={closeModal}>
         {modal.payload ? (
-          <div className="detail-grid">
-            <ProfileField label="ID" value={modal.payload.id} />
-            <ProfileField label="所属医院" value={hospitals.find((hospital) => hospital.id === modal.payload.hospitalId)?.name || modal.payload.hospitalId} />
-            <ProfileField label="名称" value={modal.payload.name} />
-          </div>
+          <Descriptions column={1} size="small" bordered>
+            <Descriptions.Item label="ID">{modal.payload.id}</Descriptions.Item>
+            <Descriptions.Item label="所属医院">
+              {hospitals.find((hospital) => hospital.id === modal.payload.hospitalId)?.name || modal.payload.hospitalId}
+            </Descriptions.Item>
+            <Descriptions.Item label="名称">{modal.payload.name}</Descriptions.Item>
+          </Descriptions>
         ) : null}
       </Modal>
-
-      <Modal open={modal.type === 'delete-hospital' || modal.type === 'delete-department'} title="确认删除" onClose={closeModal}>
-        <div className="confirm-stack">
-          <p>确定要删除 “{modal.payload?.name || ''}” 吗？</p>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="button" className="button button-danger" disabled={formLoading} onClick={deleteCurrentItem}>
-              {formLoading ? '删除中...' : '确认删除'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-    </>
+    </Card>
   )
 }
 
@@ -2643,13 +2599,14 @@ function PatientManagePage() {
   const searchParams = new URLSearchParams(location.search)
   const auth = useAuthState()
   const isAdmin = auth.user?.role === ADMIN_ROLE
-  const isDoctor = auth.user?.role === 'doctor'
   const canModifyOrCreate = isAdmin || auth.user?.role === 'receptionist'
   const {
     currentHospital,
     currentDoctor,
     loadCurrentUserInfo,
   } = useCurrentMedicalContext()
+  const [form] = Form.useForm()
+  const [statusForm] = Form.useForm()
   const [patients, setPatients] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -2664,8 +2621,6 @@ function PatientManagePage() {
     totalPages: 1,
   })
   const [modal, setModal] = useState({ type: '', payload: null })
-  const [patientForm, setPatientForm] = useState(createEmptyPatientForm())
-  const [newStatus, setNewStatus] = useState('Active')
 
   const loadPatients = async (page = pagination.page) => {
     setLoading(true)
@@ -2694,7 +2649,6 @@ function PatientManagePage() {
   }
 
   useEffect(() => {
-    loadCurrentUserInfo().then((form) => setPatientForm(form))
     loadPatients(0)
   }, [])
 
@@ -2728,7 +2682,7 @@ function PatientManagePage() {
       const result = await patientApi.searchPatients({
         keyword: searchKeyword.trim(),
         page: 0,
-        size: 20,
+        size: pagination.size,
         ...(statusFilter ? { status: statusFilter } : {}),
       })
       const parsed = parseCollectionResponse(result, 'patients', pagination.size)
@@ -2750,13 +2704,17 @@ function PatientManagePage() {
   const openCreatePatient = async () => {
     setFormError('')
     const baseForm = await loadCurrentUserInfo()
-    setPatientForm(baseForm)
+    form.resetFields()
+    form.setFieldsValue({
+      ...createEmptyPatientForm(),
+      ...baseForm,
+    })
     setModal({ type: 'create', payload: null })
   }
 
   const openEditPatient = async (patient) => {
     const baseForm = await loadCurrentUserInfo()
-    setPatientForm({
+    form.setFieldsValue({
       ...baseForm,
       name: patient.name || '',
       gender: patient.gender || 'M',
@@ -2800,16 +2758,22 @@ function PatientManagePage() {
             ) : null}
             {canModifyOrCreate ? (
               <Button size="small" onClick={() => {
-                setNewStatus(patient.status || 'Active')
+                statusForm.setFieldsValue({ status: patient.status || 'Active' })
                 setModal({ type: 'status', payload: patient })
               }}>
                 状态
               </Button>
             ) : null}
             {canModifyOrCreate ? (
-              <Button size="small" danger onClick={() => setModal({ type: 'delete', payload: patient })}>
-                删除
-              </Button>
+              <Popconfirm
+                title={`确定删除患者「${patient.name}」吗？`}
+                okText="删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => deletePatient(patient)}
+              >
+                <Button size="small" danger>删除</Button>
+              </Popconfirm>
             ) : null}
           </Space>
         ),
@@ -2817,50 +2781,52 @@ function PatientManagePage() {
     ],
   })
 
-
   const closeModal = async () => {
     setModal({ type: '', payload: null })
     setFormError('')
-    setNewStatus('Active')
-    const baseForm = await loadCurrentUserInfo()
-    setPatientForm(baseForm)
+    form.resetFields()
+    statusForm.resetFields()
   }
 
-  const submitPatient = async (event) => {
-    event.preventDefault()
+  const submitPatient = async (values) => {
     setFormLoading(true)
     setFormError('')
 
     try {
-      if (!validatePhoneNumber(patientForm.phone)) {
-        throw new Error('请输入有效的 11 位手机号。')
+      const snapshotUser = authStore.getCurrentUser() || {}
+      const hospitalId = (values.hospitalId || currentHospital?.id || snapshotUser.hospitalId || '').trim()
+      const department = (values.department || currentDoctor?.deptCode || snapshotUser.deptCode || '').trim()
+      const attendingDoctorId = (values.attendingDoctorId || values.doctorId || currentDoctor?.id || snapshotUser.id || '').trim()
+
+      if (!hospitalId) {
+        throw new Error('无法确定所属医院，请重新登录后再试。')
       }
-      if (!patientForm.patientId.trim()) {
-        throw new Error('请输入患者编号。')
+      if (!department) {
+        throw new Error('无法确定所属科室，请重新登录后再试。')
       }
-      if (!patientForm.name.trim()) {
-        throw new Error('请输入患者姓名。')
+      if (!attendingDoctorId) {
+        throw new Error('无法确定主治医生，请重新登录后再试。')
       }
 
       const payload = {
-        hospitalId: (patientForm.hospitalId || currentHospital?.id || '').trim(),
-        patientId: patientForm.patientId.trim(),
-        name: patientForm.name.trim(),
-        gender: patientForm.gender,
-        birthDate: patientForm.birthDate ? formatBirthDateForBackend(patientForm.birthDate) : null,
-        phone: `${patientForm.phone || ''}`.replace(/\D/g, ''),
-        idCard: patientForm.idCard ? patientForm.idCard.replace(/\s/g, '') : null,
-        department: (patientForm.department || currentDoctor?.deptCode || '').trim(),
-        attendingDoctorId: (patientForm.attendingDoctorId || patientForm.doctorId || currentDoctor?.id || '').trim(),
-        chiefComplaint: patientForm.chiefComplaint.trim() || null,
-        heightCm: patientForm.heightCm ? Number(patientForm.heightCm) : null,
-        weightKg: patientForm.weightKg ? Number(patientForm.weightKg) : null,
-        bloodType: patientForm.bloodType || 'Unknown',
+        hospitalId,
+        patientId: values.patientId.trim(),
+        name: values.name.trim(),
+        gender: values.gender,
+        birthDate: values.birthDate ? formatBirthDateForBackend(values.birthDate) : null,
+        phone: `${values.phone || ''}`.replace(/\D/g, ''),
+        idCard: values.idCard ? values.idCard.replace(/\s/g, '') : null,
+        department,
+        attendingDoctorId,
+        chiefComplaint: values.chiefComplaint ? values.chiefComplaint.trim() || null : null,
+        heightCm: values.heightCm ? Number(values.heightCm) : null,
+        weightKg: values.weightKg ? Number(values.weightKg) : null,
+        bloodType: values.bloodType || 'Unknown',
         status: 'Active',
-        allergies: patientForm.allergies.trim() || null,
-        medicalHistory: patientForm.medicalHistory.trim() || null,
-        familyHistory: patientForm.familyHistory.trim() || null,
-        firstVisitDate: patientForm.firstVisitDate ? formatDateTimeForBackend(patientForm.firstVisitDate) : null,
+        allergies: values.allergies ? values.allergies.trim() || null : null,
+        medicalHistory: values.medicalHistory ? values.medicalHistory.trim() || null : null,
+        familyHistory: values.familyHistory ? values.familyHistory.trim() || null : null,
+        firstVisitDate: values.firstVisitDate ? formatDateTimeForBackend(values.firstVisitDate) : null,
       }
 
       if (modal.type === 'edit') {
@@ -2878,12 +2844,11 @@ function PatientManagePage() {
     }
   }
 
-  const submitStatus = async (event) => {
-    event.preventDefault()
+  const submitStatus = async (values) => {
     setFormLoading(true)
     setFormError('')
     try {
-      await patientApi.updateStatus(modal.payload.id, newStatus)
+      await patientApi.updateStatus(modal.payload.id, values.status)
       await loadPatients(pagination.page)
       await closeModal()
     } catch (submitError) {
@@ -2893,109 +2858,234 @@ function PatientManagePage() {
     }
   }
 
-  const deletePatient = async () => {
+  const deletePatient = async (patient) => {
     setFormLoading(true)
-    setFormError('')
     try {
-      await patientApi.deletePatient(modal.payload.id)
+      await patientApi.deletePatient(patient.id)
       await loadPatients(0)
-      await closeModal()
     } catch (submitError) {
-      setFormError(submitError.message || '删除患者失败。')
+      setError(submitError.message || '删除患者失败。')
     } finally {
       setFormLoading(false)
     }
   }
 
+  const patientIdDisabled = modal.type === 'edit'
+
   return (
-    <>
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>患者管理</h2>
-            <p>维护患者基础信息、就诊信息、状态和病史摘要。</p>
-          </div>
-          {canModifyOrCreate ? (
-            <button type="button" className="button button-primary" onClick={openCreatePatient}>
-              新增患者
-            </button>
-          ) : null}
-        </div>
-
-        <div className="toolbar-row">
-          <input value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} placeholder="搜索患者姓名或患者编号" />
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="">全部状态</option>
-            <option value="Active">激活</option>
-            <option value="Discharged">出院</option>
-            <option value="Deceased">死亡</option>
-          </select>
-          <button type="button" className="button button-secondary" onClick={executeSearch}>
-            搜索
-          </button>
-          <button type="button" className="button button-secondary" onClick={() => loadPatients(0)}>
-            刷新
-          </button>
-        </div>
-
-        {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
-
-        <PatientTable
-          patients={patients}
-          columns={patientColumns}
-          loading={loading}
-          pagination={pagination}
-          onPageChange={loadPatients}
+    <Card
+      title="患者管理"
+      extra={canModifyOrCreate ? (
+        <Button type="primary" onClick={openCreatePatient}>新增患者</Button>
+      ) : null}
+    >
+      <Space wrap style={{ marginBottom: 16 }}>
+        <Input
+          allowClear
+          placeholder="搜索患者姓名或患者编号"
+          value={searchKeyword}
+          onChange={(event) => setSearchKeyword(event.target.value)}
+          onPressEnter={executeSearch}
+          style={{ width: 240 }}
         />
-      </section>
+        <Select
+          value={statusFilter}
+          onChange={setStatusFilter}
+          style={{ width: 140 }}
+          options={[
+            { value: '', label: '全部状态' },
+            { value: 'Active', label: '激活' },
+            { value: 'Discharged', label: '出院' },
+            { value: 'Deceased', label: '死亡' },
+          ]}
+        />
+        <Button onClick={executeSearch}>搜索</Button>
+        <Button onClick={() => loadPatients(0)}>刷新</Button>
+      </Space>
+
+      {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
+
+      <PatientTable
+        patients={patients}
+        columns={patientColumns}
+        loading={loading}
+        pagination={pagination}
+        onPageChange={loadPatients}
+      />
+
+      <Modal
+        open={modal.type === 'create' || modal.type === 'edit'}
+        title={modal.type === 'edit' ? '编辑患者' : '新增患者'}
+        onClose={closeModal}
+        wide
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => form.submit()}>保存</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form
+          form={form}
+          layout="vertical"
+          requiredMark
+          initialValues={createEmptyPatientForm()}
+          onFinish={submitPatient}
+        >
+          <div className="form-grid two-column">
+            <Form.Item name="name" label="患者姓名" rules={[{ required: true, message: '请输入患者姓名' }]}>
+              <Input placeholder="请输入患者姓名" />
+            </Form.Item>
+            <Form.Item name="gender" label="性别" rules={[{ required: true, message: '请选择性别' }]}>
+              <Select
+                options={[
+                  { value: 'M', label: '男' },
+                  { value: 'F', label: '女' },
+                ]}
+              />
+            </Form.Item>
+            <Form.Item name="idCard" label="身份证号">
+              <Input
+                disabled={patientIdDisabled}
+                placeholder="输入后自动生成出生日期"
+                onChange={(event) => {
+                  const idCard = formatIdCard(event.target.value)
+                  form.setFieldsValue({
+                    idCard,
+                    birthDate: deriveBirthDateFromIdCard(idCard),
+                  })
+                }}
+              />
+            </Form.Item>
+            <Form.Item name="birthDate" label="出生日期">
+              <Input readOnly placeholder="由身份证号自动生成" />
+            </Form.Item>
+            <Form.Item
+              name="phone"
+              label="联系电话"
+              rules={[
+                { required: true, message: '请输入联系电话' },
+                {
+                  validator(_, value) {
+                    if (!value || validatePhoneNumber(value)) {
+                      return Promise.resolve()
+                    }
+                    return Promise.reject(new Error('请输入有效的 11 位手机号'))
+                  },
+                },
+              ]}
+            >
+              <Input
+                placeholder="请输入 11 位手机号"
+                onChange={(event) => {
+                  form.setFieldValue('phone', formatPhoneNumber(event.target.value))
+                }}
+              />
+            </Form.Item>
+            <Form.Item name="bloodType" label="血型">
+              <Select
+                disabled={patientIdDisabled}
+                options={[
+                  { value: 'Unknown', label: '未知' },
+                  { value: 'A', label: 'A 型' },
+                  { value: 'B', label: 'B 型' },
+                  { value: 'O', label: 'O 型' },
+                  { value: 'AB', label: 'AB 型' },
+                ]}
+              />
+            </Form.Item>
+            <Form.Item
+              name="patientId"
+              label="患者编号"
+              rules={[{ required: true, message: '请输入患者编号' }]}
+            >
+              <Input disabled={patientIdDisabled} placeholder="例如 MRN-20261207-0001" />
+            </Form.Item>
+            <Form.Item label="所属医院">
+              <Input value={currentHospital?.name || form.getFieldValue('hospitalId') || ''} readOnly />
+            </Form.Item>
+            <Form.Item label="科室">
+              <Input value={currentDoctor?.deptName || currentDoctor?.deptCode || form.getFieldValue('department') || ''} readOnly />
+            </Form.Item>
+            <Form.Item label="主治医生">
+              <Input value={currentDoctor?.realName || form.getFieldValue('attendingDoctorName') || '医生'} readOnly />
+            </Form.Item>
+          </div>
+
+          <Form.Item name="chiefComplaint" label="主诉">
+            <Input.TextArea rows={2} placeholder="请填写主诉" />
+          </Form.Item>
+
+          <div className="form-grid two-column">
+            <Form.Item name="firstVisitDate" label="首次就诊时间">
+              <Input type="datetime-local" />
+            </Form.Item>
+            <Form.Item name="heightCm" label="身高 (cm)">
+              <Input type="number" />
+            </Form.Item>
+            <Form.Item name="weightKg" label="体重 (kg)">
+              <Input type="number" />
+            </Form.Item>
+          </div>
+
+          <Form.Item name="allergies" label="过敏史">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+          <Form.Item name="medicalHistory" label="既往病史">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+          <Form.Item name="familyHistory" label="家族病史">
+            <Input.TextArea rows={2} />
+          </Form.Item>
+        </Form>
+      </Modal>
 
       <Modal open={modal.type === 'view'} title="患者详情" onClose={closeModal}>
         {modal.payload ? (
-          <div className="detail-grid">
-            <ProfileField label="病历号" value={modal.payload.patientId || modal.payload.id} />
-            <ProfileField label="患者姓名" value={modal.payload.name} />
-            <ProfileField label="性别" value={formatGender(modal.payload.gender)} />
-            <ProfileField label="年龄" value={modal.payload.age || calculateAge(modal.payload.birthDate)} />
-            <ProfileField label="血型" value={formatBloodType(modal.payload.bloodType)} />
-            <ProfileField label="联系电话" value={modal.payload.phone} />
-            <ProfileField label="主治医生" value={modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId} />
-            <ProfileField label="状态" value={formatPatientStatus(modal.payload.status)} />
-            <ProfileField label="创建时间" value={formatDateTime(modal.payload.createdAt)} />
-          </div>
+          <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
+            <Descriptions.Item label="病历号">{modal.payload.patientId || modal.payload.id}</Descriptions.Item>
+            <Descriptions.Item label="患者姓名">{modal.payload.name || '-'}</Descriptions.Item>
+            <Descriptions.Item label="性别">{formatGender(modal.payload.gender)}</Descriptions.Item>
+            <Descriptions.Item label="年龄">{modal.payload.age || calculateAge(modal.payload.birthDate)}</Descriptions.Item>
+            <Descriptions.Item label="血型">{formatBloodType(modal.payload.bloodType)}</Descriptions.Item>
+            <Descriptions.Item label="联系电话">{modal.payload.phone || '-'}</Descriptions.Item>
+            <Descriptions.Item label="主治医生">
+              {modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="所属医院">{modal.payload.hospitalName || modal.payload.hospitalId || '-'}</Descriptions.Item>
+            <Descriptions.Item label="状态">{formatPatientStatus(modal.payload.status)}</Descriptions.Item>
+            <Descriptions.Item label="入院时间">{formatDateTime(modal.payload.admissionDate)}</Descriptions.Item>
+            <Descriptions.Item label="更新时间">{formatDateTime(modal.payload.updatedAt)}</Descriptions.Item>
+          </Descriptions>
         ) : null}
       </Modal>
 
-      <Modal open={modal.type === 'status'} title="更改状态" onClose={closeModal}>
-        <form className="form-grid" onSubmit={submitStatus}>
-          <label className="field">
-            <span>新状态</span>
-            <select value={newStatus} onChange={(event) => setNewStatus(event.target.value)}>
-              <option value="Active">激活</option>
-              <option value="Discharged">出院</option>
-              <option value="Deceased">死亡</option>
-            </select>
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '处理中...' : '确认更改'}
-            </button>
-          </div>
-        </form>
+      <Modal
+        open={modal.type === 'status'}
+        title="更改患者状态"
+        onClose={closeModal}
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => statusForm.submit()}>确认更改</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={statusForm} layout="vertical" requiredMark onFinish={submitStatus}>
+          <Form.Item name="status" label="新状态" rules={[{ required: true, message: '请选择状态' }]}>
+            <Select
+              options={[
+                { value: 'Active', label: '激活' },
+                { value: 'Discharged', label: '出院' },
+                { value: 'Deceased', label: '死亡' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
       </Modal>
-
-      <Modal open={modal.type === 'delete'} title="删除患者" onClose={closeModal}>
-        <div className="confirm-stack">
-          <p>确定要删除患者 “{modal.payload?.name || ''}” 吗？</p>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="button" className="button button-danger" disabled={formLoading} onClick={deletePatient}>
-              {formLoading ? '删除中...' : '确认删除'}
-            </button>
-          </div>
-        </div>
-      </Modal>
-    </>
+    </Card>
   )
 }
 
@@ -3017,7 +3107,7 @@ function PatientListPage() {
     totalPages: 1,
   })
   const [modal, setModal] = useState({ type: '', payload: null })
-  const [newStatus, setNewStatus] = useState('Active')
+  const [statusForm] = Form.useForm()
 
   const loadPatients = async (page = pagination.page) => {
     setLoading(true)
@@ -3060,7 +3150,7 @@ function PatientListPage() {
       const result = await patientApi.searchPatients({
         keyword: searchKeyword.trim(),
         page: 0,
-        size: 20,
+        size: pagination.size,
         ...(statusFilter ? { status: statusFilter } : {}),
       })
       const parsed = parseCollectionResponse(result, 'patients', pagination.size)
@@ -3097,16 +3187,22 @@ function PatientListPage() {
             ) : null}
             {canModifyOrCreate ? (
               <Button size="small" onClick={() => {
-                setNewStatus(patient.status || 'Active')
+                statusForm.setFieldsValue({ status: patient.status || 'Active' })
                 setModal({ type: 'status', payload: patient })
               }}>
                 状态
               </Button>
             ) : null}
             {canModifyOrCreate ? (
-              <Button size="small" danger onClick={() => setModal({ type: 'delete', payload: patient })}>
-                删除
-              </Button>
+              <Popconfirm
+                title={`确定删除患者「${patient.name}」吗？`}
+                okText="删除"
+                cancelText="取消"
+                okButtonProps={{ danger: true }}
+                onConfirm={() => deletePatient(patient)}
+              >
+                <Button size="small" danger>删除</Button>
+              </Popconfirm>
             ) : null}
           </Space>
         ),
@@ -3117,14 +3213,14 @@ function PatientListPage() {
   const closeModal = () => {
     setModal({ type: '', payload: null })
     setFormError('')
-    setNewStatus('Active')
+    statusForm.resetFields()
   }
 
-  const submitStatus = async (event) => {
-    event.preventDefault()
+  const submitStatus = async (values) => {
     setFormLoading(true)
+    setFormError('')
     try {
-      await patientApi.updateStatus(modal.payload.id, newStatus)
+      await patientApi.updateStatus(modal.payload.id, values.status)
       await loadPatients(pagination.page)
       closeModal()
     } catch (submitError) {
@@ -3134,14 +3230,13 @@ function PatientListPage() {
     }
   }
 
-  const deletePatient = async () => {
+  const deletePatient = async (patient) => {
     setFormLoading(true)
     try {
-      await patientApi.deletePatient(modal.payload.id)
+      await patientApi.deletePatient(patient.id)
       await loadPatients(0)
-      closeModal()
     } catch (submitError) {
-      setFormError(submitError.message || '删除患者失败。')
+      setError(submitError.message || '删除患者失败。')
     } finally {
       setFormLoading(false)
     }
@@ -3149,34 +3244,35 @@ function PatientListPage() {
 
   return (
     <>
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>患者列表</h2>
-            <p>按条件查看患者清单，支持详情查看、状态更新和跳转到患者管理页编辑。</p>
-          </div>
-          <AppLink to="/patients" className="button button-primary">
-            管理患者
-          </AppLink>
-        </div>
+      <Card
+        title="患者列表"
+        extra={<Button type="primary" onClick={() => navigate('/patients')}>管理患者</Button>}
+      >
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input
+            allowClear
+            placeholder="搜索患者..."
+            value={searchKeyword}
+            onChange={(event) => setSearchKeyword(event.target.value)}
+            onPressEnter={executeSearch}
+            style={{ width: 220 }}
+          />
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            style={{ width: 140 }}
+            options={[
+              { value: '', label: '全部状态' },
+              { value: 'Active', label: '激活' },
+              { value: 'Discharged', label: '出院' },
+              { value: 'Deceased', label: '死亡' },
+            ]}
+          />
+          <Button onClick={executeSearch}>搜索</Button>
+          <Button onClick={() => loadPatients(0)}>刷新</Button>
+        </Space>
 
-        <div className="toolbar-row">
-          <input value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} placeholder="搜索患者..." />
-          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-            <option value="">全部状态</option>
-            <option value="Active">激活</option>
-            <option value="Discharged">出院</option>
-            <option value="Deceased">死亡</option>
-          </select>
-          <button type="button" className="button button-secondary" onClick={executeSearch}>
-            搜索
-          </button>
-          <button type="button" className="button button-secondary" onClick={() => loadPatients(0)}>
-            刷新
-          </button>
-        </div>
-
-        {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
+        {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
 
         <PatientTable
           patients={patients}
@@ -3185,53 +3281,49 @@ function PatientListPage() {
           pagination={pagination}
           onPageChange={loadPatients}
         />
-      </section>
+      </Card>
 
       <Modal open={modal.type === 'view'} title="患者详情" onClose={closeModal}>
         {modal.payload ? (
-          <div className="detail-grid">
-            <ProfileField label="病历号" value={modal.payload.patientId || modal.payload.id} />
-            <ProfileField label="患者姓名" value={modal.payload.name} />
-            <ProfileField label="性别" value={formatGender(modal.payload.gender)} />
-            <ProfileField label="年龄" value={modal.payload.age || calculateAge(modal.payload.birthDate)} />
-            <ProfileField label="血型" value={formatBloodType(modal.payload.bloodType)} />
-            <ProfileField label="联系电话" value={modal.payload.phone} />
-            <ProfileField label="主治医生" value={modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId} />
-            <ProfileField label="状态" value={formatPatientStatus(modal.payload.status)} />
-            <ProfileField label="创建时间" value={formatDateTime(modal.payload.createdAt)} />
-          </div>
+          <Descriptions column={{ xs: 1, sm: 2 }} size="small" bordered>
+            <Descriptions.Item label="病历号">{modal.payload.patientId || modal.payload.id}</Descriptions.Item>
+            <Descriptions.Item label="患者姓名">{modal.payload.name || '-'}</Descriptions.Item>
+            <Descriptions.Item label="性别">{formatGender(modal.payload.gender)}</Descriptions.Item>
+            <Descriptions.Item label="年龄">{modal.payload.age || calculateAge(modal.payload.birthDate)}</Descriptions.Item>
+            <Descriptions.Item label="血型">{formatBloodType(modal.payload.bloodType)}</Descriptions.Item>
+            <Descriptions.Item label="联系电话">{modal.payload.phone || '-'}</Descriptions.Item>
+            <Descriptions.Item label="主治医生">
+              {modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId || '-'}
+            </Descriptions.Item>
+            <Descriptions.Item label="状态">{formatPatientStatus(modal.payload.status)}</Descriptions.Item>
+            <Descriptions.Item label="创建时间">{formatDateTime(modal.payload.createdAt)}</Descriptions.Item>
+          </Descriptions>
         ) : null}
       </Modal>
 
-      <Modal open={modal.type === 'status'} title="更改状态" onClose={closeModal}>
-        <form className="form-grid" onSubmit={submitStatus}>
-          <label className="field">
-            <span>新状态</span>
-            <select value={newStatus} onChange={(event) => setNewStatus(event.target.value)}>
-              <option value="Active">激活</option>
-              <option value="Discharged">出院</option>
-              <option value="Deceased">死亡</option>
-            </select>
-          </label>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '处理中...' : '确认更改'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal open={modal.type === 'delete'} title="删除患者" onClose={closeModal}>
-        <div className="confirm-stack">
-          <p>确定要删除患者 “{modal.payload?.name || ''}” 吗？</p>
-          {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
-          <div className="field-actions">
-            <button type="button" className="button button-danger" disabled={formLoading} onClick={deletePatient}>
-              {formLoading ? '删除中...' : '确认删除'}
-            </button>
-          </div>
-        </div>
+      <Modal
+        open={modal.type === 'status'}
+        title="更改状态"
+        onClose={closeModal}
+        footer={(
+          <Space>
+            <Button onClick={closeModal}>取消</Button>
+            <Button type="primary" loading={formLoading} onClick={() => statusForm.submit()}>确认更改</Button>
+          </Space>
+        )}
+      >
+        {formError ? <Alert className="state-block" type="error" showIcon title={formError} /> : null}
+        <Form form={statusForm} layout="vertical" requiredMark onFinish={submitStatus}>
+          <Form.Item name="status" label="新状态" rules={[{ required: true, message: '请选择状态' }]}>
+            <Select
+              options={[
+                { value: 'Active', label: '激活' },
+                { value: 'Discharged', label: '出院' },
+                { value: 'Deceased', label: '死亡' },
+              ]}
+            />
+          </Form.Item>
+        </Form>
       </Modal>
     </>
   )
@@ -3320,7 +3412,7 @@ function MetricPatientSelectorPage({ title, onPatientClick }) {
       const result = await patientApi.searchPatients({
         keyword: searchKeyword.trim(),
         page: 0,
-        size: 20,
+        size: pagination.size,
         ...(statusFilter ? { status: statusFilter } : {}),
       })
       const parsed = parseCollectionResponse(result, 'patients', pagination.size)
@@ -3372,7 +3464,7 @@ function MetricPatientSelectorPage({ title, onPatientClick }) {
         </Space>
       )}
     >
-      {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
+      {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
       <PatientTable
         patients={patients}
         columns={columns}
@@ -3494,41 +3586,53 @@ function AnalysisResultDetailPage() {
             返回
           </button>
         </div>
-        <div className="detail-grid">
-          <ProfileField label="病历号" value={patientId || patient?.patientId || patient?.id} />
-          <ProfileField label="姓名" value={patient?.name || patientName} />
-          <ProfileField label="性别" value={formatGender(patient?.gender)} />
-          <ProfileField label="年龄" value={patient?.age || calculateAge(patient?.birthDate)} />
-          <ProfileField label="血型" value={formatBloodType(patient?.bloodType)} />
-          <ProfileField label="主治医生" value={patient?.attendingDoctorName || patient?.attendingDoctorId || patient?.doctorId} />
-          <ProfileField label="状态" value={formatPatientStatus(patient?.status)} />
-          <ProfileField label="最近就诊" value={formatDateTime(patient?.lastVisitDate)} />
-        </div>
+        <Descriptions column={{ xs: 1, sm: 2, lg: 4 }} size="small" bordered>
+          <Descriptions.Item label="病历号">{patientId || patient?.patientId || patient?.id || '-'}</Descriptions.Item>
+          <Descriptions.Item label="姓名">{patient?.name || patientName || '-'}</Descriptions.Item>
+          <Descriptions.Item label="性别">{formatGender(patient?.gender)}</Descriptions.Item>
+          <Descriptions.Item label="年龄">{patient?.age || calculateAge(patient?.birthDate)}</Descriptions.Item>
+          <Descriptions.Item label="血型">{formatBloodType(patient?.bloodType)}</Descriptions.Item>
+          <Descriptions.Item label="主治医生">
+            {patient?.attendingDoctorName || patient?.attendingDoctorId || patient?.doctorId || '-'}
+          </Descriptions.Item>
+          <Descriptions.Item label="状态">{formatPatientStatus(patient?.status)}</Descriptions.Item>
+          <Descriptions.Item label="最近就诊">{formatDateTime(patient?.lastVisitDate)}</Descriptions.Item>
+        </Descriptions>
       </section>
 
       <section className="panel">
-        <div className="toolbar-row">
-          <input value={searchKeyword} onChange={(event) => {
-            setSearchKeyword(event.target.value)
-            setPage(0)
-          }} placeholder="搜索分析摘要、诊断或指标" />
-          <select value={analysisTypeFilter} onChange={(event) => {
-            setAnalysisTypeFilter(event.target.value)
-            setPage(0)
-          }}>
-            <option value="">全部类型</option>
-            {[...new Set(results.map((item) => item.analysisType).filter(Boolean))].map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
-          </select>
-        </div>
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input
+            allowClear
+            placeholder="搜索分析摘要、诊断或指标"
+            value={searchKeyword}
+            onChange={(event) => {
+              setSearchKeyword(event.target.value)
+              setPage(0)
+            }}
+            style={{ width: 280 }}
+          />
+          <Select
+            value={analysisTypeFilter}
+            onChange={(value) => {
+              setAnalysisTypeFilter(value)
+              setPage(0)
+            }}
+            style={{ width: 160 }}
+            options={[
+              { value: '', label: '全部类型' },
+              ...[...new Set(results.map((item) => item.analysisType).filter(Boolean))]
+                .map((item) => ({ value: item, label: item })),
+            ]}
+          />
+        </Space>
 
-        {loading ? <LoadingBlock /> : null}
-        {error ? <ErrorBlock message={error} /> : null}
+        <Spin spinning={loading} />
+        {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
 
         {!loading && !error ? (
           filteredResults.length === 0 ? (
-            <EmptyBlock title="暂无分析结果" />
+            <Empty description="暂无分析结果" />
           ) : (
             <>
               <div className="result-stack">
@@ -3570,7 +3674,14 @@ function AnalysisResultDetailPage() {
                   </article>
                 ))}
               </div>
-              <PaginationBar page={page} totalPages={totalPages} total={filteredResults.length} onPageChange={setPage} />
+              <Pagination
+                current={page + 1}
+                pageSize={pageSize}
+                total={filteredResults.length}
+                showSizeChanger={false}
+                onChange={(next) => setPage(next - 1)}
+                style={{ marginTop: 16, textAlign: 'right' }}
+              />
             </>
           )
         ) : null}
@@ -3737,28 +3848,38 @@ function ReportListPage() {
           </button>
         </div>
 
-        <div className="toolbar-row">
-          <input value={searchKeyword} onChange={(event) => {
-            setSearchKeyword(event.target.value)
-            setPage(0)
-          }} placeholder="搜索报表标题或内容" />
-          <select value={reportTypeFilter} onChange={(event) => {
-            setReportTypeFilter(event.target.value)
-            setPage(0)
-          }}>
-            <option value="">全部类型</option>
-            {[...new Set(reports.map((report) => report.reportType).filter(Boolean))].map((reportType) => (
-              <option key={reportType} value={reportType}>{reportType}</option>
-            ))}
-          </select>
-        </div>
+        <Space wrap style={{ marginBottom: 16 }}>
+          <Input
+            allowClear
+            placeholder="搜索报表标题或内容"
+            value={searchKeyword}
+            onChange={(event) => {
+              setSearchKeyword(event.target.value)
+              setPage(0)
+            }}
+            style={{ width: 280 }}
+          />
+          <Select
+            value={reportTypeFilter}
+            onChange={(value) => {
+              setReportTypeFilter(value)
+              setPage(0)
+            }}
+            style={{ width: 160 }}
+            options={[
+              { value: '', label: '全部类型' },
+              ...[...new Set(reports.map((report) => report.reportType).filter(Boolean))]
+                .map((reportType) => ({ value: reportType, label: reportType })),
+            ]}
+          />
+        </Space>
 
-        {loading ? <LoadingBlock /> : null}
-        {error ? <ErrorBlock message={error} /> : null}
+        <Spin spinning={loading} />
+        {error ? <Alert className="state-block" type="error" showIcon title={error} /> : null}
 
         {!loading && !error ? (
           filteredReports.length === 0 ? (
-            <EmptyBlock title="暂无报表数据" />
+            <Empty description="暂无报表数据" />
           ) : (
             <>
               <div className="result-stack">
@@ -3783,7 +3904,14 @@ function ReportListPage() {
                   </article>
                 ))}
               </div>
-              <PaginationBar page={page} totalPages={totalPages} total={filteredReports.length} onPageChange={setPage} />
+              <Pagination
+                current={page + 1}
+                pageSize={pageSize}
+                total={filteredReports.length}
+                showSizeChanger={false}
+                onChange={(next) => setPage(next - 1)}
+                style={{ marginTop: 16, textAlign: 'right' }}
+              />
             </>
           )
         ) : null}
@@ -3949,6 +4077,7 @@ function MedicalImageChatPage() {
     persistTimerRef.current = window.setTimeout(() => {
       persistConversation().catch((error) => {
         console.error('保存对话历史失败:', error)
+        notifier.warning('对话历史自动保存失败，请检查网络后重试。')
       })
     }, 300)
 
@@ -4350,6 +4479,7 @@ function MedicalImageChatPage() {
         if (active) {
           setMessages([])
           setConfirmedResultMessageId('')
+          notifier.error(error.message || '历史对话加载失败，当前为新会话。')
         }
       } finally {
         if (active) {
@@ -5009,17 +5139,27 @@ function MedicalImageChatPage() {
         </div>
 
         <div className="chat-toolbar">
-          <label className="button button-secondary upload-button">
-            上传影像
-            <input ref={uploadInputRef} type="file" accept="image/*" hidden multiple onChange={handleImageUpload} />
-          </label>
-          <select value={imageType} onChange={(event) => setImageType(event.target.value)}>
-            <option value="XRAY">X射线</option>
-            <option value="CT">CT</option>
-            <option value="MRI">MRI</option>
-            <option value="ULTRASOUND">超声</option>
-            <option value="OTHER">其他</option>
-          </select>
+          <input
+            ref={uploadInputRef}
+            type="file"
+            accept="image/*"
+            hidden
+            multiple
+            onChange={handleImageUpload}
+          />
+          <Button onClick={openUploadDialog}>上传影像</Button>
+          <Select
+            value={imageType}
+            onChange={setImageType}
+            style={{ width: 140 }}
+            options={[
+              { value: 'XRAY', label: 'X射线' },
+              { value: 'CT', label: 'CT' },
+              { value: 'MRI', label: 'MRI' },
+              { value: 'ULTRASOUND', label: '超声' },
+              { value: 'OTHER', label: '其他' },
+            ]}
+          />
         </div>
         {hasConfirmedResult ? (
           <div className="follow-up-hint">
