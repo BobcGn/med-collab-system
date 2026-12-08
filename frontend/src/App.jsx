@@ -2,6 +2,7 @@ import {
   Suspense,
   lazy,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react'
@@ -11,6 +12,7 @@ import {
   Badge,
   Button,
   Card,
+  Col,
   Descriptions,
   Drawer,
   Empty,
@@ -21,6 +23,7 @@ import {
   Pagination,
   Popconfirm,
   Radio,
+  Row,
   Select,
   Space,
   Spin,
@@ -76,6 +79,14 @@ import {
 } from './components/shared'
 import { PatientTable, buildPatientColumns } from './components/PatientTable'
 import { usePagedPatients } from './hooks/usePagedPatients'
+import {
+  resolveDepartmentLabel,
+  resolveDoctorLabel,
+  resolveHospitalLabel,
+  toDepartmentOptions,
+  toDoctorOptions,
+  toHospitalOptions,
+} from './lib/options'
 import { MenuOutlined } from '@ant-design/icons'
 
 const ADMIN_ROLE = 'admin'
@@ -488,6 +499,9 @@ function LoginPage({ redirectTo }) {
   const hospitalId = Form.useWatch('hospitalId', form) ?? ''
   const deptCode = Form.useWatch('deptCode', form) ?? ''
 
+  const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
+  const departmentOptions = useMemo(() => toDepartmentOptions(departments), [departments])
+
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const requestedRole = params.get('role')
@@ -741,7 +755,7 @@ function LoginPage({ redirectTo }) {
                 <Select
                   placeholder="请选择医院"
                   disabled={accountLocked}
-                  options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                  options={hospitalOptions}
                 />
               </Form.Item>
               <Form.Item
@@ -752,7 +766,7 @@ function LoginPage({ redirectTo }) {
                 <Select
                   placeholder={role === 'doctor' ? '请选择科室' : '无需选择'}
                   disabled={accountLocked}
-                  options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                  options={departmentOptions}
                 />
               </Form.Item>
             </>
@@ -820,6 +834,9 @@ function RegisterPage() {
 
   const role = Form.useWatch('role', form) || 'doctor'
   const hospitalId = Form.useWatch('hospitalId', form)
+
+  const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
+  const departmentOptions = useMemo(() => toDepartmentOptions(departments), [departments])
 
   useEffect(() => {
     let active = true
@@ -994,7 +1011,7 @@ function RegisterPage() {
               >
                 <Select
                   placeholder="请选择医院"
-                  options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                  options={hospitalOptions}
                 />
               </Form.Item>
 
@@ -1010,7 +1027,7 @@ function RegisterPage() {
               >
                 <Select
                   placeholder={role === 'receptionist' ? '无需选择' : '请选择科室'}
-                  options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                  options={departmentOptions}
                 />
               </Form.Item>
             </>
@@ -1075,6 +1092,10 @@ function RegistrationPage() {
 
   const hospitalId = Form.useWatch('hospitalId', form)
   const department = Form.useWatch('department', form)
+
+  const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
+  const departmentOptions = useMemo(() => toDepartmentOptions(departments), [departments])
+  const doctorOptions = useMemo(() => toDoctorOptions(doctors), [doctors])
 
   useEffect(() => {
     authApi.getAllHospitals()
@@ -1259,7 +1280,7 @@ function RegistrationPage() {
           <Form.Item name="hospitalId" label="所属医院" rules={[{ required: true, message: '请选择医院' }]}>
             <Select
               placeholder="请选择医院"
-              options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+              options={hospitalOptions}
             />
           </Form.Item>
 
@@ -1267,7 +1288,7 @@ function RegistrationPage() {
             <Select
               placeholder={hospitalId ? '请选择科室' : '请先选择医院'}
               disabled={!hospitalId}
-              options={departments.map((d) => ({ value: d.deptCode || d.id, label: d.name }))}
+              options={departmentOptions}
             />
           </Form.Item>
 
@@ -1275,7 +1296,7 @@ function RegistrationPage() {
             <Select
               placeholder={department ? '请选择医生' : '请先选择科室'}
               disabled={!department}
-              options={doctors.map((d) => ({ value: d.userId || d.id, label: d.fullName || d.name }))}
+              options={doctorOptions}
             />
           </Form.Item>
         </div>
@@ -1718,8 +1739,8 @@ function UserProfilePage() {
           <Descriptions.Item label="姓名">{user?.fullName || '-'}</Descriptions.Item>
           <Descriptions.Item label="用户名">{user?.username || '-'}</Descriptions.Item>
           <Descriptions.Item label="角色">{roleLabel(user?.role)}</Descriptions.Item>
-          <Descriptions.Item label="医院">{user?.hospitalName || user?.hospitalId || '-'}</Descriptions.Item>
-          <Descriptions.Item label="科室">{user?.deptName || user?.deptCode || '-'}</Descriptions.Item>
+          <Descriptions.Item label="医院">{resolveHospitalLabel(user)}</Descriptions.Item>
+          <Descriptions.Item label="科室">{resolveDepartmentLabel(user)}</Descriptions.Item>
           <Descriptions.Item label="创建时间">{formatDateTime(user?.createdAt)}</Descriptions.Item>
         </Descriptions>
       </Card>
@@ -1829,6 +1850,9 @@ function UserManagePage() {
   const formRole = Form.useWatch('role', form) || 'doctor'
   const formHospitalId = Form.useWatch('hospitalId', form)
 
+  const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
+  const departmentOptions = useMemo(() => toDepartmentOptions(departments), [departments])
+
   useEffect(() => {
     authApi.getAllHospitals()
       .then((result) => setHospitals(activeOptions(result)))
@@ -1888,8 +1912,8 @@ function UserManagePage() {
     { title: '姓名', dataIndex: 'fullName', key: 'fullName', render: (v) => v || '-' },
     { title: '用户名', dataIndex: 'username', key: 'username', render: (v) => v || '-' },
     { title: '角色', dataIndex: 'role', key: 'role', render: (v) => roleLabel(v) },
-    { title: '医院', key: 'hospital', render: (_, r) => r.hospitalName || r.hospitalId || '-' },
-    { title: '科室', key: 'dept', render: (_, r) => r.deptName || r.deptCode || '-' },
+    { title: '医院', key: 'hospital', render: (_, r) => resolveHospitalLabel(r) },
+    { title: '科室', key: 'dept', render: (_, r) => resolveDepartmentLabel(r) },
     { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', render: (v) => formatDateTime(v) },
     {
       title: '操作',
@@ -2118,7 +2142,7 @@ function UserManagePage() {
               <Form.Item name="hospitalId" label="医院" rules={[{ required: true, message: '请选择医院' }]}>
                 <Select
                   placeholder="请选择医院"
-                  options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                  options={hospitalOptions}
                 />
               </Form.Item>
               <Form.Item
@@ -2130,7 +2154,7 @@ function UserManagePage() {
               >
                 <Select
                   placeholder={formRole === 'receptionist' ? '无需选择（可选）' : '请选择科室'}
-                  options={departments.map((department) => ({ value: department.id, label: department.name }))}
+                  options={departmentOptions}
                 />
               </Form.Item>
             </>
@@ -2161,8 +2185,8 @@ function UserManagePage() {
             <Descriptions.Item label="姓名">{modal.payload.fullName || '-'}</Descriptions.Item>
             <Descriptions.Item label="用户名">{modal.payload.username || '-'}</Descriptions.Item>
             <Descriptions.Item label="角色">{roleLabel(modal.payload.role)}</Descriptions.Item>
-            <Descriptions.Item label="医院">{modal.payload.hospitalName || modal.payload.hospitalId || '-'}</Descriptions.Item>
-            <Descriptions.Item label="科室">{modal.payload.deptName || modal.payload.deptCode || '-'}</Descriptions.Item>
+            <Descriptions.Item label="医院">{resolveHospitalLabel(modal.payload)}</Descriptions.Item>
+            <Descriptions.Item label="科室">{resolveDepartmentLabel(modal.payload)}</Descriptions.Item>
             <Descriptions.Item label="创建时间">{formatDateTime(modal.payload.createdAt)}</Descriptions.Item>
           </Descriptions>
         ) : null}
@@ -2242,6 +2266,8 @@ function HospitalManagePage() {
   const [modal, setModal] = useState({ type: '', payload: null })
   const [hospitalForm] = Form.useForm()
   const [departmentForm] = Form.useForm()
+
+  const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
 
   const loadHospitals = async () => {
     setLoading(true)
@@ -2487,7 +2513,7 @@ function HospitalManagePage() {
                     }}
                     placeholder="请选择医院"
                     style={{ width: 220 }}
-                    options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+                    options={hospitalOptions}
                   />
                   <Input
                     allowClear
@@ -2565,7 +2591,7 @@ function HospitalManagePage() {
           <Form.Item name="hospitalId" label="所属医院" rules={[{ required: true, message: '请选择医院' }]}>
             <Select
               placeholder="请选择医院"
-              options={hospitals.map((hospital) => ({ value: hospital.id, label: hospital.name }))}
+              options={hospitalOptions}
             />
           </Form.Item>
           <Form.Item name="name" label="科室名称" rules={[{ required: true, message: '请输入科室名称' }]}>
@@ -3069,9 +3095,9 @@ function PatientManagePage() {
             <Descriptions.Item label="血型">{formatBloodType(modal.payload.bloodType)}</Descriptions.Item>
             <Descriptions.Item label="联系电话">{modal.payload.phone || '-'}</Descriptions.Item>
             <Descriptions.Item label="主治医生">
-              {modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId || '-'}
+              {resolveDoctorLabel(modal.payload)}
             </Descriptions.Item>
-            <Descriptions.Item label="所属医院">{modal.payload.hospitalName || modal.payload.hospitalId || '-'}</Descriptions.Item>
+            <Descriptions.Item label="所属医院">{resolveHospitalLabel(modal.payload)}</Descriptions.Item>
             <Descriptions.Item label="状态">{formatPatientStatus(modal.payload.status)}</Descriptions.Item>
             <Descriptions.Item label="入院时间">{formatDateTime(modal.payload.admissionDate)}</Descriptions.Item>
             <Descriptions.Item label="更新时间">{formatDateTime(modal.payload.updatedAt)}</Descriptions.Item>
@@ -3255,7 +3281,7 @@ function PatientListPage() {
             <Descriptions.Item label="血型">{formatBloodType(modal.payload.bloodType)}</Descriptions.Item>
             <Descriptions.Item label="联系电话">{modal.payload.phone || '-'}</Descriptions.Item>
             <Descriptions.Item label="主治医生">
-              {modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId || '-'}
+              {resolveDoctorLabel(modal.payload)}
             </Descriptions.Item>
             <Descriptions.Item label="状态">{formatPatientStatus(modal.payload.status)}</Descriptions.Item>
             <Descriptions.Item label="创建时间">{formatDateTime(modal.payload.createdAt)}</Descriptions.Item>
@@ -3294,31 +3320,54 @@ function PatientListPage() {
 function ReportManagePage() {
   const { navigate } = useRouter()
 
+  const entries = [
+    {
+      key: 'metric-reports',
+      title: 'Metric 报表管理',
+      description: '按患者选择后查看或下载已生成的影像分析报表。',
+      action: '进入报表管理',
+      type: 'primary',
+      path: '/metric/reports',
+    },
+    {
+      key: 'image-analysis',
+      title: '影像分析与报表生成',
+      description: '从医学影像管理进入分析会话，确认结构化结果后生成报表。',
+      action: '打开影像管理',
+      type: 'default',
+      path: '/metric/images',
+    },
+    {
+      key: 'analysis-results',
+      title: '分析结果管理',
+      description: '查看已确认的结构化分析结果，追溯报表的数据来源。',
+      action: '查看分析结果',
+      type: 'default',
+      path: '/metric/analyses',
+    },
+  ]
+
   return (
-    <section className="panel">
-      <div className="section-header">
-        <div>
-          <h2>报表管理</h2>
-          <p>当前报表由影像分析结果驱动，建议从 Metric 报表管理进入患者维度的报表流程。</p>
-        </div>
-      </div>
-      <div className="resource-grid">
-        <article className="resource-card">
-          <h3>进入 Metric 报表管理</h3>
-          <p>按患者选择后查看或下载已有报表。</p>
-          <button type="button" className="button button-primary" onClick={() => navigate('/metric/reports')}>
-            前往
-          </button>
-        </article>
-        <article className="resource-card">
-          <h3>影像分析与报表生成</h3>
-          <p>从医学影像管理进入 AI 分析页，确认结果后可直接生成报表。</p>
-          <button type="button" className="button button-secondary" onClick={() => navigate('/metric/images')}>
-            打开影像管理
-          </button>
-        </article>
-      </div>
-    </section>
+    <Card title="报表管理" extra={<span className="text-secondary">报表由影像分析结果驱动</span>}>
+      <Alert
+        className="state-block"
+        type="info"
+        showIcon
+        title="报表必须基于已验证的结构化分析结果生成，本页仅提供进入各环节的入口。"
+      />
+      <Row gutter={[16, 16]}>
+        {entries.map((entry) => (
+          <Col key={entry.key} xs={24} md={8}>
+            <Card size="small" title={entry.title} className="entry-card">
+              <p className="text-secondary">{entry.description}</p>
+              <Button type={entry.type} onClick={() => navigate(entry.path)}>
+                {entry.action}
+              </Button>
+            </Card>
+          </Col>
+        ))}
+      </Row>
+    </Card>
   )
 }
 
@@ -3497,7 +3546,7 @@ function AnalysisResultDetailPage() {
           <Descriptions.Item label="年龄">{patient?.age || calculateAge(patient?.birthDate)}</Descriptions.Item>
           <Descriptions.Item label="血型">{formatBloodType(patient?.bloodType)}</Descriptions.Item>
           <Descriptions.Item label="主治医生">
-            {patient?.attendingDoctorName || patient?.attendingDoctorId || patient?.doctorId || '-'}
+            {resolveDoctorLabel(patient)}
           </Descriptions.Item>
           <Descriptions.Item label="状态">{formatPatientStatus(patient?.status)}</Descriptions.Item>
           <Descriptions.Item label="最近就诊">{formatDateTime(patient?.lastVisitDate)}</Descriptions.Item>

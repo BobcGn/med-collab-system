@@ -1000,3 +1000,14 @@ textarea {
     padding: 0.4rem 1rem;
   }
 }
+
+.entry-card.ant-card .ant-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.entry-card.ant-card .text-secondary {
+  margin: 0;
+}
