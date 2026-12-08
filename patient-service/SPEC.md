@@ -21,3 +21,12 @@ parent: med-collab-architecture
 AuthClient 当前固定 localhost:8081，网关地址配置不会改变该依赖。筛选、软删除、批量请求和角色的实际差异见 [API 参考](API.md)，不能将客户端声明或仓储能力当作已注册接口。
 
 用户已确认真实医院场景下的身份范围校验仍需补强。现阶段规格不承诺院际隔离已成立，也不把前端筛选作为授权。删除、批量操作与附属医疗记录修改应和普通患者读写采用同一资源范围原则；具体院方授权矩阵尚未确认。
+
+## 2026-12 授权与建档规则修订（draft → 已实现）
+
+- 建档角色：`admin/receptionist/doctor`。医生只能将 `attendingDoctorId` 设为自己；admin/receptionist 可指定同院任意有效医生。操作者与主治医生均需通过冻结/删除校验。
+- 修改规则：`admin/receptionist` 可修改任意患者；`doctor` 仅可修改本人主治的患者。适用路由：`PUT /patients/{id}`、`/status`、`/visit`、`/vitals`、`/medical`、`/transfer`。
+- 删除规则：`DELETE /patients/{id}` 与 `/patients/batch` 仅 `admin`。
+- 范围规则：非管理员读取详情限本院；列表、搜索、最近就诊、统计强制以 token 医院过滤。
+- 转移校验：新主治医生必须有效且与患者同院。
+- 列表姓名回填改为一次批量调用 auth `POST /users/batch`，消除逐条 N+1。

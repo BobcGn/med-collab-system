@@ -3,6 +3,7 @@ package com.example.service
 import com.example.database.repository.PatientRepository
 import dto.PatientDto
 import enums.Status
+import enums.UserRoles
 import exception.PatientException
 
 class PatientService(
@@ -15,14 +16,22 @@ class PatientService(
      * 创建新患者
      *
      * 业务规则：
-     * 1. 仅管理员和前台/挂号人员可以创建
-     * 2. 检查患者是否已存在（同一医院下病历号唯一）
-     * 3. 验证医生ID是否有效
-     * 4. 创建患者记录
+     * 1. 管理员、前台/挂号人员和医生可以创建
+     * 2. 医生只能将自己设为主治医生，且只能在本院建档
+     * 3. 检查患者是否已存在（同一医院下病历号唯一）
+     * 4. 验证主治医生有效且与患者同院
      */
     suspend fun createPatient(patient: PatientDto.CreatePatient, operatorId: String, token: String? = null): PatientDto.PatientInfo {
-        // 权限检查 - 仅 admin 和 receptionist 可以创建
-        if (!authClient.canCreatePatient(operatorId, token)) {
+        val operator = authClient.getActiveUser(operatorId, token)
+            ?: throw PatientException.PermissionDeniedException()
+        val operatorRole = UserRoles.normalize(operator.role)
+        if (operatorRole !in setOf(UserRoles.ADMIN, UserRoles.RECEPTIONIST, UserRoles.DOCTOR)) {
+            throw PatientException.PermissionDeniedException()
+        }
+        if (!UserRoles.isAdmin(operatorRole) && operator.hospitalId != patient.hospitalId) {
+            throw PatientException.PermissionDeniedException()
+        }
+        if (operatorRole == UserRoles.DOCTOR && patient.attendingDoctorId != operatorId) {
             throw PatientException.PermissionDeniedException()
         }
 
@@ -31,13 +40,17 @@ class PatientService(
             throw PatientException.PatientAlreadyExistsException()
         }
 
-        // 验证医生ID是否有效（必须是医生角色且未被删除/冻结）
-        if (!authClient.validateDoctor(patient.attendingDoctorId, token)) {
+        // 主治医生复用操作者信息，避免重复查询
+        val attendingDoctor = if (patient.attendingDoctorId == operatorId) {
+            operator
+        } else {
+            authClient.getActiveUser(patient.attendingDoctorId, token)
+                ?: throw PatientException.DoctorIdInvalidException()
+        }
+        if (!UserRoles.isDoctor(attendingDoctor.role)) {
             throw PatientException.DoctorIdInvalidException()
         }
-
-        // 验证医院ID是否有效
-        if (authClient.getUserHospitalId(patient.attendingDoctorId, token) != patient.hospitalId) {
+        if (attendingDoctor.hospitalId != patient.hospitalId) {
             throw PatientException.HospitalIdInvalidException()
         }
 
@@ -49,15 +62,19 @@ class PatientService(
     }
 
     /**
-     * 获取患者详情
+     * 获取患者详情（非管理员只能访问本院患者）
      */
-    suspend fun getPatientInfo(patientId: String, token: String? = null): PatientDto.PatientInfo {
+    suspend fun getPatientInfo(patientId: String, operatorId: String, token: String? = null): PatientDto.PatientInfo {
         val patient = patientRepository.findPatientById(patientId)
             ?: throw PatientException.PatientNotFoundException()
-        
+
+        if (!authClient.canAccessPatientData(operatorId, patient.hospitalId, token)) {
+            throw PatientException.PermissionDeniedException()
+        }
+
         // 获取医生姓名
         val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-        
+
         // 填充医生姓名
         return patient.copy(attendingDoctorName = doctorName)
     }
@@ -65,13 +82,22 @@ class PatientService(
     /**
      * 根据医院和病历号获取患者
      */
-    suspend fun getPatientByHospitalAndPatientId(hospitalId: String, patientId: String, token: String? = null): PatientDto.PatientInfo {
+    suspend fun getPatientByHospitalAndPatientId(
+        hospitalId: String,
+        patientId: String,
+        operatorId: String,
+        token: String? = null,
+    ): PatientDto.PatientInfo {
         val patient = patientRepository.findPatientByHospitalAndPatientId(hospitalId, patientId)
             ?: throw PatientException.PatientNotFoundException()
-        
+
+        if (!authClient.canAccessPatientData(operatorId, patient.hospitalId, token)) {
+            throw PatientException.PermissionDeniedException()
+        }
+
         // 获取医生姓名
         val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-        
+
         // 填充医生姓名
         return patient.copy(attendingDoctorName = doctorName)
     }
@@ -111,9 +137,11 @@ class PatientService(
     }
 
     /**
-     * 删除患者（软删除）
+     * 删除患者（软删除，仅管理员）
      */
-    suspend fun deletePatient(patientId: String): Boolean {
+    suspend fun deletePatient(patientId: String, operatorId: String, token: String? = null): Boolean {
+        requireAdmin(operatorId, token)
+
         // 验证患者是否存在
         patientRepository.findPatientById(patientId)
             ?: throw PatientException.PatientNotFoundException()
@@ -126,54 +154,62 @@ class PatientService(
      */
     suspend fun getHospitalPatients(hospitalId: String, page: Int = 0, size: Int = 20, token: String? = null): List<PatientDto.PatientListItem> {
         val patients = patientRepository.findPatientsByHospital(hospitalId, page, size)
-        return patients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
-        }
+        return enrichDoctorNames(patients, token)
     }
 
     /**
-     * 获取科室患者列表（分页）
+     * 获取科室患者列表（分页，scopeHospitalId 用于非管理员的医院范围收敛）
      */
-    suspend fun getDepartmentPatients(department: String, page: Int = 0, size: Int = 20, token: String? = null): List<PatientDto.PatientListItem> {
-        val patients = patientRepository.findPatientsByDepartment(department, page, size)
-        return patients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
-        }
+    suspend fun getDepartmentPatients(
+        department: String,
+        scopeHospitalId: String? = null,
+        page: Int = 0,
+        size: Int = 20,
+        token: String? = null,
+    ): List<PatientDto.PatientListItem> {
+        val patients = patientRepository.findPatientsByDepartment(department, page, size, scopeHospitalId)
+        return enrichDoctorNames(patients, token)
     }
 
     /**
-     * 获取医生负责的患者列表（分页）
+     * 获取医生负责的患者列表（分页，scopeHospitalId 用于非管理员的医院范围收敛）
      */
-    suspend fun getDoctorPatients(doctorId: String, page: Int = 0, size: Int = 20, token: String? = null): List<PatientDto.PatientListItem> {
-        val patients = patientRepository.findPatientsByAttendingDoctor(doctorId, page, size)
-        return patients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
-        }
+    suspend fun getDoctorPatients(
+        doctorId: String,
+        scopeHospitalId: String? = null,
+        page: Int = 0,
+        size: Int = 20,
+        token: String? = null,
+    ): List<PatientDto.PatientListItem> {
+        val patients = patientRepository.findPatientsByAttendingDoctor(doctorId, page, size, scopeHospitalId)
+        return enrichDoctorNames(patients, token)
     }
 
     /**
-     * 搜索患者
+     * 搜索患者（scopeHospitalId 用于非管理员的医院范围收敛）
      */
-    suspend fun searchPatients(keyword: String, page: Int = 0, size: Int = 20, token: String? = null): List<PatientDto.PatientListItem> {
-        val patients = patientRepository.searchPatients(keyword, page, size)
-        return patients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
-        }
+    suspend fun searchPatients(
+        keyword: String,
+        scopeHospitalId: String? = null,
+        page: Int = 0,
+        size: Int = 20,
+        token: String? = null,
+    ): List<PatientDto.PatientListItem> {
+        val patients = patientRepository.searchPatients(keyword, page, size, scopeHospitalId)
+        return enrichDoctorNames(patients, token)
     }
 
     /**
-     * 获取最近就诊的患者
+     * 获取最近就诊的患者（scopeHospitalId 用于非管理员的医院范围收敛）
      */
-    suspend fun getRecentPatients(days: Int = 7, limit: Int = 20, token: String? = null): List<PatientDto.PatientListItem> {
-        val patients = patientRepository.getRecentPatients(days, limit)
-        return patients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
-        }
+    suspend fun getRecentPatients(
+        days: Int = 7,
+        limit: Int = 20,
+        scopeHospitalId: String? = null,
+        token: String? = null,
+    ): List<PatientDto.PatientListItem> {
+        val patients = patientRepository.getRecentPatients(days, limit, scopeHospitalId)
+        return enrichDoctorNames(patients, token)
     }
 
     /**
@@ -181,13 +217,10 @@ class PatientService(
      */
     suspend fun getPatientStatistics(hospitalId: String? = null, token: String? = null): PatientDto.PatientStatistics {
         val statistics = patientRepository.getPatientStatistics(hospitalId)
-        
+
         // 为最近患者列表填充医生姓名
-        val recentPatientsWithDoctorName = statistics.recentPatients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
-        }
-        
+        val recentPatientsWithDoctorName = enrichDoctorNames(statistics.recentPatients, token)
+
         return statistics.copy(recentPatients = recentPatientsWithDoctorName)
     }
 
@@ -221,11 +254,20 @@ class PatientService(
         patientId: String,
         chiefComplaint: String? = null,
         department: String? = null,
-        attendingDoctorId: String? = null
+        attendingDoctorId: String? = null,
+        operatorId: String,
+        token: String? = null,
     ): Boolean {
         // 验证患者是否存在
         val patient = patientRepository.findPatientById(patientId)
             ?: throw PatientException.PatientNotFoundException()
+
+        if (!authClient.canModifyPatient(operatorId, patient.attendingDoctorId, token)) {
+            throw PatientException.PermissionDeniedException()
+        }
+        if (attendingDoctorId != null && !authClient.validateDoctor(attendingDoctorId, token)) {
+            throw PatientException.DoctorIdInvalidException()
+        }
 
         val lastVisitDate = java.time.LocalDateTime.now().toString()
 
@@ -247,11 +289,17 @@ class PatientService(
         patientId: String,
         heightCm: Int? = null,
         weightKg: Float? = null,
-        bloodType: enums.BloodType? = null
+        bloodType: enums.BloodType? = null,
+        operatorId: String,
+        token: String? = null,
     ): Boolean {
         // 验证患者是否存在
-        patientRepository.findPatientById(patientId)
+        val patient = patientRepository.findPatientById(patientId)
             ?: throw PatientException.PatientNotFoundException()
+
+        if (!authClient.canModifyPatient(operatorId, patient.attendingDoctorId, token)) {
+            throw PatientException.PermissionDeniedException()
+        }
 
         return patientRepository.updatePatient(
             PatientDto.UpdatePatient(
@@ -270,11 +318,17 @@ class PatientService(
         patientId: String,
         allergies: String? = null,
         medicalHistory: String? = null,
-        familyHistory: String? = null
+        familyHistory: String? = null,
+        operatorId: String,
+        token: String? = null,
     ): Boolean {
         // 验证患者是否存在
-        patientRepository.findPatientById(patientId)
+        val patient = patientRepository.findPatientById(patientId)
             ?: throw PatientException.PatientNotFoundException()
+
+        if (!authClient.canModifyPatient(operatorId, patient.attendingDoctorId, token)) {
+            throw PatientException.PermissionDeniedException()
+        }
 
         return patientRepository.updatePatient(
             PatientDto.UpdatePatient(
@@ -301,8 +355,13 @@ class PatientService(
             ?: throw PatientException.PatientNotFoundException()
 
         // 验证新医生ID是否有效（必须是医生角色且未被删除/冻结）
-        if (!authClient.validateDoctor(newAttendingDoctorId, token)) {
+        val newDoctor = authClient.getActiveUser(newAttendingDoctorId, token)
+            ?: throw PatientException.DoctorIdInvalidException()
+        if (!UserRoles.isDoctor(newDoctor.role)) {
             throw PatientException.DoctorIdInvalidException()
+        }
+        if (newDoctor.hospitalId != patient.hospitalId) {
+            throw PatientException.HospitalIdInvalidException()
         }
 
         // 权限验证 - 只有主治医生或管理员可以转移患者
@@ -322,13 +381,14 @@ class PatientService(
     // ==================== 批量操作 ====================
 
     /**
-     * 批量删除患者
+     * 批量删除患者（仅管理员）
      */
-    suspend fun batchDeletePatients(patientIds: List<String>): Int {
+    suspend fun batchDeletePatients(patientIds: List<String>, operatorId: String, token: String? = null): Int {
+        requireAdmin(operatorId, token)
         var successCount = 0
         for (id in patientIds) {
             try {
-                if (deletePatient(id)) {
+                if (patientRepository.deletePatient(id)) {
                     successCount++
                 }
             } catch (e: Exception) {
@@ -349,20 +409,46 @@ class PatientService(
         status: Status? = null,
         page: Int = 0,
         size: Int = 20,
-        token: String? = null
+        token: String? = null,
     ): List<PatientDto.PatientListItem> {
         // 根据参数调用不同的查询方法
         val patients = when {
-            attendingDoctorId != null -> patientRepository.findPatientsByAttendingDoctor(attendingDoctorId, page, size)
-            department != null -> patientRepository.findPatientsByDepartment(department, page, size)
+            attendingDoctorId != null -> patientRepository.findPatientsByAttendingDoctor(attendingDoctorId, page, size, hospitalId)
+            department != null -> patientRepository.findPatientsByDepartment(department, page, size, hospitalId)
             hospitalId != null -> patientRepository.findPatientsByHospital(hospitalId, page, size)
             else -> patientRepository.findAllPatients(page, size)
         }
-        
-        // 为患者列表填充医生姓名
+
+        return enrichDoctorNames(patients, token)
+    }
+
+    // ==================== 私有辅助方法 ====================
+
+    private suspend fun requireAdmin(operatorId: String, token: String?) {
+        val operator = authClient.getActiveUser(operatorId, token)
+            ?: throw PatientException.PermissionDeniedException()
+        if (!UserRoles.isAdmin(operator.role)) {
+            throw PatientException.PermissionDeniedException()
+        }
+    }
+
+    /**
+     * 批量回填主治医生姓名，避免逐条查询造成 N+1。
+     * 批量接口失败时回退为医生 ID，保持既有降级语义。
+     */
+    private suspend fun enrichDoctorNames(
+        patients: List<PatientDto.PatientListItem>,
+        token: String?,
+    ): List<PatientDto.PatientListItem> {
+        if (patients.isEmpty()) {
+            return patients
+        }
+        val doctorIds = patients.map { it.attendingDoctorId }.distinct()
+        val nameById = authClient.getUserInfos(doctorIds, token)
+            .associate { user -> user.id to (user.fullName ?: user.username ?: user.id) }
+
         return patients.map { patient ->
-            val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-            patient.copy(attendingDoctorName = doctorName)
+            patient.copy(attendingDoctorName = nameById[patient.attendingDoctorId] ?: patient.attendingDoctorId)
         }
     }
 }

@@ -20,8 +20,11 @@ import dto.MetricAiSocketEnvelope
 import dto.MetricAiSocketRequest
 import dto.ReportDto
 import dto.SocketUserContext
+import enums.UserRoles
 import io.ktor.http.*
 import io.ktor.server.application.*
+import io.ktor.server.auth.*
+import io.ktor.server.auth.jwt.*
 import io.ktor.server.http.content.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
@@ -89,6 +92,7 @@ internal fun Application.configureRouting() {
             }
         }
 
+        authenticate("jwt") {
         route("/images") {
             get {
                 try {
@@ -101,6 +105,7 @@ internal fun Application.configureRouting() {
             }
 
             post {
+                if (!call.requireClinicalRole()) return@post
                 try {
                     val image = call.receive<MedicalImageDto.MedicalImageCreate>()
                     val result = metricService.createMedicalImage(image)
@@ -123,6 +128,7 @@ internal fun Application.configureRouting() {
             }
 
             delete("/{id}") {
+                if (!call.requireClinicalRole()) return@delete
                 try {
                     val id = call.parameters["id"] ?: throw IllegalArgumentException("影像ID不能为空")
                     val result = metricService.deleteMedicalImage(id)
@@ -146,6 +152,7 @@ internal fun Application.configureRouting() {
             }
 
             post {
+                if (!call.requireClinicalRole()) return@post
                 try {
                     val result = decodeAnalysisResult(call.receiveText())
                     val createdResult = metricService.createAnalysisResult(result)
@@ -180,6 +187,7 @@ internal fun Application.configureRouting() {
             }
 
             post {
+                if (!call.requireClinicalRole()) return@post
                 try {
                     val report = decodeReport(call.receiveText())
                     enforceReportApproval(report, ReferenceReportSettings.fromEnvironment())
@@ -256,7 +264,7 @@ internal fun Application.configureRouting() {
             get("/{conversationId}") {
                 try {
                     val conversationId = call.parameters["conversationId"] ?: throw IllegalArgumentException("会话ID不能为空")
-                    val hospitalId = call.request.queryParameters["hospitalId"].orEmpty().ifBlank { "unknown-hospital" }
+                    val hospitalId = call.hospitalScopeOrUnknown()
                     val patientName = call.request.queryParameters["patientName"].orEmpty()
                     val history = conversationHistoryStore.loadConversation(conversationId, hospitalId)
                         ?: ConversationHistoryDocument(
@@ -274,12 +282,14 @@ internal fun Application.configureRouting() {
             }
 
             put("/{conversationId}") {
+                if (!call.requireClinicalRole()) return@put
                 try {
                     val conversationId = call.parameters["conversationId"] ?: throw IllegalArgumentException("会话ID不能为空")
                     val request = call.receive<ConversationHistoryDocument>()
                     val savedHistory = conversationHistoryStore.saveConversation(
                         request.copy(
                             conversationId = conversationId,
+                            hospitalId = call.hospitalScopeOrUnknown(),
                             updatedAt = LocalDateTime.now().toString(),
                         ),
                     )
@@ -291,9 +301,10 @@ internal fun Application.configureRouting() {
             }
 
             delete("/{conversationId}") {
+                if (!call.requireClinicalRole()) return@delete
                 try {
                     val conversationId = call.parameters["conversationId"] ?: throw IllegalArgumentException("会话ID不能为空")
-                    val hospitalId = call.request.queryParameters["hospitalId"].orEmpty().ifBlank { "unknown-hospital" }
+                    val hospitalId = call.hospitalScopeOrUnknown()
                     val deleted = conversationHistoryStore.deleteConversation(conversationId, hospitalId)
                     call.respond(HttpStatusCode.OK, mapOf("deleted" to deleted))
                 } catch (e: Exception) {
@@ -302,6 +313,7 @@ internal fun Application.configureRouting() {
                 }
             }
         }
+        }
 
         route("/ai") {
             post("/analyze-and-report") {
@@ -309,6 +321,10 @@ internal fun Application.configureRouting() {
                 val socketUser = token?.let { buildSocketUser(jwtUtil, it) }
                 if (socketUser == null) {
                     call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "未授权访问"))
+                    return@post
+                }
+                if (!UserRoles.isDoctor(socketUser.role) && !UserRoles.isAdmin(socketUser.role)) {
+                    call.respond(HttpStatusCode.Forbidden, mapOf("error" to "无权限执行影像分析"))
                     return@post
                 }
 
@@ -342,6 +358,10 @@ internal fun Application.configureRouting() {
             val socketUser = token?.let { buildSocketUser(jwtUtil, it) }
             if (socketUser == null) {
                 close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "invalid token"))
+                return@webSocket
+            }
+            if (!UserRoles.isDoctor(socketUser.role) && !UserRoles.isAdmin(socketUser.role)) {
+                close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "role not permitted"))
                 return@webSocket
             }
 
@@ -406,6 +426,30 @@ internal fun Application.configureRouting() {
         }
     }
 }
+
+private fun ApplicationCall.currentRole(): String =
+    principal<JWTPrincipal>()?.payload?.getClaim("role")?.asString() ?: ""
+
+/**
+ * 写操作仅允许医生与管理员；读取操作只需通过 JWT 认证。
+ */
+private suspend fun ApplicationCall.requireClinicalRole(): Boolean {
+    val currentRole = principal<JWTPrincipal>()?.payload?.getClaim("role")?.asString()
+        ?: currentRole()
+    if (UserRoles.isDoctor(currentRole) || UserRoles.isAdmin(currentRole)) {
+        return true
+    }
+    respond(HttpStatusCode.Forbidden, mapOf("error" to "无权限执行该操作"))
+    return false
+}
+
+/**
+ * 会话归属以 JWT 中的医院声明为准，不再信任客户端传参。
+ */
+private fun ApplicationCall.hospitalScopeOrUnknown(): String =
+    principal<JWTPrincipal>()?.payload?.getClaim("hospitalId")?.asString()
+        ?.takeIf { it.isNotBlank() }
+        ?: "unknown-hospital"
 
 private fun ApplicationCall.extractToken(): String? {
     val queryToken = request.queryParameters["token"]?.trim()

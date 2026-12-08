@@ -2,6 +2,7 @@ package database.entity
 
 import database.table.Users
 import dto.UserDto
+import enums.UserRoles
 import org.jetbrains.exposed.dao.Entity
 import org.jetbrains.exposed.dao.EntityClass
 import org.jetbrains.exposed.dao.id.EntityID
@@ -27,13 +28,8 @@ class UserEntity(id: EntityID<String>) : Entity<String>(id) {
     // receptionist -> RC-{hospitalId}-{deptCode}-{userSeq}
     val username: String
         get() {
-            if (role == "admin" || hospitalId == null) return "ADMIN-$userSeq"
-            val prefix = when (role) {
-                "doctor" -> "DR"
-                "nurse" -> "NR"
-                "receptionist" -> "RC"
-                else -> "USR"
-            }
+            if (UserRoles.isAdmin(role) || hospitalId == null) return "ADMIN-$userSeq"
+            val prefix = UserRoles.prefixFor(role)
             val deptPart = if (deptCode != null) "-$deptCode" else ""
             return "$prefix-$hospitalId$deptPart-$userSeq"
         }

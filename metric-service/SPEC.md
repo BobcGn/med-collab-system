@@ -36,3 +36,12 @@ references: [hospital-ai-boundary]
 受控流水线与独立登记接口都只写入 shared analysis/report DTO，缺少完整用途、模型、区域和工件审计字段，不能将入库成功当作完整受控证据保存。部分影像写入和响应编码有已知缺口；[API 参考](API.md)明确源码声明、真实类型和未运行验收项，不以路由存在证明业务正确。
 
 用户确认登记和安全需补强；当前规格不承诺任意业务 CRUD 或会话读写已满足医院生产隔离。检验受控链路时，必须同时覆盖成功、结构化分析失败和跨服务字段不一致，而不能只看 PDF 是否存在。
+
+## 2026-12 路由授权修订（draft → 已实现）
+
+- `/images`、`/analyses`、`/reports`、`/conversations` 统一纳入 `authenticate("jwt")`。
+- 写操作（上传影像、删除影像、创建分析、创建报表、保存/删除会话）要求 `doctor/admin`；读取允许任意已认证角色。
+- `POST /ai/analyze-and-report` 与 `WS /ws/ai-agent` 要求 `doctor/admin`。
+- 科研端点要求 `doctor/admin`，nurse/receptionist 返回 403 `RESEARCH_ROLE_NOT_PERMITTED`。
+- 会话医院归属取自 JWT `hospitalId` claim，不再信任客户端传参。
+- 报告审批角色检查已存在（默认 `doctor,admin`）；`METRIC_REPORT_APPROVAL_REQUIRED` 默认关闭属于运营配置，生产部署应按机构要求开启。

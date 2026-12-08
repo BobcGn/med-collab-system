@@ -1,12 +1,19 @@
 package com.example
 
 import com.example.GatewayUtil.forwardRequest
+import io.ktor.client.*
+import io.ktor.client.engine.cio.*
+import io.ktor.client.plugins.websocket.*
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import io.ktor.server.websocket.*
+import io.ktor.websocket.*
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 
@@ -44,19 +51,22 @@ fun Application.configureRouting() {
         get("/metrics") {
             call.respondText("Prometheus metrics endpoint", ContentType.Text.Plain)
         }
-        // 服务路由 - 认证服务(公开访问)
+        // 服务路由 - 认证服务
+        // 仅登录/注册/刷新/账号解析与医院科室只读列表公开，其余用户管理接口需要 JWT。
         route("/api/auth") {
-            get("/{...}") {
-                forwardToService(call, "auth", requireAuth = false)
-            }
-            post("/{...}") {
-                forwardToService(call, "auth", requireAuth = false)
-            }
-            put("/{...}") {
-                forwardToService(call, "auth", requireAuth = false)
-            }
-            delete("/{...}") {
-                forwardToService(call, "auth", requireAuth = false)
+            post("/login") { forwardToService(call, "auth") }
+            post("/register") { forwardToService(call, "auth") }
+            post("/refresh") { forwardToService(call, "auth") }
+            post("/resolve-account") { forwardToService(call, "auth") }
+            get("/hospitals") { forwardToService(call, "auth") }
+            get("/hospitals/{...}") { forwardToService(call, "auth") }
+            get("/departments/{...}") { forwardToService(call, "auth") }
+
+            authenticate("jwt") {
+                get("/{...}") { forwardToService(call, "auth") }
+                post("/{...}") { forwardToService(call, "auth") }
+                put("/{...}") { forwardToService(call, "auth") }
+                delete("/{...}") { forwardToService(call, "auth") }
             }
         }
 
@@ -65,19 +75,19 @@ fun Application.configureRouting() {
             authenticate("jwt") {
                 get("/{...}") {
                     call.application.environment.log.info("患者服务GET请求: ${call.request.path()}")
-                    forwardToService(call, "patient", requireAuth = true)
+                    forwardToService(call, "patient")
                 }
                 post("/{...}") {
                     call.application.environment.log.info("患者服务POST请求: ${call.request.path()}")
-                    forwardToService(call, "patient", requireAuth = true)
+                    forwardToService(call, "patient")
                 }
                 put("/{...}") {
                     call.application.environment.log.info("患者服务PUT请求: ${call.request.path()}")
-                    forwardToService(call, "patient", requireAuth = true)
+                    forwardToService(call, "patient")
                 }
                 delete("/{...}") {
                     call.application.environment.log.info("患者服务DELETE请求: ${call.request.path()}")
-                    forwardToService(call, "patient", requireAuth = true)
+                    forwardToService(call, "patient")
                 }
             }
         }
@@ -86,40 +96,26 @@ fun Application.configureRouting() {
         route("/metric") {
             authenticate("jwt") {
                 head("/research/{...}") {
-                    forwardToService(call, "metric", requireAuth = true)
+                    forwardToService(call, "metric")
                 }
                 get("/{...}") {
-                    forwardToService(call, "metric", requireAuth = true)
+                    forwardToService(call, "metric")
                 }
                 post("/{...}") {
-                    forwardToService(call, "metric", requireAuth = true)
+                    forwardToService(call, "metric")
                 }
                 put("/{...}") {
-                    forwardToService(call, "metric", requireAuth = true)
+                    forwardToService(call, "metric")
                 }
                 delete("/{...}") {
-                    forwardToService(call, "metric", requireAuth = true)
+                    forwardToService(call, "metric")
                 }
             }
         }
 
-        // 服务路由 - 报告服务(需要认证)
-        route("/report") {
-            authenticate("jwt") {
-                get("/{...}") {
-                    forwardToService(call, "report", requireAuth = true)
-                }
-                post("/{...}") {
-                    forwardToService(call, "report", requireAuth = true)
-                }
-                put("/{...}") {
-                    forwardToService(call, "report", requireAuth = true)
-                }
-                delete("/{...}") {
-                    forwardToService(call, "report", requireAuth = true)
-                }
-            }
-        }
+        // WebSocket 代理 - 通知(auth) 与 AI Agent(metric)
+        webSocket("/ws/notifications") { proxyWebSocket(this, "auth") }
+        webSocket("/ws/ai-agent") { proxyWebSocket(this, "metric") }
 
         // 404处理 - 支持所有HTTP方法
         route("{...}") {
@@ -144,7 +140,6 @@ fun Application.configureRouting() {
 private suspend fun forwardToService(
     call: ApplicationCall,
     serviceName: String,
-    requireAuth: Boolean
 ) {
     val service = ServiceConfig.services[serviceName]
         ?: run {
@@ -194,4 +189,50 @@ private suspend fun forwardToService(
 
     // 转发请求
     call.forwardRequest(targetUrl, call.request.headers)
+}
+/**
+ * 把客户端 WebSocket 会话透明代理到后端服务，保留查询串（含 token）。
+ */
+private suspend fun proxyWebSocket(
+    session: DefaultWebSocketServerSession,
+    serviceName: String,
+) {
+    val service = ServiceConfig.services[serviceName]
+    if (service == null) {
+        session.close(CloseReason(CloseReason.Codes.INTERNAL_ERROR, "service not registered"))
+        return
+    }
+
+    val wsBase = service.baseUrl
+        .replaceFirst("https://", "wss://")
+        .replaceFirst("http://", "ws://")
+    val targetUrl = "$wsBase${session.call.request.uri}"
+    val client = HttpClient(CIO) { install(io.ktor.client.plugins.websocket.WebSockets) }
+
+    try {
+        val upstream = client.webSocketSession(targetUrl)
+        try {
+            coroutineScope {
+                launch {
+                    for (frame in session.incoming) {
+                        upstream.send(frame)
+                    }
+                }
+                launch {
+                    for (frame in upstream.incoming) {
+                        session.send(frame)
+                    }
+                }
+            }
+        } finally {
+            runCatching { upstream.close() }
+        }
+    } catch (e: Exception) {
+        session.call.application.log.error("WebSocket 代理失败: $targetUrl", e)
+        runCatching {
+            session.close(CloseReason(CloseReason.Codes.INTERNAL_ERROR, "upstream unavailable"))
+        }
+    } finally {
+        client.close()
+    }
 }

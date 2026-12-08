@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Alert, App as AntApp, Button, Card, Descriptions, Form, Input, Popconfirm, Select, Space, Table } from 'antd'
 import { authApi } from '../lib/api'
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from '../lib/constants'
 import { parseCollectionResponse } from '../lib/collection'
 import { activeOptions, formatDateTime, roleLabel, trimToEmpty } from '../lib/display'
 import { resolveDepartmentLabel, resolveHospitalLabel, toDepartmentOptions, toHospitalOptions } from '../lib/options'
@@ -12,7 +13,7 @@ export function createEmptyUserForm() {
     deptCode: '',
     fullName: '',
     password: '',
-    role: 'doctor',
+    role: DOCTOR_ROLE,
     username: '',
     userSeq: '',
   }
@@ -39,7 +40,7 @@ export default function UserManagePage() {
   const [departments, setDepartments] = useState([])
   const [modal, setModal] = useState({ type: '', payload: null })
 
-  const formRole = Form.useWatch('role', form) || 'doctor'
+  const formRole = Form.useWatch('role', form) || DOCTOR_ROLE
   const formHospitalId = Form.useWatch('hospitalId', form)
 
   const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
@@ -55,7 +56,7 @@ export default function UserManagePage() {
   }, [message])
 
   useEffect(() => {
-    if (!formHospitalId || formRole === 'admin') {
+    if (!formHospitalId || formRole === ADMIN_ROLE) {
       setDepartments([])
       return
     }
@@ -169,7 +170,7 @@ export default function UserManagePage() {
       deptCode: user.deptCode || '',
       fullName: user.fullName || '',
       password: '',
-      role: user.role || 'doctor',
+      role: user.role || DOCTOR_ROLE,
       username: user.username || '',
       userSeq: user.userSeq || '',
     })
@@ -196,13 +197,13 @@ export default function UserManagePage() {
         await authApi.updateUser(modal.payload.id, {
           fullName: values.fullName,
           role: values.role,
-          hospitalId: values.role === 'admin' ? null : trimToEmpty(values.hospitalId),
-          deptCode: values.role === 'admin' ? null : trimToEmpty(values.deptCode),
+          hospitalId: values.role === ADMIN_ROLE ? null : trimToEmpty(values.hospitalId),
+          deptCode: values.role === ADMIN_ROLE ? null : trimToEmpty(values.deptCode),
         })
       } else {
-        await authApi.register({
-          hospitalId: values.role === 'admin' ? null : values.hospitalId,
-          deptCode: values.role === 'admin' ? null : values.deptCode,
+        await authApi.createUser({
+          hospitalId: values.role === ADMIN_ROLE ? null : values.hospitalId,
+          deptCode: values.role === ADMIN_ROLE ? null : values.deptCode,
           fullName: values.fullName,
           password: values.password,
           role: values.role,
@@ -266,10 +267,10 @@ export default function UserManagePage() {
           style={{ width: 140 }}
           options={[
             { value: '', label: '全部角色' },
-            { value: 'doctor', label: '医生' },
-            { value: 'nurse', label: '护士' },
-            { value: 'receptionist', label: '前台' },
-            { value: 'admin', label: '管理员' },
+            { value: DOCTOR_ROLE, label: '医生' },
+            { value: NURSE_ROLE, label: '护士' },
+            { value: RECEPTIONIST_ROLE, label: '前台' },
+            { value: ADMIN_ROLE, label: '管理员' },
           ]}
         />
         <Button onClick={executeSearch}>搜索</Button>
@@ -321,10 +322,10 @@ export default function UserManagePage() {
           <Form.Item name="role" label="角色" rules={[{ required: true, message: '请选择角色' }]}>
             <Select
               options={[
-                { value: 'doctor', label: '医生' },
-                { value: 'nurse', label: '护士' },
-                { value: 'receptionist', label: '前台' },
-                { value: 'admin', label: '管理员' },
+                { value: DOCTOR_ROLE, label: '医生' },
+                { value: NURSE_ROLE, label: '护士' },
+                { value: RECEPTIONIST_ROLE, label: '前台' },
+                { value: ADMIN_ROLE, label: '管理员' },
               ]}
             />
           </Form.Item>
@@ -339,13 +340,13 @@ export default function UserManagePage() {
               </Form.Item>
               <Form.Item
                 name="deptCode"
-                label={formRole === 'receptionist' ? '科室（可选）' : '科室'}
+                label={formRole === RECEPTIONIST_ROLE ? '科室（可选）' : '科室'}
                 rules={[
-                  { required: formRole === 'doctor' || formRole === 'nurse', message: '请选择科室' },
+                  { required: formRole === DOCTOR_ROLE || formRole === NURSE_ROLE, message: '请选择科室' },
                 ]}
               >
                 <Select
-                  placeholder={formRole === 'receptionist' ? '无需选择（可选）' : '请选择科室'}
+                  placeholder={formRole === RECEPTIONIST_ROLE ? '无需选择（可选）' : '请选择科室'}
                   options={departmentOptions}
                 />
               </Form.Item>

@@ -1,9 +1,13 @@
 package reference
 
+import enums.UserRoles
+
+private val DEFAULT_APPROVER_ROLES = setOf(UserRoles.DOCTOR, UserRoles.ADMIN)
+
 internal data class ReferenceReportSettings(
     val authUrl: String = "http://127.0.0.1:8081",
     val approvalRequired: Boolean = false,
-    val approverRoles: Set<String> = setOf("doctor", "admin"),
+    val approverRoles: Set<String> = DEFAULT_APPROVER_ROLES,
 ) {
     companion object {
         fun fromEnvironment(): ReferenceReportSettings {
@@ -20,7 +24,7 @@ internal data class ReferenceReportSettings(
                 ?.filter { it.isNotEmpty() }
                 ?.toSet()
                 ?.takeIf { it.isNotEmpty() }
-                ?: setOf("doctor", "admin")
+                ?: DEFAULT_APPROVER_ROLES
             return ReferenceReportSettings(authUrl, approvalRequired, roles)
         }
     }

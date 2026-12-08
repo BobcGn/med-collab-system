@@ -110,6 +110,25 @@ class ResearchPrivacyTest {
         for (key in listOf("estimatedSizeMm", "pixelSpacingMm", "physicalAreaMm2")) assertEquals(JsonNull, measurements[key])
         assertEquals(JsonNull, json["patientId"])
     }
+    @Test fun researchRoutesRejectNonClinicalRoles() = testApplication {
+        val secret = "synthetic-research-jwt-not-production"
+        environment {
+            config = MapApplicationConfig("jwt.secret" to secret, "jwt.issuer" to "research-test", "jwt.audience" to "research-test", "jwt.realm" to "research-test")
+        }
+        val service = ResearchSegmentationService(ResearchSettings(), repository, storage)
+        val nurse = owner.copy(role = "nurse")
+        application {
+            configureSecurity()
+            routing { researchRoutes("/research", ResearchIdentityValidator { _, _ -> nurse }, service) }
+        }
+        val token = JWT.create().withIssuer("research-test").withAudience("research-test")
+            .withSubject(owner.ownerId).withExpiresAt(Date(System.currentTimeMillis() + 60_000)).sign(Algorithm.HMAC256(secret))
+
+        val response = client.get("/research/results") { bearerAuth(token) }
+        assertEquals(HttpStatusCode.Forbidden, response.status)
+        assertEquals("RESEARCH_ROLE_NOT_PERMITTED", researchJson.parseToJsonElement(response.bodyAsText()).jsonObject["code"]?.jsonPrimitive?.content)
+    }
+
     @Test fun getHeadRangeAndMutationRequireUploaderEvenWithinHospital() = testApplication {
         val secret = "synthetic-research-jwt-not-production"
         environment {

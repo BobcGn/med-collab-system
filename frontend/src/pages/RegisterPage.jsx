@@ -3,6 +3,7 @@ import { Alert, Button, Descriptions, Form, Input, Select, Space } from 'antd'
 import { authApi } from '../lib/api'
 import { useRouter } from '../lib/routeContext'
 import { activeOptions, roleLabel, trimToEmpty } from '../lib/display'
+import { DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from '../lib/constants'
 import { buildLoginPrefillSearch } from '../lib/loginHelpers'
 import { toDepartmentOptions, toHospitalOptions } from '../lib/options'
 import { AppLink } from '../components/shared'
@@ -20,7 +21,7 @@ export default function RegisterPage() {
   const [departments, setDepartments] = useState([])
   const [directoryError, setDirectoryError] = useState('')
 
-  const role = Form.useWatch('role', form) || 'doctor'
+  const role = Form.useWatch('role', form) || DOCTOR_ROLE
   const hospitalId = Form.useWatch('hospitalId', form)
 
   const hospitalOptions = useMemo(() => toHospitalOptions(hospitals), [hospitals])
@@ -47,7 +48,7 @@ export default function RegisterPage() {
   }, [])
 
   useEffect(() => {
-    if (!hospitalId || role === 'admin') {
+    if (!hospitalId) {
       setDepartments([])
       return
     }
@@ -78,8 +79,8 @@ export default function RegisterPage() {
     try {
       const response = await authApi.register({
         role: values.role,
-        hospitalId: values.role === 'admin' ? null : trimToEmpty(values.hospitalId),
-        deptCode: values.role === 'admin' ? null : trimToEmpty(values.deptCode),
+        hospitalId: trimToEmpty(values.hospitalId),
+        deptCode: trimToEmpty(values.deptCode),
         fullName: trimToEmpty(values.fullName),
         password: values.password,
       })
@@ -163,7 +164,7 @@ export default function RegisterPage() {
           form={form}
           layout="vertical"
           requiredMark
-          initialValues={{ role: 'doctor', fullName: '', hospitalId: '', deptCode: '', password: '', confirmPassword: '' }}
+          initialValues={{ role: DOCTOR_ROLE, fullName: '', hospitalId: '', deptCode: '', password: '', confirmPassword: '' }}
           onFinish={handleFinish}
           onValuesChange={(changed) => {
             if ('role' in changed || 'hospitalId' in changed) {
@@ -174,10 +175,9 @@ export default function RegisterPage() {
           <Form.Item name="role" label="角色" rules={[{ required: true, message: '请选择角色' }]}>
             <Select
               options={[
-                { value: 'admin', label: '管理员' },
-                { value: 'doctor', label: '医生' },
-                { value: 'nurse', label: '护士' },
-                { value: 'receptionist', label: '前台' },
+                { value: DOCTOR_ROLE, label: '医生' },
+                { value: NURSE_ROLE, label: '护士' },
+                { value: RECEPTIONIST_ROLE, label: '前台' },
               ]}
             />
           </Form.Item>
@@ -190,7 +190,7 @@ export default function RegisterPage() {
             <Input placeholder="请输入姓名" />
           </Form.Item>
 
-          {role !== 'admin' ? (
+          {(
             <>
               <Form.Item
                 name="hospitalId"
@@ -205,21 +205,21 @@ export default function RegisterPage() {
 
               <Form.Item
                 name="deptCode"
-                label={role === 'receptionist' ? '所属科室（可选）' : '所属科室'}
+                label={role === RECEPTIONIST_ROLE ? '所属科室（可选）' : '所属科室'}
                 rules={[
                   {
-                    required: role === 'doctor' || role === 'nurse',
+                    required: role === DOCTOR_ROLE || role === NURSE_ROLE,
                     message: '请选择科室',
                   },
                 ]}
               >
                 <Select
-                  placeholder={role === 'receptionist' ? '无需选择' : '请选择科室'}
+                  placeholder={role === RECEPTIONIST_ROLE ? '无需选择' : '请选择科室'}
                   options={departmentOptions}
                 />
               </Form.Item>
             </>
-          ) : null}
+          )}
 
           <Form.Item
             name="password"

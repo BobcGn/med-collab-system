@@ -4,6 +4,7 @@ import { authApi } from '../lib/api'
 import { authStore } from '../lib/auth'
 import { useRouter } from '../lib/routeContext'
 import { activeOptions, roleLabel, trimToEmpty } from '../lib/display'
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from '../lib/constants'
 import { SERIAL_PATTERN, buildLoginUsername, getLoginErrorMessage, isFullAccountIdentifier } from '../lib/loginHelpers'
 import { toDepartmentOptions, toHospitalOptions } from '../lib/options'
 import { AppLink } from '../components/shared'
@@ -21,7 +22,7 @@ export default function LoginPage({ redirectTo }) {
   const [directoryError, setDirectoryError] = useState('')
 
   const identifier = Form.useWatch('identifier', form) ?? ''
-  const role = Form.useWatch('role', form) ?? 'doctor'
+  const role = Form.useWatch('role', form) ?? DOCTOR_ROLE
   const hospitalId = Form.useWatch('hospitalId', form) ?? ''
   const deptCode = Form.useWatch('deptCode', form) ?? ''
 
@@ -31,7 +32,7 @@ export default function LoginPage({ redirectTo }) {
   useEffect(() => {
     const params = new URLSearchParams(location.search)
     const requestedRole = params.get('role')
-    const nextRole = ['admin', 'doctor', 'nurse', 'receptionist'].includes(requestedRole) ? requestedRole : 'doctor'
+    const nextRole = [ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE].includes(requestedRole) ? requestedRole : DOCTOR_ROLE
     const serialNumber = trimToEmpty(params.get('serialNumber'))
     const nextHospitalId = trimToEmpty(params.get('hospitalId'))
     const nextDeptCode = trimToEmpty(params.get('deptCode'))
@@ -43,8 +44,8 @@ export default function LoginPage({ redirectTo }) {
     form.setFieldsValue({
       identifier: serialNumber || form.getFieldValue('identifier') || '',
       role: nextRole,
-      hospitalId: nextRole === 'admin' ? '' : nextHospitalId,
-      deptCode: nextRole === 'admin' ? '' : nextDeptCode,
+      hospitalId: nextRole === ADMIN_ROLE ? '' : nextHospitalId,
+      deptCode: nextRole === ADMIN_ROLE ? '' : nextDeptCode,
     })
   }, [location.search, form])
 
@@ -177,11 +178,11 @@ export default function LoginPage({ redirectTo }) {
         setErrorMessage('请输入 6 位序列号，或粘贴管理员提供的完整用户名/用户 ID。')
         return
       }
-      if (values.role !== 'admin' && !trimToEmpty(values.hospitalId)) {
+      if (values.role !== ADMIN_ROLE && !trimToEmpty(values.hospitalId)) {
         setErrorMessage('请输入 6 位序列号，并选择医院。')
         return
       }
-      if ((values.role === 'doctor' || values.role === 'nurse') && !trimToEmpty(values.deptCode)) {
+      if ((values.role === DOCTOR_ROLE || values.role === NURSE_ROLE) && !trimToEmpty(values.deptCode)) {
         setErrorMessage('请输入 6 位序列号，并选择科室。')
         return
       }
@@ -238,7 +239,7 @@ export default function LoginPage({ redirectTo }) {
           requiredMark={false}
           initialValues={{
             identifier: '',
-            role: 'doctor',
+            role: DOCTOR_ROLE,
             hospitalId: '',
             deptCode: '',
             password: '',
@@ -263,15 +264,15 @@ export default function LoginPage({ redirectTo }) {
               buttonStyle="solid"
               disabled={accountLocked}
               options={[
-                { value: 'admin', label: '管理员' },
-                { value: 'doctor', label: '医生' },
-                { value: 'nurse', label: '护士' },
-                { value: 'receptionist', label: '前台' },
+                { value: ADMIN_ROLE, label: '管理员' },
+                { value: DOCTOR_ROLE, label: '医生' },
+                { value: NURSE_ROLE, label: '护士' },
+                { value: RECEPTIONIST_ROLE, label: '前台' },
               ]}
             />
           </Form.Item>
 
-          {role !== 'admin' ? (
+          {role !== ADMIN_ROLE ? (
             <>
               <Form.Item
                 name="hospitalId"
@@ -286,11 +287,11 @@ export default function LoginPage({ redirectTo }) {
               </Form.Item>
               <Form.Item
                 name="deptCode"
-                label={role === 'doctor' ? '所属科室' : '所属科室（可选）'}
-                rules={[{ required: role === 'doctor', message: '请选择科室' }]}
+                label={role === DOCTOR_ROLE ? '所属科室' : '所属科室（可选）'}
+                rules={[{ required: role === DOCTOR_ROLE, message: '请选择科室' }]}
               >
                 <Select
-                  placeholder={role === 'doctor' ? '请选择科室' : '无需选择'}
+                  placeholder={role === DOCTOR_ROLE ? '请选择科室' : '无需选择'}
                   disabled={accountLocked}
                   options={departmentOptions}
                 />
@@ -317,7 +318,7 @@ export default function LoginPage({ redirectTo }) {
               title={`已自动匹配：${roleLabel(resolvedAccount.role)} · ${resolvedAccount.hospitalName || resolvedAccount.hospitalId || '无医院'} · ${resolvedAccount.deptName || resolvedAccount.deptCode || '无科室'} · 序列号 ${resolvedAccount.userSeq}`}
             />
           ) : null}
-          {!resolvedAccount && serialNumber && (!hospitalId || ((role === 'doctor' || role === 'nurse') && !deptCode)) ? (
+          {!resolvedAccount && serialNumber && (!hospitalId || ((role === DOCTOR_ROLE || role === NURSE_ROLE) && !deptCode)) ? (
             <Alert className="state-block" type="info" showIcon title="6 位序列号需要配合医院/科室登录，请选择后再提交。" />
           ) : null}
 

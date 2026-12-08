@@ -3,6 +3,7 @@ package com.example.research
 import dto.HospitalDto
 import dto.PatientDto
 import dto.UserDto
+import enums.UserRoles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -42,7 +43,11 @@ internal data class ResearchSettings(
     }
 }
 
-internal data class ResearchIdentity(val ownerId: String, val hospitalId: String)
+internal data class ResearchIdentity(
+    val ownerId: String,
+    val hospitalId: String,
+    val role: String = UserRoles.DOCTOR,
+)
 internal fun interface ResearchIdentityValidator {
     suspend fun validate(subject: String, bearer: String): ResearchIdentity
 }
@@ -79,7 +84,7 @@ internal class HttpResearchIdentityValidator(private val settings: ResearchSetti
             if (hospitalResponse.statusCode() != 200) identityUnavailable()
             val hospital = json.decodeFromString<HospitalDto.HospitalInfo>(hospitalResponse.body())
             if (hospital.id != hospitalId || !hospital.isActive) denied()
-            return ResearchIdentity(user.id, hospitalId)
+            return ResearchIdentity(user.id, hospitalId, UserRoles.normalize(user.role))
         } catch (failure: ResearchFailure) { throw failure }
         catch (_: Exception) { identityUnavailable() }
     }

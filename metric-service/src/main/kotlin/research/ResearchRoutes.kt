@@ -9,6 +9,7 @@ import io.ktor.server.auth.jwt.*
 import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
+import enums.UserRoles
 import io.ktor.utils.io.readRemaining
 import kotlinx.io.readByteArray
 import kotlinx.serialization.SerializationException
@@ -35,7 +36,11 @@ internal fun Route.researchRoutes(prefix: String, validator: ResearchIdentityVal
             val header = call.request.headers[HttpHeaders.Authorization].orEmpty()
             if (!header.startsWith("Bearer ")) throw ResearchFailure(401, "RESEARCH_IDENTITY_INVALID", "Authenticated user required")
             val bearer = header.removePrefix("Bearer ")
-            action(validator.validate(subject, bearer), bearer)
+            val identity = validator.validate(subject, bearer)
+            if (!UserRoles.isDoctor(identity.role) && !UserRoles.isAdmin(identity.role)) {
+                throw ResearchFailure(403, "RESEARCH_ROLE_NOT_PERMITTED", "Clinician role required")
+            }
+            action(identity, bearer)
         } catch (failure: ResearchFailure) {
             call.respondText(researchJson.encodeToString(ResearchError(failure.code, failure.message)), ContentType.Application.Json, HttpStatusCode.fromValue(failure.status))
         } catch (_: SerializationException) {

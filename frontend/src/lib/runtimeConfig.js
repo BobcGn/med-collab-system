@@ -21,17 +21,8 @@ export const getGatewayOrigin = () => {
     || buildOrigin(resolveHttpProtocol(), import.meta.env.VITE_GATEWAY_PORT || 8088)
 }
 
-export const getMetricApiOrigin = () => {
-  return normalizeConfiguredOrigin(import.meta.env.VITE_METRIC_API_ORIGIN, resolveHttpProtocol())
-    || buildOrigin(resolveHttpProtocol(), import.meta.env.VITE_METRIC_API_PORT || 8083)
-}
-
-export const getAuthWsOrigin = () => {
-  return normalizeConfiguredOrigin(import.meta.env.VITE_AUTH_WS_ORIGIN, resolveWsProtocol())
-    || buildOrigin(resolveWsProtocol(), import.meta.env.VITE_AUTH_WS_PORT || 8081)
-}
-
-export const getMetricWsOrigin = () => {
-  return normalizeConfiguredOrigin(import.meta.env.VITE_METRIC_WS_ORIGIN, resolveWsProtocol())
-    || buildOrigin(resolveWsProtocol(), import.meta.env.VITE_METRIC_WS_PORT || 8083)
+// WebSocket 统一走网关代理；如需显式覆盖，可设置 VITE_GATEWAY_WS_ORIGIN。
+export const getGatewayWsOrigin = () => {
+  return normalizeConfiguredOrigin(import.meta.env.VITE_GATEWAY_WS_ORIGIN, resolveWsProtocol())
+    || getGatewayOrigin().replace(/^http/i, 'ws')
 }

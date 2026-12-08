@@ -279,6 +279,21 @@ class UserRepository(
     }
 
     /**
+     * 是否存在有效管理员（用于公开注册的首个管理员初始化判断）
+     */
+    suspend fun hasAnyAdmin(): Boolean {
+        return try {
+            transaction {
+                UserEntity.find {
+                    (Users.role eq enums.UserRoles.ADMIN) and (Users.isDeleted eq false)
+                }.limit(1).any()
+            }
+        } catch (e: Exception) {
+            throw Exception("检查管理员失败", e)
+        }
+    }
+
+    /**
      * 检查账户是否存在
      * @param username
      * @return Boolean
@@ -332,7 +347,12 @@ class UserRepository(
      * @param role 角色过滤（可选）
      * @return List<UserDto.UserInfo>
      */
-    suspend fun findAllUsers(page: Int, size: Int, role: String? = null): List<UserDto.UserInfo> {
+    suspend fun findAllUsers(
+        page: Int,
+        size: Int,
+        role: String? = null,
+        hospitalId: String? = null,
+    ): List<UserDto.UserInfo> {
         // 验证输入参数
         if (page < 0 || size <= 0) {
             return emptyList()
@@ -340,10 +360,11 @@ class UserRepository(
 
         return try {
             transaction {
-                val query = if (role != null) {
-                    UserEntity.find { (Users.role eq role) and (Users.isDeleted eq false) }
-                } else {
-                    UserEntity.find { Users.isDeleted eq false }
+                val query = UserEntity.find {
+                    var condition = Users.isDeleted eq false
+                    if (role != null) condition = condition and (Users.role eq role)
+                    if (hospitalId != null) condition = condition and (Users.hospitalId eq hospitalId)
+                    condition
                 }
 
                 query
@@ -394,15 +415,17 @@ class UserRepository(
      * @param keyword 搜索关键词（用户名或姓名）
      * @return List<UserDto.UserInfo>
      */
-    suspend fun searchUsers(keyword: String): List<UserDto.UserInfo> {
+    suspend fun searchUsers(keyword: String, hospitalId: String? = null): List<UserDto.UserInfo> {
         return try {
             transaction {
                 UserEntity.find {
-                    ((Users.fullName like "%$keyword%") or
-                    (Users.hospitalId like "%$keyword%") or
-                    (Users.deptCode like "%$keyword%") or
-                    (Users.userSeq like "%$keyword%")) and
-                    (Users.isDeleted eq false)
+                    var condition = (Users.fullName like "%$keyword%") or
+                        (Users.hospitalId like "%$keyword%") or
+                        (Users.deptCode like "%$keyword%") or
+                        (Users.userSeq like "%$keyword%")
+                    condition = condition and (Users.isDeleted eq false)
+                    if (hospitalId != null) condition = condition and (Users.hospitalId eq hospitalId)
+                    condition
                 }
                 .map { entity ->
                     // 获取医院名称
@@ -540,13 +563,7 @@ class UserRepository(
         // 前台等角色可能绑定了科室，但登录时科室是可选的。
         // 回退到“角色前缀 + 医院 + 序列号”，且只接受唯一的匹配。
         val prefix = username.substringBefore('-', "")
-        val role = when (prefix) {
-            "ADMIN" -> "admin"
-            "DR" -> "doctor"
-            "NR" -> "nurse"
-            "RC" -> "receptionist"
-            else -> return null
-        }
+        val role = enums.UserRoles.roleForPrefix(prefix) ?: return null
         val relaxedMatches = candidates.filter { entity ->
             entity.role == role &&
                 entity.hospitalId != null &&

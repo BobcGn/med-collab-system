@@ -18,7 +18,7 @@ tags: [research, frontend, pixels, privacy]
 
 ## 通信与私有状态
 
-`lib/researchApi.js` 独立使用 fetch，不复用有日志、刷新、重试/直连回退的旧 `api.js`。默认 `getGatewayOrigin() + /metric/research`；构建时显式设置 `VITE_RESEARCH_DIRECT_METRIC=true` 才使用 `getMetricApiOrigin() + /research`。任何 HTTP 状态（含 401/403/404）和网络失败均不切换入口、不自动重试；写请求结果不明确时指导手动刷新历史。每次读取当前 authStore token，加 Authorization header、`cache:no-store`、`credentials:omit`、`redirect:error`，不用 URL token 或无鉴权 image src，不记录影像、token 或患者信息。
+`lib/researchApi.js` 独立使用 fetch，不复用有日志、刷新、重试的旧 `api.js`。固定使用 `getGatewayOrigin() + /metric/research`，不提供直连 metric 的绕过入口。任何 HTTP 状态（含 401/403/404）和网络失败均不切换入口、不自动重试；写请求结果不明确时指导手动刷新历史。每次读取当前 authStore token，加 Authorization header、`cache:no-store`、`credentials:omit`、`redirect:error`，不用 URL token 或无鉴权 image src，不记录影像、token 或患者信息。
 
 POST `/segment` 仅发送原始 PNG/JPEG（≤10 MB）Data URL 的 `{imageDataUrl}`，不压缩/缩放，不带 owner/hospital/patient；本地计算原始文件 SHA 与正常/失败响应的 sourceImageSha256 核对，防止展示另一张上传的记录。GET `/results`、`/results/{id}`、`/test-patients` 读取独立资源；PUT `/results/{id}/patient` 只发送 `{patientId:uuid|null}`；DELETE `/results/{id}` 需明确确认和 204 后才移除本地条目；GET `/artifacts/{id}` 以 JWT 读取 blob。不透明 ID 不作为访问能力；仅上传者的服务端资源授权必须另外验收。
 

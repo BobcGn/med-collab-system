@@ -9,7 +9,10 @@ import dto.NotificationSocketCommand
 import dto.NotificationSocketEnvelope
 import dto.SocketUserContext
 import dto.SystemNotificationMessage
+import com.example.service.UserService
 import dto.UserDto
+import enums.UserRoles
+import exception.AuthException
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.auth.*
@@ -109,7 +112,7 @@ fun Application.configureRouting() {
                         }
 
                         "publish" -> {
-                            if (socketUser.role != "admin") {
+                            if (!UserRoles.isAdmin(socketUser.role)) {
                                 send(
                                     Frame.Text(
                                         socketJson.encodeToString(
@@ -221,17 +224,21 @@ fun Application.configureRouting() {
             )
         }
         
-        // 刷新token - 公开路由，即使令牌过期也能访问
+        // 刷新token - 公开路由（令牌过期时也能走到这里，由服务端重新签发）
         post("/refresh") {
-            // 从请求头中获取token
             val authHeader = call.request.headers["Authorization"]
-            val token = authHeader?.removePrefix("Bearer ") ?: throw Exception("缺少token")
-            
+            val token = authHeader?.removePrefix("Bearer ")?.trim()
+            if (token.isNullOrBlank()) {
+                return@post call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "缺少token"))
+            }
+
             try {
-                // 使用JwtUtil验证token并提取用户信息
-                val userId = jwtUtil.getUserIdFromToken(token) ?: throw Exception("无效的token")
+                val userId = jwtUtil.getUserIdFromToken(token)
+                    ?: throw AuthException.TokenInvalidException()
                 val newToken = userService.refreshToken(userId)
                 call.respond(HttpStatusCode.OK, mapOf("token" to newToken))
+            } catch (e: AuthException) {
+                call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "刷新token失败: ${e.message}"))
             } catch (e: Exception) {
                 call.respond(HttpStatusCode.Unauthorized, mapOf("error" to "刷新token失败: ${e.message}"))
             }
@@ -291,74 +298,111 @@ fun Application.configureRouting() {
                     call.respond(HttpStatusCode.OK, user)
                 }
                 
-                // 获取指定用户信息
+                // 获取指定用户信息（非管理员只能读取本院用户）
                 get("/users/{id}") {
+                    val operator = call.requireOperator(userService)
                     val userId = call.parameters["id"] ?: throw Exception("缺少用户ID")
                     val user = userService.getUserInfo(userId)
+                    if (!UserRoles.isAdmin(operator.role) && user.hospitalId != operator.hospitalId) {
+                        throw AuthException.PermissionDeniedException()
+                    }
                     call.respond(HttpStatusCode.OK, user)
                 }
-                
-                // 批量获取用户信息
+
+                // 管理员创建用户（可创建任意角色，含 admin）
+                post("/users") {
+                    val operatorId = call.currentOperatorId()
+                    val userRegister = call.receive<UserDto.UserRegister>()
+                    val createdUser = userService.createUserByAdmin(operatorId, userRegister)
+                    call.respond(HttpStatusCode.Created, createdUser)
+                }
+
+                // 批量获取用户信息（非管理员结果收敛到本院）
                 post("/users/batch") {
+                    val operator = call.requireOperator(userService)
                     val userIds = call.receive<List<String>>()
                     val users = userService.getUserInfos(userIds)
-                    call.respond(HttpStatusCode.OK, users)
+                    val visibleUsers = if (UserRoles.isAdmin(operator.role)) {
+                        users
+                    } else {
+                        users.filter { it.hospitalId == operator.hospitalId }
+                    }
+                    call.respond(HttpStatusCode.OK, visibleUsers)
                 }
-                
-                // 获取所有用户（分页）
+
+                // 获取所有用户（分页；非管理员只能看到本院用户）
                 get("/users") {
+                    val operator = call.requireOperator(userService)
                     val page = call.request.queryParameters["page"]?.toIntOrNull() ?: 0
                     val size = call.request.queryParameters["size"]?.toIntOrNull() ?: 20
                     val role = call.request.queryParameters["role"]
-                    val users = userService.getAllUsers(page, size, role)
+                    val hospitalId = resolveHospitalScope(
+                        operator,
+                        call.request.queryParameters["hospitalId"],
+                    )
+                    val users = userService.getAllUsers(page, size, role, hospitalId)
                     call.respond(HttpStatusCode.OK, users)
                 }
-                
-                // 搜索用户
+
+                // 搜索用户（非管理员只能搜索本院用户）
                 get("/users/search") {
+                    val operator = call.requireOperator(userService)
                     val keyword = call.request.queryParameters["keyword"] ?: throw Exception("缺少搜索关键词")
-                    val users = userService.searchUsers(keyword)
+                    val hospitalId = resolveHospitalScope(
+                        operator,
+                        call.request.queryParameters["hospitalId"],
+                    )
+                    val users = userService.searchUsers(keyword, hospitalId)
                     call.respond(HttpStatusCode.OK, users)
                 }
                 
-                // 获取科室医生列表
+                // 获取科室医生列表（非管理员只能查询本院）
                 get("/users/doctors/{hospitalId}/{deptCode}") {
+                    val operator = call.requireOperator(userService)
                     val hospitalId = call.parameters["hospitalId"] ?: throw Exception("缺少医院ID")
                     val deptCode = call.parameters["deptCode"] ?: throw Exception("缺少科室代码")
+                    resolveHospitalScope(operator, hospitalId)
                     val doctors = userService.getDepartmentDoctors(hospitalId, deptCode)
                     call.respond(HttpStatusCode.OK, doctors)
                 }
-                
-                // 获取科室护士列表
+
+                // 获取科室护士列表（非管理员只能查询本院）
                 get("/users/nurses/{hospitalId}/{deptCode}") {
+                    val operator = call.requireOperator(userService)
                     val hospitalId = call.parameters["hospitalId"] ?: throw Exception("缺少医院ID")
                     val deptCode = call.parameters["deptCode"] ?: throw Exception("缺少科室代码")
+                    resolveHospitalScope(operator, hospitalId)
                     val nurses = userService.getDepartmentNurses(hospitalId, deptCode)
                     call.respond(HttpStatusCode.OK, nurses)
                 }
 
-                // 获取科室前台列表
+                // 获取科室前台列表（非管理员只能查询本院）
                 get("/users/receptionists/{hospitalId}/{deptCode}") {
+                    val operator = call.requireOperator(userService)
                     val hospitalId = call.parameters["hospitalId"] ?: throw Exception("缺少医院ID")
                     val deptCode = call.parameters["deptCode"] ?: throw Exception("缺少科室代码")
+                    resolveHospitalScope(operator, hospitalId)
                     val receptionists = userService.getDepartmentReceptionists(hospitalId, deptCode)
                     call.respond(HttpStatusCode.OK, receptionists)
                 }
-                
-                // 获取医院所有用户
+
+                // 获取医院所有用户（非管理员只能查询本院）
                 get("/users/hospital/{hospitalId}") {
+                    val operator = call.requireOperator(userService)
                     val hospitalId = call.parameters["hospitalId"] ?: throw Exception("缺少医院ID")
+                    resolveHospitalScope(operator, hospitalId)
                     val users = userService.getHospitalUsers(hospitalId)
                     call.respond(HttpStatusCode.OK, users)
                 }
                 
-                // 更新用户信息
+                // 更新用户信息（仅管理员）
                 put("/users/{id}") {
+                    val operatorId = call.currentOperatorId()
                     val userId = call.parameters["id"] ?: throw Exception("缺少用户ID")
                     val userUpdate = call.receive<UserDto.UserUpdate>()
                     // 确保用户ID一致
                     val updatedUserUpdate = userUpdate.copy(id = userId)
-                    val success = userService.updateUser(updatedUserUpdate)
+                    val success = userService.updateUserByAdmin(operatorId, updatedUserUpdate)
                     call.respond(HttpStatusCode.OK, mapOf("success" to success))
                 }
                 
@@ -373,12 +417,13 @@ fun Application.configureRouting() {
                     call.respond(HttpStatusCode.OK, mapOf("success" to success))
                 }
                 
-                // 重置密码（管理员功能）
+                // 重置密码（仅管理员；本人改密码走 PUT /password 并校验旧密码）
                 put("/users/{id}/password") {
+                    val operatorId = call.currentOperatorId()
                     val userId = call.parameters["id"] ?: throw Exception("缺少用户ID")
                     val request = call.receive<Map<String, String>>()
                     val newPassword = request["newPassword"] ?: throw Exception("缺少新密码")
-                    val success = userService.resetPassword(userId, newPassword)
+                    val success = userService.resetPassword(operatorId, userId, newPassword)
                     call.respond(HttpStatusCode.OK, mapOf("success" to success))
                 }
                 
@@ -421,33 +466,40 @@ fun Application.configureRouting() {
                     call.respond(HttpStatusCode.OK, mapOf("success" to success))
                 }
                 
-                // 删除用户
+                // 删除用户（仅管理员，且不能删除自己）
                 delete("/users/{id}") {
+                    val operatorId = call.currentOperatorId()
                     val userId = call.parameters["id"] ?: throw Exception("缺少用户ID")
-                    val success = userService.deleteUser(userId)
+                    val success = userService.deleteUser(operatorId, userId)
                     call.respond(HttpStatusCode.OK, mapOf("success" to success))
                 }
-                
-                // 批量删除用户
+
+                // 批量删除用户（仅管理员，自动跳过操作者自身）
                 delete("/users/batch") {
+                    val operatorId = call.currentOperatorId()
                     val userIds = call.receive<List<String>>()
-                    val successCount = userService.batchDeleteUsers(userIds)
+                    val successCount = userService.batchDeleteUsers(operatorId, userIds)
                     call.respond(HttpStatusCode.OK, mapOf("successCount" to successCount))
                 }
-                
-                // 更新用户基本信息（不包括密码）
+
+                // 更新用户基本信息（本人可改姓名；角色仅管理员可改）
                 put("/users/{id}/info") {
+                    val operatorId = call.currentOperatorId()
                     val userId = call.parameters["id"] ?: throw Exception("缺少用户ID")
                     val request = call.receive<Map<String, String?>>()
                     val fullName = request["fullName"]
                     val role = request["role"]
-                    val success = userService.updateUserInfo(userId, fullName, role)
+                    val success = userService.updateUserInfo(operatorId, userId, fullName, role)
                     call.respond(HttpStatusCode.OK, mapOf("success" to success))
                 }
-                
-                // 获取用户统计信息
+
+                // 获取用户统计信息（非管理员只能查看本院）
                 get("/statistics") {
-                    val hospitalId = call.request.queryParameters["hospitalId"]
+                    val operator = call.requireOperator(userService)
+                    val hospitalId = resolveHospitalScope(
+                        operator,
+                        call.request.queryParameters["hospitalId"],
+                    )
                     val statistics = userService.getUserStatistics(hospitalId)
                     call.respond(HttpStatusCode.OK, statistics)
                 }
@@ -567,6 +619,28 @@ fun Application.configureRouting() {
                 }
             }
     }
+}
+
+private fun ApplicationCall.currentOperatorId(): String =
+    principal<JWTPrincipal>()?.payload?.subject?.takeIf { it.isNotBlank() }
+        ?: throw AuthException.TokenInvalidException()
+
+private suspend fun ApplicationCall.requireOperator(userService: UserService): UserDto.UserInfo =
+    userService.getActiveUser(currentOperatorId())
+
+/**
+ * 计算医院范围：管理员保留请求值，其他角色只能访问本院。
+ * 返回 null 表示不限范围（仅管理员可能）。
+ */
+private fun resolveHospitalScope(operator: UserDto.UserInfo, requestedHospitalId: String?): String? {
+    if (UserRoles.isAdmin(operator.role)) {
+        return requestedHospitalId
+    }
+    val ownHospitalId = operator.hospitalId ?: throw AuthException.PermissionDeniedException()
+    if (requestedHospitalId != null && requestedHospitalId != ownHospitalId) {
+        throw AuthException.PermissionDeniedException(message = "不能访问其他医院的数据")
+    }
+    return ownHospitalId
 }
 
 private fun ApplicationCall.extractSocketToken(): String? {

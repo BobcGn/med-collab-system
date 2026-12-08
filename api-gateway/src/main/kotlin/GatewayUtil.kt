@@ -44,8 +44,8 @@ object GatewayUtil {
                     }
                 }
 
-                // 转发请求体(对于POST/PUT/PATCH请求)
-                if (method in listOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch)) {
+                // 转发请求体(对于POST/PUT/PATCH/DELETE请求，批量删除依赖 DELETE body)
+                if (method in listOf(HttpMethod.Post, HttpMethod.Put, HttpMethod.Patch, HttpMethod.Delete)) {
                     // 直接转发请求体，Content-Type已在headers中
                     setBody(receiveChannel())
                 }
@@ -114,6 +114,8 @@ object GatewayUtil {
             HttpHeaders.Connection,
             "Keep-Alive",
             "Transfer-Encoding",
+            // 响应体已被网关解压，不能再透传压缩标记
+            HttpHeaders.ContentEncoding,
             // 跳过CORS相关头，由网关统一处理
             "Access-Control-Allow-Origin",
             "Access-Control-Allow-Credentials",
@@ -132,17 +134,4 @@ object GatewayUtil {
         return GZIPInputStream(data.inputStream()).use { it.readBytes() }
     }
 
-    /**
-     * 提取JWT令牌
-     */
-    fun extractToken(authorizationHeader: String?): String? {
-        return authorizationHeader?.takeIf { it.startsWith("Bearer ") }?.substring(7)
-    }
-
-    /**
-     * 验证JWT令牌
-     */
-    fun validateToken(token: String, jwtUtil: utils.JwtUtil): Boolean {
-        return jwtUtil.validateToken(token)
-    }
 }

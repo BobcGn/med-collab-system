@@ -1,4 +1,5 @@
 import { trimToEmpty } from './display'
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const FULL_USERNAME_PATTERN = /^(ADMIN|DR|NR|RC|USR)-.+/i
@@ -14,7 +15,7 @@ export function buildLoginUsername({ role, hospitalId, deptCode, serialNumber })
     return ''
   }
 
-  if (role === 'admin') {
+  if (role === ADMIN_ROLE) {
     return `ADMIN-${normalizedSerialNumber}`
   }
 
@@ -24,9 +25,9 @@ export function buildLoginUsername({ role, hospitalId, deptCode, serialNumber })
   }
 
   const prefix = {
-    doctor: 'DR',
-    nurse: 'NR',
-    receptionist: 'RC',
+    [DOCTOR_ROLE]: 'DR',
+    [NURSE_ROLE]: 'NR',
+    [RECEPTIONIST_ROLE]: 'RC',
   }[role] || 'DR'
   const normalizedDeptCode = trimToEmpty(deptCode)
   if (normalizedDeptCode) {
@@ -57,10 +58,10 @@ export function getLoginErrorMessage(error) {
 
 export function buildLoginPrefillSearch(account) {
   const params = new URLSearchParams()
-  const role = account?.role || 'doctor'
+  const role = account?.role || DOCTOR_ROLE
 
   params.set('role', role)
-  if (role !== 'admin') {
+  if (role !== ADMIN_ROLE) {
     if (account?.hospitalId) {
       params.set('hospitalId', account.hospitalId)
     }

@@ -2,6 +2,7 @@ package com.example.service
 
 import com.example.database.repository.UserRepository
 import dto.UserDto
+import enums.UserRoles
 import exception.AuthException
 import utils.JwtUtil
 import java.security.MessageDigest
@@ -19,101 +20,105 @@ class UserService(
      * @throws AuthException.PasswordTooWeakException
      */
     suspend fun registerUser(user: UserDto.UserRegister): UserDto.RegisterResponse {
-        val normalizedRole = user.role.trim().lowercase()
-        val normalizedFullName = user.fullName.trim()
-        val validRoles = setOf("admin", "doctor", "nurse", "receptionist")
+        val normalizedRole = UserRoles.normalize(user.role)
 
-        if (normalizedRole !in validRoles) {
+        if (!UserRoles.isValid(normalizedRole)) {
             throw AuthException.RoleInvalidException()
         }
 
+        // 公开注册不允许自封特权角色：仅当系统还没有任何管理员时，允许创建首个管理员用于初始化。
+        if (UserRoles.isAdmin(normalizedRole) && userRepository.hasAnyAdmin()) {
+            throw AuthException.PermissionDeniedException(message = "管理员账号只能由现有管理员创建")
+        }
+
+        val createdUser = createUserWithPassword(
+            role = normalizedRole,
+            hospitalId = user.hospitalId,
+            deptCode = user.deptCode,
+            fullName = user.fullName,
+            plainPassword = user.password,
+        )
+
+        return UserDto.RegisterResponse(
+            user = createdUser,
+            message = "注册成功"
+        )
+    }
+
+    /**
+     * 管理员创建用户（可创建任意角色，含 admin）。
+     */
+    suspend fun createUserByAdmin(operatorId: String, user: UserDto.UserRegister): UserDto.UserInfo {
+        requireAdmin(operatorId)
+        val normalizedRole = UserRoles.normalize(user.role)
+        if (!UserRoles.isValid(normalizedRole)) {
+            throw AuthException.RoleInvalidException()
+        }
+        return createUserWithPassword(
+            role = normalizedRole,
+            hospitalId = user.hospitalId,
+            deptCode = user.deptCode,
+            fullName = user.fullName,
+            plainPassword = user.password,
+        )
+    }
+
+    private suspend fun createUserWithPassword(
+        role: String,
+        hospitalId: String?,
+        deptCode: String?,
+        fullName: String,
+        plainPassword: String,
+    ): UserDto.UserInfo {
+        val normalizedFullName = fullName.trim()
         if (normalizedFullName.isBlank()) {
             throw IllegalArgumentException("姓名不能为空")
         }
-
-        // 检查密码强度
-        if (!isPasswordStrong(user.password)) {
+        if (!isPasswordStrong(plainPassword)) {
             throw AuthException.PasswordTooWeakException()
         }
-
-        // 加密密码
-        val encryptedPassword = hashPassword(user.password)
-
-        // 根据角色处理不同的注册逻辑
+        val encryptedPassword = hashPassword(plainPassword)
         val tempUserId = System.currentTimeMillis().toString().takeLast(6)
 
-        if (normalizedRole == "admin") {
-            // 管理员注册
-            val adminUsername = "ADMIN-$tempUserId"
-
-            val userCreate = UserDto.UserCreate(
+        val userCreate = if (UserRoles.isAdmin(role)) {
+            UserDto.UserCreate(
                 hospitalId = null,
                 deptCode = null,
                 userSeq = tempUserId,
-                username = adminUsername,
+                username = "ADMIN-$tempUserId",
                 fullName = normalizedFullName,
                 passwordHash = encryptedPassword,
-                role = "admin"
-            )
-
-            val userId = userRepository.createUser(userCreate)
-            val createdUser = userRepository.findUserById(userId)
-                ?: throw Exception("用户创建失败")
-
-            return UserDto.RegisterResponse(
-                user = createdUser,
-                message = "注册成功"
+                role = UserRoles.ADMIN,
             )
         } else {
-            // 普通用户注册（doctor/receptionist）
-            val hospitalId = user.hospitalId?.trim()?.takeIf { it.isNotEmpty() }
+            val resolvedHospitalId = hospitalId?.trim()?.takeIf { it.isNotEmpty() }
                 ?: throw AuthException.HospitalOrDepartmentIdInvalidException()
-            val deptCode = user.deptCode?.trim()?.takeIf { it.isNotEmpty() && it.lowercase() != "null" } // receptionist 可为 null
-
-            // 医生和护士必须选择科室
-            if (normalizedRole == "doctor" || normalizedRole == "nurse") {
-                if (deptCode == null) {
-                    throw AuthException.HospitalOrDepartmentIdInvalidException()
-                }
-                if (!userRepository.existsByHospitalAndDept(hospitalId, deptCode)) {
-                    throw AuthException.HospitalOrDepartmentIdInvalidException()
-                }
-            } else if (deptCode != null) {
-                // receptionist 选了科室也要验证
-                if (!userRepository.existsByHospitalAndDept(hospitalId, deptCode)) {
-                    throw AuthException.HospitalOrDepartmentIdInvalidException()
-                }
+            val resolvedDeptCode = deptCode?.trim()?.takeIf { it.isNotEmpty() && it.lowercase() != "null" }
+            if (!userRepository.existsByHospital(resolvedHospitalId)) {
+                throw AuthException.HospitalOrDepartmentIdInvalidException()
+            }
+            val requiresDept = role == UserRoles.DOCTOR || role == UserRoles.NURSE
+            if (requiresDept && resolvedDeptCode == null) {
+                throw AuthException.HospitalOrDepartmentIdInvalidException()
+            }
+            if (resolvedDeptCode != null && !userRepository.existsByHospitalAndDept(resolvedHospitalId, resolvedDeptCode)) {
+                throw AuthException.HospitalOrDepartmentIdInvalidException()
             }
 
-            // 生成带角色前缀的用户名
-            val rolePrefix = when (normalizedRole) {
-                "doctor" -> "DR"
-                "nurse" -> "NR"
-                "receptionist" -> "RC"
-                else -> "USR"
-            }
-            val deptSuffix = if (deptCode != null) "-$deptCode" else ""
-            val userUsername = "$rolePrefix-$hospitalId$deptSuffix-$tempUserId"
-
-            val userCreate = UserDto.UserCreate(
-                hospitalId = hospitalId,
-                deptCode = deptCode,
+            val deptSuffix = if (resolvedDeptCode != null) "-$resolvedDeptCode" else ""
+            UserDto.UserCreate(
+                hospitalId = resolvedHospitalId,
+                deptCode = resolvedDeptCode,
                 userSeq = tempUserId,
-                username = userUsername,
+                username = "${UserRoles.prefixFor(role)}-$resolvedHospitalId$deptSuffix-$tempUserId",
                 fullName = normalizedFullName,
                 passwordHash = encryptedPassword,
-                role = normalizedRole
-            )
-
-            val userId = userRepository.createUser(userCreate)
-            val createdUser = userRepository.findUserById(userId)
-                ?: throw Exception("用户创建失败")
-
-            return UserDto.RegisterResponse(
-                user = createdUser,
-                message = "注册成功"
+                role = role,
             )
         }
+
+        val userId = userRepository.createUser(userCreate)
+        return userRepository.findUserById(userId) ?: throw Exception("用户创建失败")
     }
 
     /**
@@ -189,7 +194,7 @@ class UserService(
         val user = userWithCredentials.toUserInfo()
 
         // 生成JWT token
-        val token = jwtUtil.generateToken(user.id, user.username?:"", mapOf("role" to user.role))
+        val token = jwtUtil.generateToken(user.id, user.username ?: "", tokenClaims(user))
 
         // 返回包含用户信息和token的结果
         return UserDto.LoginResponse(
@@ -230,17 +235,23 @@ class UserService(
      * @param role 角色过滤（可选）
      * @return List<UserDto.UserInfo>
      */
-    suspend fun getAllUsers(page: Int = 0, size: Int = 20, role: String? = null): List<UserDto.UserInfo> {
-        return userRepository.findAllUsers(page, size, role)
+    suspend fun getAllUsers(
+        page: Int = 0,
+        size: Int = 20,
+        role: String? = null,
+        hospitalId: String? = null,
+    ): List<UserDto.UserInfo> {
+        return userRepository.findAllUsers(page, size, role, hospitalId)
     }
 
     /**
      * 搜索用户
      * @param keyword 搜索关键词（用户名或姓名）
+     * @param hospitalId 医院范围（null 表示不限制，仅管理员可用）
      * @return List<UserDto.UserInfo>
      */
-    suspend fun searchUsers(keyword: String): List<UserDto.UserInfo> {
-        return userRepository.searchUsers(keyword)
+    suspend fun searchUsers(keyword: String, hospitalId: String? = null): List<UserDto.UserInfo> {
+        return userRepository.searchUsers(keyword, hospitalId)
     }
 
     /**
@@ -465,11 +476,14 @@ class UserService(
 
     /**
      * 重置密码（管理员功能）
+     * @param operatorId 操作者ID（必须是管理员）
      * @param userId 用户ID
      * @param newPassword 新密码
      * @return Boolean
      */
-    suspend fun resetPassword(userId: String, newPassword: String): Boolean {
+    suspend fun resetPassword(operatorId: String, userId: String, newPassword: String): Boolean {
+        requireAdmin(operatorId)
+
         // 验证用户是否存在
         userRepository.findUserById(userId)
             ?: throw AuthException.UserNotFoundException()
@@ -534,8 +548,7 @@ class UserService(
             ?: throw AuthException.UserNotFoundException()
 
         // 验证角色是否有效
-        val validRoles = listOf("admin", "doctor", "nurse", "receptionist")
-        if (newRole !in validRoles) {
+        if (!UserRoles.isValid(newRole)) {
             throw AuthException.RoleInvalidException()
         }
 
@@ -549,11 +562,17 @@ class UserService(
     }
 
     /**
-     * 删除用户
-     * @param userId
+     * 删除用户（仅管理员，且不能删除自己）
+     * @param operatorId 操作者ID
+     * @param userId 目标用户ID
      * @return Boolean
      */
-    suspend fun deleteUser(userId: String): Boolean {
+    suspend fun deleteUser(operatorId: String, userId: String): Boolean {
+        requireAdmin(operatorId)
+        if (operatorId == userId) {
+            throw AuthException.CannotDeleteSelfException()
+        }
+
         // 验证用户是否存在
         val existingUser = userRepository.findUserById(userId)
             ?: throw AuthException.UserNotFoundException()
@@ -567,15 +586,20 @@ class UserService(
     }
 
     /**
-     * 批量删除用户
+     * 批量删除用户（仅管理员，自动跳过操作者自身）
+     * @param operatorId 操作者ID
      * @param userIds 用户ID列表
      * @return 删除成功的数量
      */
-    suspend fun batchDeleteUsers(userIds: List<String>): Int {
+    suspend fun batchDeleteUsers(operatorId: String, userIds: List<String>): Int {
+        requireAdmin(operatorId)
         var successCount = 0
         for (userId in userIds) {
+            if (userId == operatorId) {
+                continue
+            }
             try {
-                if (deleteUser(userId)) {
+                if (deleteUser(operatorId, userId)) {
                     successCount++
                 }
             } catch (e: Exception) {
@@ -588,16 +612,34 @@ class UserService(
 
     /**
      * 更新用户基本信息（不包括密码）
+     *
+     * 本人可以修改自己的姓名；角色变更仅管理员可以执行。
+     *
+     * @param operatorId 操作者ID
      * @param userId 用户ID
      * @param fullName 姓名（可选）
-     * @param role 角色（可选）
+     * @param role 角色（可选，仅管理员）
      * @return Boolean
      */
     suspend fun updateUserInfo(
+        operatorId: String,
         userId: String,
         fullName: String? = null,
         role: String? = null
     ): Boolean {
+        val operator = getActiveUser(operatorId)
+        val operatorIsAdmin = UserRoles.isAdmin(operator.role)
+        if (operatorId != userId && !operatorIsAdmin) {
+            throw AuthException.PermissionDeniedException()
+        }
+        if (role != null) {
+            if (!operatorIsAdmin) {
+                throw AuthException.PermissionDeniedException(message = "只有管理员可以修改角色")
+            }
+            if (!UserRoles.isValid(role)) {
+                throw AuthException.RoleInvalidException()
+            }
+        }
         return updateUser(
             UserDto.UserUpdate(
                 id = userId,
@@ -605,6 +647,14 @@ class UserService(
                 role = role
             )
         )
+    }
+
+    /**
+     * 管理员更新用户（通用更新入口，避免绕过角色/冻结的专用接口）。
+     */
+    suspend fun updateUserByAdmin(operatorId: String, userUpdate: UserDto.UserUpdate): Boolean {
+        requireAdmin(operatorId)
+        return updateUser(userUpdate)
     }
 
 // ==================== 私有辅助方法 ====================
@@ -731,14 +781,14 @@ class UserService(
             ?: return false
 
         // 管理员拥有所有权限
-        if (user.role == "admin") {
+        if (UserRoles.isAdmin(user.role)) {
             return true
         }
 
         // 基于角色的权限控制
         val rolePermissions = mapOf(
-            "doctor" to listOf("view_patient", "create_report", "edit_own_report", "prescribe_medication"),
-            "admin" to listOf("*")  // 所有权限
+            UserRoles.DOCTOR to listOf("view_patient", "create_report", "edit_own_report", "prescribe_medication"),
+            UserRoles.ADMIN to listOf("*")  // 所有权限
         )
 
         val permissions = rolePermissions[user.role] ?: return false
@@ -747,7 +797,7 @@ class UserService(
     }
 
     /**
-     * 检查用户是否为管理员
+     * 检查用户是否为管理员（冻结账号不再视为管理员）
      *
      * @param userId
      * @return Boolean
@@ -756,7 +806,38 @@ class UserService(
         val user = userRepository.findUserById(userId)
             ?: return false
 
-        return user.role == "admin"
+        return UserRoles.isAdmin(user.role) && !user.isFrozen
+    }
+
+    /**
+     * 读取操作者并确认账号未被冻结。
+     */
+    suspend fun getActiveUser(userId: String): UserDto.UserInfo {
+        val user = userRepository.findUserById(userId)
+            ?: throw AuthException.UserNotFoundException()
+        if (user.isFrozen) {
+            throw AuthException.AccountFrozenException()
+        }
+        return user
+    }
+
+    /**
+     * 要求操作者处于可用状态且为管理员。
+     */
+    suspend fun requireAdmin(operatorId: String) {
+        if (!isAdmin(operatorId)) {
+            throw AuthException.PermissionDeniedException()
+        }
+    }
+
+    private fun tokenClaims(user: UserDto.UserInfo): Map<String, Any> {
+        val claims = mutableMapOf<String, Any>(
+            "role" to user.role,
+            "fullName" to user.fullName,
+        )
+        user.hospitalId?.let { claims["hospitalId"] = it }
+        user.deptCode?.let { claims["deptCode"] = it }
+        return claims
     }
 
     /**
@@ -800,13 +881,13 @@ class UserService(
             ?: return false
 
         // 管理员可以执行所有操作
-        if (user.role == "admin") {
+        if (UserRoles.isAdmin(user.role)) {
             return true
         }
 
         // 根据角色和操作类型进行权限检查
         return when (user.role) {
-            "doctor" -> {
+            UserRoles.DOCTOR -> {
                 when (resourceType) {
                     "patient" -> listOf("view", "create", "update").contains(action)
                     "report" -> listOf("view", "create", "update").contains(action)
@@ -814,14 +895,14 @@ class UserService(
                     else -> false
                 }
             }
-            "nurse" -> {
+            UserRoles.NURSE -> {
                 when (resourceType) {
                     "patient" -> listOf("view", "update_vitals").contains(action)
                     "vital_signs" -> listOf("view", "create", "update").contains(action)
                     else -> false
                 }
             }
-            "receptionist" -> {
+            UserRoles.RECEPTIONIST -> {
                 when (resourceType) {
                     "patient" -> listOf("view", "create").contains(action)
                     "appointment" -> listOf("view", "create", "update", "cancel").contains(action)
@@ -839,9 +920,12 @@ class UserService(
      */
     suspend fun refreshToken(userId: String): String {
         val user = userRepository.findUserById(userId)
-            ?: throw Exception("用户不存在")
+            ?: throw AuthException.UserNotFoundException()
+        if (user.isFrozen) {
+            throw AuthException.AccountFrozenException()
+        }
 
-        return jwtUtil.generateToken(user.id, user.username?:"", mapOf("role" to user.role))
+        return jwtUtil.generateToken(user.id, user.username ?: "", tokenClaims(user))
     }
 
     /**
