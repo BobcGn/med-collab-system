@@ -298,17 +298,8 @@ function buildSidebarItems({ isAdmin, role }) {
   return items
 }
 
-function AppShell({ children }) {
-  const { location, navigate } = useRouter()
-  const auth = useAuthState()
+function ClockDisplay() {
   const [currentTime, setCurrentTime] = useState('')
-  const [notificationCount, setNotificationCount] = useState(getUnreadNotificationCount())
-  const [isMobile, setIsMobile] = useState(() => (
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 992px)').matches
-      : false
-  ))
-  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     const tick = () => {
@@ -322,19 +313,41 @@ function AppShell({ children }) {
       setCurrentTime(`${year}-${month}-${day} ${hours}:${minutes}:${seconds}`)
     }
 
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [])
+
+  return (
+    <div className="header-subinfo">
+      <span className="header-subinfo-label">时间</span>
+      <strong>{currentTime}</strong>
+    </div>
+  )
+}
+
+function AppShell({ children }) {
+  const { location, navigate } = useRouter()
+  const auth = useAuthState()
+  const [notificationCount, setNotificationCount] = useState(getUnreadNotificationCount())
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 992px)').matches
+      : false
+  ))
+  const [drawerOpen, setDrawerOpen] = useState(false)
+
+  useEffect(() => {
     const syncNotificationCount = () => {
       setNotificationCount(getUnreadNotificationCount())
     }
 
-    tick()
     syncNotificationCount()
 
-    const timer = window.setInterval(tick, 1000)
     window.addEventListener(systemNotificationEvents.update, syncNotificationCount)
     window.addEventListener('storage', syncNotificationCount)
 
     return () => {
-      window.clearInterval(timer)
       window.removeEventListener(systemNotificationEvents.update, syncNotificationCount)
       window.removeEventListener('storage', syncNotificationCount)
     }
@@ -433,10 +446,7 @@ function AppShell({ children }) {
           <span className="header-subinfo-label">部门</span>
           <strong>{departmentInfo}</strong>
         </div>
-        <div className="header-subinfo">
-          <span className="header-subinfo-label">时间</span>
-          <strong>{currentTime}</strong>
-        </div>
+        <ClockDisplay />
       </div>
 
       <Layout className="shell-body">
