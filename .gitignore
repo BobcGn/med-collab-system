@@ -43,6 +43,7 @@ out/
 .claude/
 *.doc
 *.docx
+.commandcode
 
 ### Environment & Secrets ###
 .env
