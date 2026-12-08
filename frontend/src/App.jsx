@@ -1,13 +1,25 @@
 import {
-  createContext,
-  startTransition,
-  useContext,
-  useDeferredValue,
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from 'react'
+import {
+  Alert,
+  App as AntApp,
+  Badge,
+  Button,
+  Card,
+  Empty,
+  Input,
+  Layout,
+  Menu,
+  Select,
+  Space,
+  Spin,
+  Statistic,
+  Table,
+  Tag,
+} from 'antd'
 
 import './app.css'
 import { authApi, metricApi, patientApi } from './lib/api'
@@ -15,19 +27,53 @@ import { authStore } from './lib/auth'
 import ResearchSegmentationPage from './pages/ResearchSegmentationPage.jsx'
 import {
   getUnreadNotificationCount,
-  loadSystemNotifications,
   markSystemNotificationsRead,
-  mergeSystemNotification,
-  replaceSystemNotifications,
   systemNotificationEvents,
 } from './lib/systemNotifications'
-import { connectMetricAiSocket, connectNotificationSocket } from './lib/ws'
+import { connectMetricAiSocket } from './lib/ws'
+import { RouterProvider, normalizePath, useRouter } from './lib/routeContext'
+import { useAuthState } from './hooks/useAuthState'
+import { useNotificationsSnapshot } from './hooks/useNotificationsSnapshot'
+import { parseCollectionResponse } from './lib/collection'
+import {
+  activeOptions,
+  calculateAge,
+  formatBloodType,
+  formatDateTime,
+  formatGender,
+  formatPatientStatus,
+  roleLabel,
+  statusClassName,
+  trimToEmpty,
+} from './lib/display'
+import {
+  SERIAL_PATTERN,
+  buildLoginPrefillSearch,
+  buildLoginUsername,
+  getLoginErrorMessage,
+  isFullAccountIdentifier,
+} from './lib/loginHelpers'
+import {
+  deriveBirthDateFromIdCard,
+  formatBirthDateForBackend,
+  formatDateTimeForBackend,
+  formatDateTimeForInput,
+  formatIdCard,
+  formatPhoneNumber,
+  validatePhoneNumber,
+} from './lib/validation'
+import { buildRegionVisual } from './lib/regionVisual'
+import {
+  AppLink,
+  EmptyBlock,
+  ErrorBlock,
+  LoadingBlock,
+  Modal,
+  PaginationBar,
+  ProfileField,
+} from './components/shared'
+import { PatientTable, buildPatientColumns } from './components/PatientTable'
 
-const RouterContext = createContext(null)
-
-const LOCATION_EVENT = 'medical-collab-popstate'
-
-const BASE_PATH = '/medcollab'
 const ADMIN_ROLE = 'admin'
 const PUBLIC_PATHS = new Set(['/login', '/register'])
 
@@ -67,825 +113,6 @@ const HELP_RESOURCES = [
     content: '如果遇到接口 401 或 WebSocket 断开，先重新登录并确认网关与 metric 服务端口配置正确。',
   },
 ]
-
-let cachedLocationSnapshot = null
-let cachedAuthSnapshot = null
-
-function normalizePath(pathname) {
-  if (!pathname || pathname === '/') {
-    return '/'
-  }
-
-  let normalized = pathname.endsWith('/') && pathname.length > 1
-    ? pathname.slice(0, -1)
-    : pathname
-
-  if (normalized.startsWith(BASE_PATH)) {
-    normalized = normalized.slice(BASE_PATH.length) || '/'
-  }
-
-  return normalized || '/'
-}
-
-function getLocationSnapshot() {
-  const nextSnapshot = {
-    pathname: normalizePath(window.location.pathname),
-    search: window.location.search,
-    hash: window.location.hash,
-  }
-
-  if (
-    cachedLocationSnapshot
-    && cachedLocationSnapshot.pathname === nextSnapshot.pathname
-    && cachedLocationSnapshot.search === nextSnapshot.search
-    && cachedLocationSnapshot.hash === nextSnapshot.hash
-  ) {
-    return cachedLocationSnapshot
-  }
-
-  cachedLocationSnapshot = nextSnapshot
-  return cachedLocationSnapshot
-}
-
-function subscribeLocation(listener) {
-  const handleChange = () => listener()
-
-  window.addEventListener('popstate', handleChange)
-  window.addEventListener(LOCATION_EVENT, handleChange)
-
-  return () => {
-    window.removeEventListener('popstate', handleChange)
-    window.removeEventListener(LOCATION_EVENT, handleChange)
-  }
-}
-
-function RouterProvider({ children }) {
-  const location = useSyncExternalStore(
-    subscribeLocation,
-    getLocationSnapshot,
-    getLocationSnapshot,
-  )
-
-  const navigate = (to, options = {}) => {
-    const nextUrl = new URL(to, window.location.origin)
-    let nextPath = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`
-
-    if (!to.includes('://') && !nextUrl.pathname.startsWith(BASE_PATH)) {
-      nextPath = `${BASE_PATH}${nextUrl.pathname === '/' ? '' : nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`
-    }
-
-    const currentPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
-
-    if (nextPath === currentPath) {
-      return
-    }
-
-    startTransition(() => {
-      if (options.replace) {
-        window.history.replaceState({}, '', nextPath)
-      } else {
-        window.history.pushState({}, '', nextPath)
-      }
-      window.dispatchEvent(new Event(LOCATION_EVENT))
-    })
-  }
-
-  const goBack = () => {
-    window.history.back()
-  }
-
-  return (
-    <RouterContext.Provider value={{ location, navigate, goBack }}>
-      {children}
-    </RouterContext.Provider>
-  )
-}
-
-function useRouter() {
-  const context = useContext(RouterContext)
-
-  if (!context) {
-    throw new Error('Router context is unavailable.')
-  }
-
-  return context
-}
-
-function getAuthSnapshot() {
-  const rawUser = window.localStorage.getItem('currentUser')
-  const token = window.localStorage.getItem('token')
-
-  if (
-    cachedAuthSnapshot
-    && cachedAuthSnapshot.rawUser === rawUser
-    && cachedAuthSnapshot.token === token
-  ) {
-    return cachedAuthSnapshot.value
-  }
-
-  let user = null
-  if (rawUser) {
-    try {
-      user = JSON.parse(rawUser)
-    } catch (_error) {
-      user = null
-    }
-  }
-
-  cachedAuthSnapshot = {
-    rawUser,
-    token,
-    value: {
-      user,
-      token,
-      isAuthenticated: Boolean(token),
-    },
-  }
-
-  return cachedAuthSnapshot.value
-}
-
-function subscribeAuth(listener) {
-  return authStore.subscribe(listener)
-}
-
-function useAuthState() {
-  return useSyncExternalStore(subscribeAuth, getAuthSnapshot, getAuthSnapshot)
-}
-
-function roleLabel(role) {
-  const labels = {
-    admin: '管理员',
-    doctor: '医生',
-    nurse: '护士',
-    receptionist: '前台',
-  }
-
-  return labels[role] || role || '未设置'
-}
-
-function formatGender(gender) {
-  const labels = { M: '男', F: '女' }
-  return labels[gender] || gender || '-'
-}
-
-function clampNumber(value, min, max) {
-  return Math.min(max, Math.max(min, value))
-}
-
-function roundSvgValue(value) {
-  return Number(value.toFixed(2))
-}
-
-function svgPoint(x, y) {
-  return `${roundSvgValue(x)},${roundSvgValue(y)}`
-}
-
-function normalizeContourPoints(contour) {
-  if (!Array.isArray(contour)) {
-    return []
-  }
-
-  return contour
-    .map((point) => {
-      const x = Number(point?.xPercent)
-      const y = Number(point?.yPercent)
-      if (!Number.isFinite(x) || !Number.isFinite(y)) {
-        return null
-      }
-      return {
-        x: clampNumber(x, 0, 100),
-        y: clampNumber(y, 0, 100),
-      }
-    })
-    .filter(Boolean)
-}
-
-function buildSmoothClosedPath(points) {
-  if (!points.length) {
-    return ''
-  }
-  if (points.length < 3) {
-    return `M ${points.map((point) => svgPoint(point.x, point.y)).join(' L ')} Z`
-  }
-
-  const closedPoints = points[0].x === points[points.length - 1].x && points[0].y === points[points.length - 1].y
-    ? points.slice(0, -1)
-    : points
-
-  if (closedPoints.length < 3) {
-    return `M ${closedPoints.map((point) => svgPoint(point.x, point.y)).join(' L ')} Z`
-  }
-
-  const midPoint = (first, second) => ({
-    x: (first.x + second.x) / 2,
-    y: (first.y + second.y) / 2,
-  })
-
-  const firstMid = midPoint(closedPoints[0], closedPoints[1])
-  const commands = [`M ${svgPoint(firstMid.x, firstMid.y)}`]
-
-  for (let index = 0; index < closedPoints.length; index += 1) {
-    const current = closedPoints[index]
-    const next = closedPoints[(index + 1) % closedPoints.length]
-    const nextMid = midPoint(current, next)
-    commands.push(`Q ${svgPoint(current.x, current.y)} ${svgPoint(nextMid.x, nextMid.y)}`)
-  }
-
-  commands.push('Z')
-  return commands.join(' ')
-}
-
-function buildEllipsePath(left, top, width, height) {
-  const right = left + width
-  const bottom = top + height
-  const centerX = left + (width / 2)
-  const centerY = top + (height / 2)
-  const controlX = width * 0.55
-  const controlY = height * 0.55
-
-  return [
-    `M ${svgPoint(centerX, top)}`,
-    `C ${svgPoint(centerX + controlX, top)} ${svgPoint(right, centerY - controlY)} ${svgPoint(right, centerY)}`,
-    `C ${svgPoint(right, centerY + controlY)} ${svgPoint(centerX + controlX, bottom)} ${svgPoint(centerX, bottom)}`,
-    `C ${svgPoint(centerX - controlX, bottom)} ${svgPoint(left, centerY + controlY)} ${svgPoint(left, centerY)}`,
-    `C ${svgPoint(left, centerY - controlY)} ${svgPoint(centerX - controlX, top)} ${svgPoint(centerX, top)}`,
-    'Z',
-  ].join(' ')
-}
-
-function buildPillPath(left, top, width, height) {
-  const right = left + width
-  const bottom = top + height
-  const radius = Math.min(width, height) / 2
-
-  return [
-    `M ${svgPoint(left + radius, top)}`,
-    `L ${svgPoint(right - radius, top)}`,
-    `Q ${svgPoint(right, top)} ${svgPoint(right, top + radius)}`,
-    `L ${svgPoint(right, bottom - radius)}`,
-    `Q ${svgPoint(right, bottom)} ${svgPoint(right - radius, bottom)}`,
-    `L ${svgPoint(left + radius, bottom)}`,
-    `Q ${svgPoint(left, bottom)} ${svgPoint(left, bottom - radius)}`,
-    `L ${svgPoint(left, top + radius)}`,
-    `Q ${svgPoint(left, top)} ${svgPoint(left + radius, top)}`,
-    'Z',
-  ].join(' ')
-}
-
-function buildBlobPath(left, top, width, height, variant = 0) {
-  const right = left + width
-  const bottom = top + height
-  const centerX = left + (width / 2)
-  const centerY = top + (height / 2)
-  const wobbleX = width * (0.07 + ((variant % 3) * 0.015))
-  const wobbleY = height * (0.08 + ((variant % 2) * 0.02))
-
-  return [
-    `M ${svgPoint(centerX, top + (height * 0.05))}`,
-    `C ${svgPoint(right - (width * 0.12), top - wobbleY)} ${svgPoint(right + wobbleX, top + (height * 0.2))} ${svgPoint(right - (width * 0.04), centerY - (height * 0.08))}`,
-    `C ${svgPoint(right + wobbleX, centerY + (height * 0.1))} ${svgPoint(right - (width * 0.08), bottom + wobbleY)} ${svgPoint(centerX + (width * 0.08), bottom - (height * 0.04))}`,
-    `C ${svgPoint(centerX - (width * 0.12), bottom + wobbleY)} ${svgPoint(left - wobbleX, bottom - (height * 0.12))} ${svgPoint(left + (width * 0.08), centerY + (height * 0.12))}`,
-    `C ${svgPoint(left - wobbleX, centerY - (height * 0.1))} ${svgPoint(left + (width * 0.1), top - wobbleY)} ${svgPoint(centerX, top + (height * 0.05))}`,
-    'Z',
-  ].join(' ')
-}
-
-function insetBounds(left, top, width, height, insetRatio = 0.12) {
-  const insetX = width * insetRatio
-  const insetY = height * insetRatio
-  return {
-    left: left + insetX,
-    top: top + insetY,
-    width: Math.max(width - (insetX * 2), width * 0.4),
-    height: Math.max(height - (insetY * 2), height * 0.4),
-  }
-}
-
-function buildRegionPath(shape, left, top, width, height, variant = 0) {
-  if (shape === 'ellipse') {
-    return buildEllipsePath(left, top, width, height)
-  }
-  if (shape === 'pill') {
-    return buildPillPath(left, top, width, height)
-  }
-  return buildBlobPath(left, top, width, height, variant)
-}
-
-function buildRegionVisual(region, index) {
-  const left = clampNumber(region.boundingBox.leftPercent, 1, 92)
-  const top = clampNumber(region.boundingBox.topPercent, 1, 92)
-  const width = clampNumber(region.boundingBox.widthPercent, 6, 42)
-  const height = clampNumber(region.boundingBox.heightPercent, 6, 42)
-  const centerX = left + (width / 2)
-  const centerY = top + (height / 2)
-  const innerBounds = insetBounds(left, top, width, height, 0.16)
-  const shape = typeof region.shape === 'string' ? region.shape.toLowerCase() : 'blob'
-  const preferRight = centerX <= 58
-  const labelWidth = clampNumber(16 + Math.max(region.annotationTitle?.length || 0, `${region.colorName}${region.label}`.length) * 0.7, 18, 26)
-  const labelHeight = 10.5
-  const labelX = clampNumber(
-    preferRight ? left + width + 4.5 : left - labelWidth - 4.5,
-    2.5,
-    100 - labelWidth - 2.5,
-  )
-  const labelY = clampNumber(centerY - (labelHeight / 2) + ((index % 3) - 1) * 2.2, 4, 100 - labelHeight - 3)
-  const calloutEdgeX = preferRight ? labelX : labelX + labelWidth
-  const calloutAnchorX = preferRight ? left + width - 0.3 : left + 0.3
-  const calloutAnchorY = clampNumber(centerY, 4, 96)
-  const bendX = preferRight ? calloutAnchorX + 3.4 : calloutAnchorX - 3.4
-  const bendY = clampNumber(calloutAnchorY + ((index % 2 === 0) ? -2 : 2), 4, 96)
-  const contour = normalizeContourPoints(region.contour)
-  const hasContour = contour.length >= 4
-  const outerPath = contour.length >= 4
-    ? buildSmoothClosedPath(contour)
-    : buildRegionPath(shape, left, top, width, height, index)
-  const innerContour = contour.length >= 4
-    ? contour.map((point) => ({
-      x: centerX + ((point.x - centerX) * 0.84),
-      y: centerY + ((point.y - centerY) * 0.84),
-    }))
-    : []
-
-  return {
-    centerX,
-    centerY,
-    outerPath,
-    innerPath: innerContour.length >= 4
-      ? buildSmoothClosedPath(innerContour)
-      : buildRegionPath(shape, innerBounds.left, innerBounds.top, innerBounds.width, innerBounds.height, index + 1),
-    rotationDegrees: hasContour ? 0 : (Number.isFinite(Number(region.rotationDegrees)) ? Number(region.rotationDegrees) : 0),
-    label: {
-      x: labelX,
-      y: labelY,
-      width: labelWidth,
-      height: labelHeight,
-      linePoints: [
-        svgPoint(calloutAnchorX, calloutAnchorY),
-        svgPoint(bendX, bendY),
-        svgPoint(calloutEdgeX, labelY + (labelHeight / 2)),
-      ].join(' '),
-      title: `${region.colorName}${region.label}`,
-      subtitle: region.annotationTitle || region.location || '高亮标注',
-    },
-  }
-}
-
-function formatBloodType(value) {
-  const labels = {
-    A: 'A型',
-    B: 'B型',
-    O: 'O型',
-    AB: 'AB型',
-    Unknown: '未知',
-  }
-
-  return labels[value] || value || '-'
-}
-
-function formatPatientStatus(value) {
-  const labels = {
-    Active: '激活',
-    Discharged: '出院',
-    Deceased: '死亡',
-  }
-
-  return labels[value] || value || '-'
-}
-
-function formatDateTime(value) {
-  if (!value) {
-    return '-'
-  }
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return date.toLocaleString('zh-CN', { hour12: false })
-}
-
-function formatDateOnly(value) {
-  if (!value) {
-    return '-'
-  }
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return value
-  }
-
-  return date.toLocaleDateString('zh-CN')
-}
-
-function trimToEmpty(value) {
-  return `${value || ''}`.trim()
-}
-
-function activeOptions(items) {
-  return (Array.isArray(items) ? items : []).filter((item) => item.isActive !== false)
-}
-
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-const FULL_USERNAME_PATTERN = /^(ADMIN|DR|NR|RC|USR)-.+/i
-const SERIAL_PATTERN = /^\d{6}$/
-
-function isFullAccountIdentifier(value) {
-  return UUID_PATTERN.test(value) || FULL_USERNAME_PATTERN.test(value)
-}
-
-function buildLoginUsername({ role, hospitalId, deptCode, serialNumber }) {
-  const normalizedSerialNumber = trimToEmpty(serialNumber)
-  if (!normalizedSerialNumber) {
-    return ''
-  }
-
-  if (role === 'admin') {
-    return `ADMIN-${normalizedSerialNumber}`
-  }
-
-  const normalizedHospitalId = trimToEmpty(hospitalId)
-  if (!normalizedHospitalId) {
-    return ''
-  }
-
-  const prefix = {
-    doctor: 'DR',
-    nurse: 'NR',
-    receptionist: 'RC',
-  }[role] || 'DR'
-  const normalizedDeptCode = trimToEmpty(deptCode)
-  if (normalizedDeptCode) {
-    return `${prefix}-${normalizedHospitalId}-${normalizedDeptCode}-${normalizedSerialNumber}`
-  }
-  return `${prefix}-${normalizedHospitalId}-${normalizedSerialNumber}`
-}
-
-function getLoginErrorMessage(error) {
-  if (error?.code === 1001 || error?.status === 404) {
-    return '账号不存在。请确认医院、科室和序列号与注册结果一致，或先完成注册。'
-  }
-
-  if (error?.code === 2001 || error?.status === 401) {
-    return '密码错误。请输入注册时设置的密码。'
-  }
-
-  if (error?.code === 6002) {
-    return '账户已被冻结，请联系管理员处理。'
-  }
-
-  if (error?.code === 6001 || error?.status === 403) {
-    return '账户当前不可用，请联系管理员。'
-  }
-
-  return error?.message || '登录失败，请检查输入信息。'
-}
-
-function buildLoginPrefillSearch(account) {
-  const params = new URLSearchParams()
-  const role = account?.role || 'doctor'
-
-  params.set('role', role)
-  if (role !== 'admin') {
-    if (account?.hospitalId) {
-      params.set('hospitalId', account.hospitalId)
-    }
-    if (account?.deptCode) {
-      params.set('deptCode', account.deptCode)
-    }
-  }
-  if (account?.serialNumber) {
-    params.set('serialNumber', account.serialNumber)
-  }
-
-  return params.toString()
-}
-
-function parseCollectionResponse(result, collectionKey, pageSize) {
-  if (Array.isArray(result)) {
-    const total = result.length
-    return {
-      items: result,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / Math.max(pageSize, 1))),
-    }
-  }
-
-  if (result && typeof result === 'object') {
-    const rawItems = result[collectionKey] || result.content
-    const items = Array.isArray(rawItems) ? rawItems : []
-    const total = result.totalElements || result.total || items.length
-
-    return {
-      items,
-      total,
-      totalPages: Math.max(1, Math.ceil(total / Math.max(pageSize, 1))),
-    }
-  }
-
-  return {
-    items: [],
-    total: 0,
-    totalPages: 1,
-  }
-}
-
-function formatPhoneNumber(value) {
-  const cleaned = `${value || ''}`.replace(/\D/g, '').slice(0, 11)
-  if (cleaned.length <= 3) {
-    return cleaned
-  }
-  if (cleaned.length <= 7) {
-    return `${cleaned.slice(0, 3)} ${cleaned.slice(3)}`
-  }
-  return `${cleaned.slice(0, 3)} ${cleaned.slice(3, 7)} ${cleaned.slice(7)}`
-}
-
-function validatePhoneNumber(value) {
-  return /^1\d{10}$/.test(`${value || ''}`.replace(/\D/g, ''))
-}
-
-function formatIdCard(value) {
-  const cleaned = `${value || ''}`.replace(/[^0-9Xx]/g, '').slice(0, 18)
-  if (cleaned.length <= 6) {
-    return cleaned
-  }
-  if (cleaned.length <= 10) {
-    return `${cleaned.slice(0, 6)} ${cleaned.slice(6)}`
-  }
-  if (cleaned.length <= 14) {
-    return `${cleaned.slice(0, 6)} ${cleaned.slice(6, 10)} ${cleaned.slice(10)}`
-  }
-  return `${cleaned.slice(0, 6)} ${cleaned.slice(6, 10)} ${cleaned.slice(10, 14)} ${cleaned.slice(14)}`
-}
-
-function deriveBirthDateFromIdCard(value) {
-  const cleaned = `${value || ''}`.replace(/[^0-9Xx]/g, '')
-  if (cleaned.length === 18) {
-    return `${cleaned.slice(6, 10)}/${cleaned.slice(10, 12)}/${cleaned.slice(12, 14)}`
-  }
-  if (cleaned.length === 15) {
-    return `19${cleaned.slice(6, 8)}/${cleaned.slice(8, 10)}/${cleaned.slice(10, 12)}`
-  }
-  return ''
-}
-
-function formatBirthDateForBackend(value) {
-  return value ? value.replace(/\//g, '-') : ''
-}
-
-function formatDateTimeForInput(value) {
-  if (!value) {
-    return ''
-  }
-
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) {
-    return ''
-  }
-
-  const year = date.getFullYear()
-  const month = `${date.getMonth() + 1}`.padStart(2, '0')
-  const day = `${date.getDate()}`.padStart(2, '0')
-  const hours = `${date.getHours()}`.padStart(2, '0')
-  const minutes = `${date.getMinutes()}`.padStart(2, '0')
-
-  return `${year}-${month}-${day}T${hours}:${minutes}`
-}
-
-function formatDateTimeForBackend(value) {
-  if (!value) {
-    return ''
-  }
-
-  return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) ? `${value}:00` : value
-}
-
-function calculateAge(birthDate) {
-  if (!birthDate) {
-    return '-'
-  }
-
-  const birth = new Date(birthDate)
-  if (Number.isNaN(birth.getTime())) {
-    return '-'
-  }
-
-  const today = new Date()
-  let age = today.getFullYear() - birth.getFullYear()
-  const monthDiff = today.getMonth() - birth.getMonth()
-
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-    age -= 1
-  }
-
-  return age >= 0 ? age : '-'
-}
-
-function statusClassName(value) {
-  return `status-pill ${value || 'unknown'}`
-}
-
-// ============ 名称解析 Hook（ID → 名称缓存） ============
-function useNameResolver() {
-  const [cache] = useState(() => new Map())
-
-  const resolve = async (type, id) => {
-    if (!id) return id || '-'
-    const cacheKey = `${type}:${id}`
-    if (cache.has(cacheKey)) return cache.get(cacheKey)
-
-    try {
-      let name = id
-      if (type === 'hospital') {
-        const hospital = await authApi.getHospitalById(id)
-        name = hospital?.name || id
-      } else if (type === 'doctor') {
-        const user = await authApi.getUserById(id)
-        name = user?.fullName || user?.username || id
-      } else if (type === 'department') {
-        const dept = await authApi.getDepartmentById(id)
-        name = dept?.name || id
-      }
-      cache.set(cacheKey, name)
-      return name
-    } catch {
-      return id
-    }
-  }
-
-  const resolveHospitalName = (hospitalId) => resolve('hospital', hospitalId)
-  const resolveDoctorName = (doctorId) => resolve('doctor', doctorId)
-  const resolveDepartmentName = (deptCode) => resolve('department', deptCode)
-
-  return { resolveHospitalName, resolveDoctorName, resolveDepartmentName }
-}
-
-function useNotificationsSnapshot() {
-  const [notifications, setNotifications] = useState(loadSystemNotifications())
-  const [connectionStatus, setConnectionStatus] = useState('connecting')
-  const socketRef = useRef(null)
-
-  useEffect(() => {
-    const syncNotifications = () => {
-      setNotifications(loadSystemNotifications())
-    }
-
-    const socket = connectNotificationSocket()
-    socketRef.current = socket
-    setConnectionStatus('connecting')
-
-    socket.onopen = () => {
-      setConnectionStatus('connected')
-    }
-
-    socket.onmessage = (event) => {
-      try {
-        const payload = JSON.parse(event.data)
-        if (payload.type === 'snapshot') {
-          setNotifications(replaceSystemNotifications(payload.notifications || []))
-        } else if (payload.notification) {
-          // 处理所有含 notification 的消息类型（announcement, patient_registration 等）
-          setNotifications(mergeSystemNotification(payload.notification))
-        }
-      } catch (_error) {
-        setConnectionStatus('error')
-      }
-    }
-
-    socket.onclose = () => {
-      setConnectionStatus('disconnected')
-    }
-
-    socket.onerror = () => {
-      setConnectionStatus('error')
-    }
-
-    window.addEventListener(systemNotificationEvents.update, syncNotifications)
-
-    return () => {
-      window.removeEventListener(systemNotificationEvents.update, syncNotifications)
-      socket.close()
-    }
-  }, [])
-
-  return {
-    notifications,
-    connectionStatus,
-    unreadCount: getUnreadNotificationCount(),
-    socketRef,
-  }
-}
-
-function AppLink({ to, className = '', children, ...props }) {
-  const { navigate } = useRouter()
-
-  return (
-    <a
-      href={to}
-      className={className}
-      onClick={(event) => {
-        if (
-          event.defaultPrevented ||
-          event.button !== 0 ||
-          event.metaKey ||
-          event.ctrlKey ||
-          event.shiftKey ||
-          event.altKey
-        ) {
-          return
-        }
-
-        event.preventDefault()
-        navigate(to)
-      }}
-      {...props}
-    >
-      {children}
-    </a>
-  )
-}
-
-function Modal({ open, title, children, onClose, wide = false }) {
-  if (!open) {
-    return null
-  }
-
-  return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div
-        className={`modal-card${wide ? ' modal-card-wide' : ''}`}
-        onClick={(event) => event.stopPropagation()}
-      >
-        <div className="modal-header">
-          <h3>{title}</h3>
-          <button type="button" className="ghost-button" onClick={onClose}>
-            关闭
-          </button>
-        </div>
-        {children}
-      </div>
-    </div>
-  )
-}
-
-function ToolbarButton({ to, onClick, children, className = '', type = 'button', disabled = false }) {
-  if (to) {
-    return (
-      <AppLink to={to} className={`button ${className}`.trim()}>
-        {children}
-      </AppLink>
-    )
-  }
-
-  return (
-    <button type={type} className={`button ${className}`.trim()} onClick={onClick} disabled={disabled}>
-      {children}
-    </button>
-  )
-}
-
-function LoadingBlock({ label = '加载中...' }) {
-  return <div className="state-block">{label}</div>
-}
-
-function ErrorBlock({ message }) {
-  return <div className="state-block error-block">{message}</div>
-}
-
-function EmptyBlock({ title, hint }) {
-  return (
-    <div className="empty-block">
-      <h4>{title}</h4>
-      {hint ? <p>{hint}</p> : null}
-    </div>
-  )
-}
-
-function PaginationBar({ page, totalPages, total, onPageChange }) {
-  return (
-    <div className="pagination-bar">
-      <button type="button" className="button button-secondary" onClick={() => onPageChange(page - 1)} disabled={page <= 0}>
-        上一页
-      </button>
-      <span>第 {page + 1} / {Math.max(totalPages, 1)} 页</span>
-      <span>共 {total} 条</span>
-      <button
-        type="button"
-        className="button button-secondary"
-        onClick={() => onPageChange(page + 1)}
-        disabled={page >= totalPages - 1}
-      >
-        下一页
-      </button>
-    </div>
-  )
-}
-
-function TableActions({ children }) {
-  return <div className="table-actions">{children}</div>
-}
 
 function App() {
   return (
@@ -947,7 +174,7 @@ function AppRoot() {
   const PageComponent = route.component
 
   return (
-    <AppShell routeTitle={route.title}>
+    <AppShell>
       <PageComponent key={fullPath} />
     </AppShell>
   )
@@ -989,14 +216,59 @@ function resolveRoute(pathname) {
   }
 }
 
-function AppShell({ routeTitle, children }) {
+function buildSidebarItems({ isAdmin, role }) {
+  const items = [
+    { key: '/dashboard', label: '工作台' },
+  ]
+
+  if (RESEARCH_ENABLED) {
+    items.push({ key: '/research/segmentation', label: '科研分割演示' })
+  }
+
+  if (isAdmin) {
+    items.push({
+      key: 'manage',
+      label: '系统管理',
+      children: [
+        { key: '/manage/users', label: '用户管理' },
+        { key: '/manage/hospitals', label: '医院科室管理' },
+      ],
+    })
+  }
+
+  if (role === 'receptionist' || role === 'nurse') {
+    items.push({ key: '/registration', label: '患者登记' })
+  }
+
+  items.push(
+    {
+      key: 'patients',
+      label: '患者管理',
+      children: [
+        { key: '/patients', label: '患者管理' },
+        { key: '/patients/list', label: '患者列表' },
+      ],
+    },
+    { key: '/reports', label: '报表管理' },
+    {
+      key: 'metric',
+      label: 'Metric 管理',
+      children: [
+        { key: '/metric/images', label: '医学影像管理' },
+        { key: '/metric/analyses', label: '分析结果管理' },
+        { key: '/metric/reports', label: 'Metric 报表管理' },
+      ],
+    },
+  )
+
+  return items
+}
+
+function AppShell({ children }) {
   const { location, navigate } = useRouter()
   const auth = useAuthState()
   const [currentTime, setCurrentTime] = useState('')
   const [notificationCount, setNotificationCount] = useState(getUnreadNotificationCount())
-  const [userManagementExpanded, setUserManagementExpanded] = useState(false)
-  const [patientManagementExpanded, setPatientManagementExpanded] = useState(false)
-  const [metricManagementExpanded, setMetricManagementExpanded] = useState(false)
 
   useEffect(() => {
     const tick = () => {
@@ -1028,12 +300,6 @@ function AppShell({ routeTitle, children }) {
     }
   }, [])
 
-  useEffect(() => {
-    setUserManagementExpanded(location.pathname.startsWith('/manage/users'))
-    setPatientManagementExpanded(location.pathname.startsWith('/patients'))
-    setMetricManagementExpanded(location.pathname.startsWith('/metric'))
-  }, [location.pathname])
-
   const currentUser = auth.user
   const isAdmin = currentUser?.role === ADMIN_ROLE
   const departmentInfo = currentUser
@@ -1046,182 +312,84 @@ function AppShell({ routeTitle, children }) {
           : '未分配部门'
     : '未登录'
 
+  const pathname = normalizePath(location.pathname)
+  const sidebarItems = buildSidebarItems({ isAdmin, role: currentUser?.role })
+
   return (
-    <div className="app-shell">
-      <header className="shell-header">
-        <div className="shell-header-main">
-          <div className="header-brand">
-            <h1>医工协同创新平台</h1>
-          </div>
+    <Layout className="app-shell">
+      <Layout.Header className="shell-header">
+        <div className="header-brand">
+          <span className="header-brand-mark">医</span>
+          <h1>医工协同创新平台</h1>
+        </div>
 
-          <nav className="top-nav" aria-label="顶部导航">
-            {TOP_NAV_ITEMS.map((item) => {
-              const active = normalizePath(location.pathname) === item.path
-              return (
-                <button
-                  key={item.path}
-                  type="button"
-                  className={`top-nav-item${active ? ' active' : ''}`}
-                  onClick={() => navigate(item.path)}
-                >
-                  <span>{item.label}</span>
-                  {item.path === '/notifications' && notificationCount > 0 ? (
-                    <span className="top-nav-badge">{notificationCount}</span>
-                  ) : null}
-                </button>
+        <Menu
+          mode="horizontal"
+          className="top-nav"
+          selectedKeys={[pathname]}
+          onClick={({ key }) => navigate(key)}
+          items={TOP_NAV_ITEMS.map((item) => ({
+            key: item.path,
+            label: item.path === '/notifications' && notificationCount > 0
+              ? (
+                <span className="top-nav-label">
+                  {item.label}
+                  <Badge count={notificationCount} size="small" />
+                </span>
               )
-            })}
-          </nav>
+              : item.label,
+          }))}
+        />
 
-          <div className="header-user">
-            <div className="user-info">
-              <strong>{currentUser?.fullName || '用户'}</strong>
-              <span className="user-role-pill">{roleLabel(currentUser?.role)}</span>
-            </div>
-            <button type="button" className="logout-button" onClick={() => {
+        <div className="header-user">
+          <div className="user-info">
+            <strong>{currentUser?.fullName || '用户'}</strong>
+            <Tag className="user-role-pill">{roleLabel(currentUser?.role)}</Tag>
+          </div>
+          <Button
+            size="small"
+            onClick={() => {
               authStore.clearAuth()
               navigate('/login', { replace: true })
-            }}>
-              退出
-            </button>
-          </div>
+            }}
+          >
+            退出
+          </Button>
         </div>
+      </Layout.Header>
 
-        <div className="shell-header-subbar">
-          <div className="header-subinfo">
-            <span className="header-subinfo-label">部门</span>
-            <strong>{departmentInfo}</strong>
-          </div>
-          <div className="header-subinfo">
-            <span className="header-subinfo-label">时间</span>
-            <strong>{currentTime}</strong>
-          </div>
+      <div className="shell-header-subbar">
+        <div className="header-subinfo">
+          <span className="header-subinfo-label">部门</span>
+          <strong>{departmentInfo}</strong>
         </div>
-      </header>
+        <div className="header-subinfo">
+          <span className="header-subinfo-label">时间</span>
+          <strong>{currentTime}</strong>
+        </div>
+      </div>
 
-      <div className="shell-body">
-        <aside className="shell-sidebar">
-          <div className="sidebar-section">
-            <SidebarButton label="工作台" active={location.pathname === '/dashboard'} onClick={() => navigate('/dashboard')} />
-            {RESEARCH_ENABLED && (
-              <SidebarButton label="科研分割演示" active={location.pathname === '/research/segmentation'} onClick={() => navigate('/research/segmentation')} />
-            )}
+      <Layout className="shell-body">
+        <Layout.Sider className="shell-sidebar" width={240} theme="light">
+          <Menu
+            mode="inline"
+            selectedKeys={[pathname]}
+            defaultOpenKeys={['manage', 'patients', 'metric']}
+            onClick={({ key }) => navigate(key)}
+            items={sidebarItems}
+          />
+        </Layout.Sider>
 
-            {isAdmin ? (
-              <>
-                <SidebarGroup
-                  label="用户管理"
-                  active={location.pathname.startsWith('/manage/users')}
-                  expanded={userManagementExpanded}
-                  onToggle={() => setUserManagementExpanded((value) => !value)}
-                >
-                  <SidebarSubButton
-                    label="用户管理"
-                    active={location.pathname === '/manage/users'}
-                    onClick={() => navigate('/manage/users')}
-                  />
-                </SidebarGroup>
-                <SidebarButton
-                  label="医院科室管理"
-                  active={location.pathname === '/manage/hospitals'}
-                  onClick={() => navigate('/manage/hospitals')}
-                />
-              </>
-            ) : (
-              <>
-                {(auth.user?.role === 'receptionist' || auth.user?.role === 'nurse') ? (
-                  <SidebarButton
-                    label="患者登记"
-                    active={location.pathname === '/registration'}
-                    onClick={() => navigate('/registration')}
-                  />
-                ) : null}
-                <SidebarGroup
-                  label="患者管理"
-                  active={location.pathname.startsWith('/patients')}
-                  expanded={patientManagementExpanded}
-                  onToggle={() => setPatientManagementExpanded((value) => !value)}
-                >
-                  <SidebarSubButton
-                    label="患者管理"
-                    active={location.pathname === '/patients'}
-                    onClick={() => navigate('/patients')}
-                  />
-                  <SidebarSubButton
-                    label="患者列表"
-                    active={location.pathname === '/patients/list'}
-                    onClick={() => navigate('/patients/list')}
-                  />
-                </SidebarGroup>
-                <SidebarButton
-                  label="报表管理"
-                  active={location.pathname === '/reports'}
-                  onClick={() => navigate('/reports')}
-                />
-                <SidebarGroup
-                  label="Metric 管理"
-                  active={location.pathname.startsWith('/metric')}
-                  expanded={metricManagementExpanded}
-                  onToggle={() => setMetricManagementExpanded((value) => !value)}
-                >
-                  <SidebarSubButton
-                    label="医学影像管理"
-                    active={location.pathname === '/metric/images'}
-                    onClick={() => navigate('/metric/images')}
-                  />
-                  <SidebarSubButton
-                    label="分析结果管理"
-                    active={location.pathname === '/metric/analyses'}
-                    onClick={() => navigate('/metric/analyses')}
-                  />
-                  <SidebarSubButton
-                    label="Metric 报表管理"
-                    active={location.pathname === '/metric/reports'}
-                    onClick={() => navigate('/metric/reports')}
-                  />
-                </SidebarGroup>
-              </>
-            )}
-          </div>
-        </aside>
-
-        <main className="shell-main">
+        <Layout.Content className="shell-main">
           <div className="page-content">
             {children}
           </div>
-        </main>
-      </div>
-    </div>
+        </Layout.Content>
+      </Layout>
+    </Layout>
   )
 }
 
-function SidebarButton({ label, active, onClick }) {
-  return (
-    <button type="button" className={`sidebar-button${active ? ' active' : ''}`} onClick={onClick}>
-      {label}
-    </button>
-  )
-}
-
-function SidebarGroup({ label, active, expanded, onToggle, children }) {
-  return (
-    <div className={`sidebar-group${active ? ' active' : ''}`}>
-      <button type="button" className={`sidebar-button${active ? ' active' : ''}`} onClick={onToggle}>
-        <span>{label}</span>
-        <span className="sidebar-chevron">{expanded ? '▾' : '▸'}</span>
-      </button>
-      {expanded ? <div className="sidebar-group-body">{children}</div> : null}
-    </div>
-  )
-}
-
-function SidebarSubButton({ label, active, onClick }) {
-  return (
-    <button type="button" className={`sidebar-sub-button${active ? ' active' : ''}`} onClick={onClick}>
-      {label}
-    </button>
-  )
-}
 
 function LoginPage({ redirectTo }) {
   const { location, navigate } = useRouter()
@@ -1240,6 +408,7 @@ function LoginPage({ redirectTo }) {
   const [resolveError, setResolveError] = useState('')
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
+  const [directoryError, setDirectoryError] = useState('')
 
   useEffect(() => {
     const params = new URLSearchParams(location.search)
@@ -1344,6 +513,9 @@ function LoginPage({ redirectTo }) {
       })
       .catch((error) => {
         console.error('加载医院列表失败:', error)
+        if (active) {
+          setDirectoryError('医院列表加载失败，请稍后刷新重试。')
+        }
       })
 
     return () => {
@@ -1366,6 +538,9 @@ function LoginPage({ redirectTo }) {
       })
       .catch((error) => {
         console.error('加载科室列表失败:', error)
+        if (active) {
+          setDirectoryError('科室列表加载失败，请重新选择医院或稍后重试。')
+        }
       })
 
     return () => {
@@ -1547,6 +722,7 @@ function LoginPage({ redirectTo }) {
         </div>
 
         {resolving ? <div className="alert-banner info-banner">正在匹配账号...</div> : null}
+        {directoryError ? <div className="alert-banner error-banner">{directoryError}</div> : null}
         {resolveError ? <div className="alert-banner error-banner">{resolveError}</div> : null}
         {resolvedAccount ? (
           <div className="alert-banner info-banner">
@@ -1596,6 +772,7 @@ function RegisterPage() {
   const [copySuccess, setCopySuccess] = useState(false)
   const [hospitals, setHospitals] = useState([])
   const [departments, setDepartments] = useState([])
+  const [directoryError, setDirectoryError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -1605,7 +782,12 @@ function RegisterPage() {
           setHospitals(activeOptions(result))
         }
       })
-      .catch((error) => console.error('加载医院列表失败:', error))
+      .catch((error) => {
+        console.error('加载医院列表失败:', error)
+        if (active) {
+          setDirectoryError('医院列表加载失败，请稍后刷新重试。')
+        }
+      })
 
     return () => {
       active = false
@@ -1625,7 +807,12 @@ function RegisterPage() {
           setDepartments(activeOptions(result))
         }
       })
-      .catch((error) => console.error('加载科室列表失败:', error))
+      .catch((error) => {
+        console.error('加载科室列表失败:', error)
+        if (active) {
+          setDirectoryError('科室列表加载失败，请重新选择医院或稍后重试。')
+        }
+      })
 
     return () => {
       active = false
@@ -1819,6 +1006,7 @@ function RegisterPage() {
           </label>
         </div>
 
+        {directoryError ? <div className="alert-banner error-banner">{directoryError}</div> : null}
         {errorMessage ? <div className="alert-banner error-banner">{errorMessage}</div> : null}
 
         <div className="auth-actions">
@@ -1948,38 +1136,24 @@ function RegistrationPage() {
 
   if (success) {
     return (
-      <div className="page-container">
-        <div className="card">
-          <div className="card-header">
-            <h2>登记成功</h2>
-          </div>
-          <div className="card-body">
-            <div className="alert-banner success-banner">
-              患者 <strong>{success.name}</strong>（病历号：{success.patientId}）已成功登记，
-              已通知医生 <strong>{success.doctorName}</strong>。
-            </div>
-            <div className="form-actions" style={{ marginTop: '16px' }}>
-              <button type="button" className="button button-primary" onClick={() => { setSuccess(null); setForm({ name: '', gender: 'M', birthDate: '', phone: '', idCard: '', hospitalId: user?.hospitalId || '', department: user?.deptCode || '', doctorId: '' }) }}>
-                继续登记
-              </button>
-              <button type="button" className="button button-secondary" onClick={() => navigate('/patients/list')}>
-                查看患者列表
-              </button>
-            </div>
-          </div>
+      <Card title="登记成功">
+        <div className="alert-banner success-banner">
+          患者 <strong>{success.name}</strong>（病历号：{success.patientId}）已成功登记，
+          已通知医生 <strong>{success.doctorName}</strong>。
         </div>
-      </div>
+        <Space style={{ marginTop: 16 }}>
+          <Button type="primary" onClick={() => { setSuccess(null); setForm({ name: '', gender: 'M', birthDate: '', phone: '', idCard: '', hospitalId: user?.hospitalId || '', department: user?.deptCode || '', doctorId: '' }) }}>
+            继续登记
+          </Button>
+          <Button onClick={() => navigate('/patients/list')}>查看患者列表</Button>
+        </Space>
+      </Card>
     )
   }
 
   return (
-    <div className="page-container">
-      <div className="card">
-        <div className="card-header">
-          <h2>患者登记</h2>
-          <p className="text-secondary">为就诊患者创建档案，登记后将通知对应医生</p>
-        </div>
-        <form className="card-body" onSubmit={handleSubmit}>
+    <Card title="患者登记" extra={<span className="text-secondary">为就诊患者创建档案，登记后将通知对应医生</span>}>
+      <form className="form-grid" onSubmit={handleSubmit}>
           {error ? <div className="alert-banner error-banner">{error}</div> : null}
 
           <div className="form-grid two-column">
@@ -2082,8 +1256,7 @@ function RegistrationPage() {
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Card>
   )
 }
 
@@ -2091,28 +1264,80 @@ function DashboardPage() {
   const { navigate } = useRouter()
   const auth = useAuthState()
   const isAdmin = auth.user?.role === ADMIN_ROLE
+  const { notifications } = useNotificationsSnapshot()
 
-  const adminStats = [
-    { label: '总用户数', value: '156', hint: '+5.2% 较上周' },
-    { label: '医院数量', value: '12', hint: '+2 本月新增' },
-    { label: '科室数量', value: '45', hint: '平均每院 3.8 个' },
-    { label: '待处理事项', value: '3', hint: '需完成审批' },
-  ]
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [summary, setSummary] = useState({ users: null, hospitals: null, patients: null })
 
-  const userStats = [
-    { label: '今日患者', value: '28', hint: '较昨日 +12.5%' },
-    { label: '今日报表', value: '15', hint: '较昨日 +8.3%' },
-    { label: '待处理任务', value: '7', hint: '仍需跟进' },
-    { label: '已完成任务', value: '23', hint: '完成率 76.7%' },
-  ]
+  useEffect(() => {
+    let cancelled = false
 
-  const recentActivities = [
-    '新增用户：张医生',
-    '新增医院：市中心医院',
-    '生成报表：月度统计报告',
-    '系统更新通知',
-    '用户角色变更：李医生',
-  ]
+    const load = async () => {
+      setLoading(true)
+      setError('')
+      const next = { users: null, hospitals: null, patients: null }
+      const failures = []
+
+      const tasks = [
+        patientApi.getPatients({ page: 0, size: 1000 })
+          .then((result) => {
+            next.patients = Array.isArray(result) ? result.length : parseCollectionResponse(result, 'patients', 1000).total
+          })
+          .catch((err) => failures.push(err)),
+      ]
+
+      if (isAdmin) {
+        tasks.push(
+          authApi.getAllUsers({ page: 0, size: 1000 })
+            .then((result) => {
+              next.users = Array.isArray(result) ? result.length : parseCollectionResponse(result, 'users', 1000).total
+            })
+            .catch((err) => failures.push(err)),
+          authApi.getAllHospitals()
+            .then((result) => {
+              next.hospitals = Array.isArray(result) ? result.length : 0
+            })
+            .catch((err) => failures.push(err)),
+        )
+      }
+
+      await Promise.all(tasks)
+
+      if (cancelled) {
+        return
+      }
+
+      setSummary(next)
+      if (failures.length) {
+        setError(failures[0]?.message || '部分统计数据加载失败')
+      }
+      setLoading(false)
+    }
+
+    load()
+
+    return () => {
+      cancelled = true
+    }
+  }, [isAdmin])
+
+  const statCards = isAdmin
+    ? [
+      { label: '总用户数', value: summary.users },
+      { label: '医院数量', value: summary.hospitals },
+      { label: '患者总数', value: summary.patients },
+      { label: '未读通知', value: notifications.filter((item) => !item.read).length },
+    ]
+    : [
+      { label: '患者总数', value: summary.patients },
+      { label: '未读通知', value: notifications.filter((item) => !item.read).length },
+      { label: '系统通知', value: notifications.length },
+    ]
+
+  const recentActivities = notifications.slice(0, 5).map(
+    (item) => item.title || item.content || item.message || '系统消息',
+  )
 
   const adminQuickActions = [
     { label: '用户管理', path: '/manage/users' },
@@ -2130,61 +1355,46 @@ function DashboardPage() {
 
   return (
     <div className="page-grid">
-      <section className="panel">
-        <div className="section-header">
-          <div>
-            <h2>{isAdmin ? '管理员工作台' : `${roleLabel(auth.user?.role)}工作台`}</h2>
-            <p>平台运行状态、近期活动和快捷操作的概览。</p>
-          </div>
-        </div>
+      <Card title={isAdmin ? '管理员工作台' : `${roleLabel(auth.user?.role)}工作台`}>
+        {error ? <Alert className="state-block" type="warning" showIcon message={error} /> : null}
 
-        <div className="stats-grid">
-          {(isAdmin ? adminStats : userStats).map((item) => (
-            <article key={item.label} className="stat-card">
-              <span>{item.label}</span>
-              <strong>{item.value}</strong>
-              <small>{item.hint}</small>
-            </article>
-          ))}
-        </div>
-      </section>
-
-      <section className="panel two-column-layout">
-        <div>
-          <div className="section-header">
-            <div>
-              <h3>最近活动</h3>
-              <p>展示最近的系统事件和协作轨迹。</p>
-            </div>
-          </div>
-          <ul className="activity-list">
-            {recentActivities.map((activity) => (
-              <li key={activity}>{activity}</li>
+        <Spin spinning={loading}>
+          <div className="stats-grid">
+            {statCards.map((item) => (
+              <Card key={item.label} size="small" className="stat-card" variant="outlined">
+                <Statistic
+                  title={item.label}
+                  value={item.value == null ? '-' : item.value}
+                />
+              </Card>
             ))}
-          </ul>
-        </div>
-
-        <div>
-          <div className="section-header">
-            <div>
-              <h3>快捷操作</h3>
-              <p>{isAdmin ? '快速进入核心平台管理功能。' : '快速进入高频业务场景。'}</p>
-            </div>
           </div>
+        </Spin>
+      </Card>
+
+      <div className="dashboard-columns">
+        <Card title="最近动态">
+          {recentActivities.length === 0 ? (
+            <Empty description="暂无近期系统消息" />
+          ) : (
+            <ul className="activity-list">
+              {recentActivities.map((activity, index) => (
+                <li key={`${activity}-${index}`}>{activity}</li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card title="快捷操作">
           <div className="quick-actions">
             {(isAdmin ? adminQuickActions : userQuickActions).map((item) => (
-              <button
-                key={item.path}
-                type="button"
-                className="quick-action-card"
-                onClick={() => navigate(item.path)}
-              >
+              <Button key={item.path} className="quick-action-card" onClick={() => navigate(item.path)}>
                 {item.label}
-              </button>
+              </Button>
             ))}
           </div>
-        </div>
-      </section>
+        </Card>
+      </div>
     </div>
   )
 }
@@ -2377,6 +1587,7 @@ function AnnouncementsPage() {
 }
 
 function UserProfilePage() {
+  const { message } = AntApp.useApp()
   const auth = useAuthState()
   const [user, setUser] = useState(auth.user)
   const [loading, setLoading] = useState(true)
@@ -2444,7 +1655,7 @@ function UserProfilePage() {
         newPassword: passwordForm.newPassword,
       })
       closeModals()
-      window.alert('密码修改成功。')
+      message.success('密码修改成功。')
     } catch (submitError) {
       setFormError(submitError.message || '密码修改失败。')
     } finally {
@@ -2460,7 +1671,7 @@ function UserProfilePage() {
       await authApi.changeUsername(usernameForm.newUsername)
       await fetchCurrentUser()
       closeModals()
-      window.alert('用户名修改成功。')
+      message.success('用户名修改成功。')
     } catch (submitError) {
       setFormError(submitError.message || '用户名修改失败。')
     } finally {
@@ -2566,17 +1777,8 @@ function UserProfilePage() {
   )
 }
 
-function ProfileField({ label, value }) {
-  return (
-    <div className="profile-field">
-      <span>{label}</span>
-      <strong>{value || '-'}</strong>
-    </div>
-  )
-}
-
 function UserManagePage() {
-  const deferredKeyword = useDeferredValue('')
+  const { message } = AntApp.useApp()
   const [users, setUsers] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -2602,8 +1804,11 @@ function UserManagePage() {
   useEffect(() => {
     authApi.getAllHospitals()
       .then((result) => setHospitals(activeOptions(result)))
-      .catch((fetchError) => console.error('加载医院列表失败:', fetchError))
-  }, [])
+      .catch((fetchError) => {
+        console.error('加载医院列表失败:', fetchError)
+        message.error('医院列表加载失败，医院选择可能不完整。')
+      })
+  }, [message])
 
   useEffect(() => {
     if (!userForm.hospitalId) {
@@ -2613,8 +1818,11 @@ function UserManagePage() {
 
     authApi.getHospitalDepartments(userForm.hospitalId)
       .then((result) => setDepartments(activeOptions(result)))
-      .catch((fetchError) => console.error('加载科室列表失败:', fetchError))
-  }, [userForm.hospitalId])
+      .catch((fetchError) => {
+        console.error('加载科室列表失败:', fetchError)
+        message.error('科室列表加载失败，科室选择可能不完整。')
+      })
+  }, [userForm.hospitalId, message])
 
   const loadUsers = async (page = pagination.page) => {
     setLoading(true)
@@ -2648,11 +1856,27 @@ function UserManagePage() {
     loadUsers(0)
   }, [roleFilter])
 
-  useEffect(() => {
-    if (!deferredKeyword) {
-      return
-    }
-  }, [deferredKeyword])
+  const userColumns = [
+    { title: '姓名', dataIndex: 'fullName', key: 'fullName', render: (v) => v || '-' },
+    { title: '用户名', dataIndex: 'username', key: 'username', render: (v) => v || '-' },
+    { title: '角色', dataIndex: 'role', key: 'role', render: (v) => roleLabel(v) },
+    { title: '医院', key: 'hospital', render: (_, r) => r.hospitalName || r.hospitalId || '-' },
+    { title: '科室', key: 'dept', render: (_, r) => r.deptName || r.deptCode || '-' },
+    { title: '创建时间', dataIndex: 'createdAt', key: 'createdAt', render: (v) => formatDateTime(v) },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 260,
+      render: (_, user) => (
+        <Space size={4} wrap>
+          <Button size="small" onClick={() => setModal({ type: 'view', payload: user })}>查看</Button>
+          <Button size="small" onClick={() => openEditModal(user)}>编辑</Button>
+          <Button size="small" onClick={() => setModal({ type: 'reset-password', payload: user })}>重置密码</Button>
+          <Button size="small" danger onClick={() => setModal({ type: 'delete', payload: user })}>删除</Button>
+        </Space>
+      ),
+    },
+  ]
 
   const executeSearch = async () => {
     if (!searchKeyword.trim()) {
@@ -2750,7 +1974,7 @@ function UserManagePage() {
     try {
       await authApi.resetPassword(modal.payload.id, resetPasswordForm.newPassword)
       closeModal()
-      window.alert('密码重置成功。')
+      message.success('密码重置成功。')
     } catch (submitError) {
       setFormError(submitError.message || '重置密码失败。')
     } finally {
@@ -2805,71 +2029,23 @@ function UserManagePage() {
           </button>
         </div>
 
-        {loading ? <LoadingBlock /> : null}
-        {error ? <ErrorBlock message={error} /> : null}
+        {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
 
-        {!loading && !error ? (
-          <>
-            <div className="table-wrapper">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>姓名</th>
-                    <th>用户名</th>
-                    <th>角色</th>
-                    <th>医院</th>
-                    <th>科室</th>
-                    <th>创建时间</th>
-                    <th>操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {users.length === 0 ? (
-                    <tr>
-                      <td colSpan="7">
-                        <EmptyBlock title="暂无用户数据" hint="可通过右上角按钮新增用户。" />
-                      </td>
-                    </tr>
-                  ) : (
-                    users.map((user) => (
-                      <tr key={user.id}>
-                        <td>{user.fullName || '-'}</td>
-                        <td>{user.username || '-'}</td>
-                        <td>{roleLabel(user.role)}</td>
-                        <td>{user.hospitalName || user.hospitalId || '-'}</td>
-                        <td>{user.deptName || user.deptCode || '-'}</td>
-                        <td>{formatDateTime(user.createdAt)}</td>
-                        <td>
-                          <TableActions>
-                            <button type="button" className="button button-secondary small" onClick={() => setModal({ type: 'view', payload: user })}>
-                              查看
-                            </button>
-                            <button type="button" className="button button-secondary small" onClick={() => openEditModal(user)}>
-                              编辑
-                            </button>
-                            <button type="button" className="button button-secondary small" onClick={() => setModal({ type: 'reset-password', payload: user })}>
-                              重置密码
-                            </button>
-                            <button type="button" className="button button-danger small" onClick={() => setModal({ type: 'delete', payload: user })}>
-                              删除
-                            </button>
-                          </TableActions>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            <PaginationBar
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              total={pagination.total}
-              onPageChange={(page) => loadUsers(page)}
-            />
-          </>
-        ) : null}
+        <Table
+          rowKey="id"
+          loading={loading}
+          columns={userColumns}
+          dataSource={users}
+          locale={{ emptyText: '暂无用户数据' }}
+          pagination={{
+            current: pagination.page + 1,
+            pageSize: pagination.size,
+            total: pagination.total,
+            showSizeChanger: false,
+            showTotal: (total) => `共 ${total} 条`,
+            onChange: (page) => loadUsers(page - 1),
+          }}
+        />
       </section>
 
       <Modal open={modal.type === 'create' || modal.type === 'edit'} title={modal.type === 'edit' ? '编辑用户' : '新增用户'} onClose={closeModal}>
@@ -3179,57 +2355,38 @@ function HospitalManagePage() {
                 新增医院
               </button>
             </div>
-            {loading ? <LoadingBlock /> : null}
-            {error ? <ErrorBlock message={error} /> : null}
-            {!loading && !error ? (
-              <div className="table-wrapper">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>名称</th>
-                      <th>操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredHospitals.length === 0 ? (
-                      <tr>
-                        <td colSpan="3">
-                          <EmptyBlock title="暂无医院数据" />
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredHospitals.map((hospital) => (
-                        <tr key={hospital.id}>
-                          <td>{hospital.id}</td>
-                          <td>{hospital.name}</td>
-                          <td>
-                            <TableActions>
-                              <button type="button" className="button button-secondary small" onClick={() => setModal({ type: 'view-hospital', payload: hospital })}>
-                                查看
-                              </button>
-                              <button
-                                type="button"
-                                className="button button-secondary small"
-                                onClick={() => {
-                                  setHospitalForm({ id: hospital.id, name: hospital.name })
-                                  setModal({ type: 'edit-hospital', payload: hospital })
-                                }}
-                              >
-                                编辑
-                              </button>
-                              <button type="button" className="button button-danger small" onClick={() => setModal({ type: 'delete-hospital', payload: hospital })}>
-                                删除
-                              </button>
-                            </TableActions>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
+            {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
+            <Table
+              rowKey="id"
+              loading={loading}
+              dataSource={filteredHospitals}
+              locale={{ emptyText: '暂无医院数据' }}
+              pagination={false}
+              columns={[
+                { title: 'ID', dataIndex: 'id', key: 'id' },
+                { title: '名称', dataIndex: 'name', key: 'name' },
+                {
+                  title: '操作',
+                  key: 'actions',
+                  width: 220,
+                  render: (_, hospital) => (
+                    <Space size={4} wrap>
+                      <Button size="small" onClick={() => setModal({ type: 'view-hospital', payload: hospital })}>查看</Button>
+                      <Button
+                        size="small"
+                        onClick={() => {
+                          setHospitalForm({ id: hospital.id, name: hospital.name })
+                          setModal({ type: 'edit-hospital', payload: hospital })
+                        }}
+                      >
+                        编辑
+                      </Button>
+                      <Button size="small" danger onClick={() => setModal({ type: 'delete-hospital', payload: hospital })}>删除</Button>
+                    </Space>
+                  ),
+                },
+              ]}
+            />
           </>
         ) : (
           <>
@@ -3265,65 +2422,43 @@ function HospitalManagePage() {
                 新增科室
               </button>
             </div>
-            {loading ? <LoadingBlock /> : null}
-            {error ? <ErrorBlock message={error} /> : null}
-            {!loading && !error ? (
-              <div className="table-wrapper">
-                <table className="data-table">
-                  <thead>
-                    <tr>
-                      <th>ID</th>
-                      <th>医院</th>
-                      <th>名称</th>
-                      <th>操作</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {!departmentHospitalId ? (
-                      <tr>
-                        <td colSpan="4">
-                          <EmptyBlock title="请先选择医院" />
-                        </td>
-                      </tr>
-                    ) : filteredDepartments.length === 0 ? (
-                      <tr>
-                        <td colSpan="4">
-                          <EmptyBlock title="暂无科室数据" />
-                        </td>
-                      </tr>
-                    ) : (
-                      filteredDepartments.map((department) => (
-                        <tr key={department.id}>
-                          <td>{department.id}</td>
-                          <td>{hospitals.find((hospital) => hospital.id === department.hospitalId)?.name || department.hospitalId}</td>
-                          <td>{department.name}</td>
-                          <td>
-                            <TableActions>
-                              <button type="button" className="button button-secondary small" onClick={() => setModal({ type: 'view-department', payload: department })}>
-                                查看
-                              </button>
-                              <button
-                                type="button"
-                                className="button button-secondary small"
-                                onClick={() => {
-                                  setDepartmentForm({ id: department.id, hospitalId: department.hospitalId, name: department.name })
-                                  setModal({ type: 'edit-department', payload: department })
-                                }}
-                              >
-                                编辑
-                              </button>
-                              <button type="button" className="button button-danger small" onClick={() => setModal({ type: 'delete-department', payload: department })}>
-                                删除
-                              </button>
-                            </TableActions>
-                          </td>
-                        </tr>
-                      ))
-                    )}
-                  </tbody>
-                </table>
-              </div>
-            ) : null}
+            {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
+            <Table
+              rowKey="id"
+              loading={loading}
+              dataSource={departmentHospitalId ? filteredDepartments : []}
+              locale={{ emptyText: departmentHospitalId ? '暂无科室数据' : '请先选择医院' }}
+              pagination={false}
+              columns={[
+                { title: 'ID', dataIndex: 'id', key: 'id' },
+                {
+                  title: '医院',
+                  key: 'hospital',
+                  render: (_, d) => hospitals.find((hospital) => hospital.id === d.hospitalId)?.name || d.hospitalId,
+                },
+                { title: '名称', dataIndex: 'name', key: 'name' },
+                {
+                  title: '操作',
+                  key: 'actions',
+                  width: 220,
+                  render: (_, department) => (
+                    <Space size={4} wrap>
+                      <Button size="small" onClick={() => setModal({ type: 'view-department', payload: department })}>查看</Button>
+                      <Button
+                        size="small"
+                        onClick={() => {
+                          setDepartmentForm({ id: department.id, hospitalId: department.hospitalId, name: department.name })
+                          setModal({ type: 'edit-department', payload: department })
+                        }}
+                      >
+                        编辑
+                      </Button>
+                      <Button size="small" danger onClick={() => setModal({ type: 'delete-department', payload: department })}>删除</Button>
+                    </Space>
+                  ),
+                },
+              ]}
+            />
           </>
         )}
       </section>
@@ -3646,6 +2781,43 @@ function PatientManagePage() {
     setModal({ type: 'edit', payload: patient })
   }
 
+  const patientColumns = buildPatientColumns({
+    showHospital: true,
+    extraColumns: [
+      {
+        title: '操作',
+        key: 'actions',
+        width: 240,
+        render: (_, patient) => (
+          <Space size={4} wrap>
+            <Button size="small" onClick={() => setModal({ type: 'view', payload: patient })}>
+              查看
+            </Button>
+            {canModifyOrCreate ? (
+              <Button size="small" onClick={() => openEditPatient(patient)}>
+                编辑
+              </Button>
+            ) : null}
+            {canModifyOrCreate ? (
+              <Button size="small" onClick={() => {
+                setNewStatus(patient.status || 'Active')
+                setModal({ type: 'status', payload: patient })
+              }}>
+                状态
+              </Button>
+            ) : null}
+            {canModifyOrCreate ? (
+              <Button size="small" danger onClick={() => setModal({ type: 'delete', payload: patient })}>
+                删除
+              </Button>
+            ) : null}
+          </Space>
+        ),
+      },
+    ],
+  })
+
+
   const closeModal = async () => {
     setModal({ type: '', payload: null })
     setFormError('')
@@ -3766,200 +2938,18 @@ function PatientManagePage() {
           </button>
         </div>
 
-        {loading ? <LoadingBlock /> : null}
-        {error ? <ErrorBlock message={error} /> : null}
+        {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
 
-        {!loading && !error ? (
-          <>
-            <div className="table-wrapper">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>患者姓名</th>
-                    <th>性别</th>
-                    <th>年龄</th>
-                    <th>血型</th>
-                    <th>主治医生</th>
-                    <th>状态</th>
-                    <th>最近就诊</th>
-                    <th>操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.length === 0 ? (
-                    <tr>
-                      <td colSpan="8">
-                        <EmptyBlock title="暂无患者数据" hint="可点击上方按钮创建患者档案。" />
-                      </td>
-                    </tr>
-                  ) : (
-                    patients.map((patient) => (
-                      <tr key={patient.id}>
-                        <td>{patient.name}</td>
-                        <td>{formatGender(patient.gender)}</td>
-                        <td>{patient.age || calculateAge(patient.birthDate)}</td>
-                        <td>{formatBloodType(patient.bloodType)}</td>
-                        <td>{patient.attendingDoctorName || patient.doctorName || patient.attendingDoctorId || patient.doctorId || '-'}</td>
-                        <td><span className={statusClassName(patient.status)}>{formatPatientStatus(patient.status)}</span></td>
-                        <td>{formatDateTime(patient.lastVisitDate)}</td>
-                        <td>
-                          <TableActions>
-                            <button type="button" className="button button-secondary small" onClick={() => setModal({ type: 'view', payload: patient })}>
-                              查看
-                            </button>
-                            {canModifyOrCreate ? (
-                              <button type="button" className="button button-secondary small" onClick={() => openEditPatient(patient)}>
-                                编辑
-                              </button>
-                            ) : null}
-                            {canModifyOrCreate ? (
-                              <button type="button" className="button button-secondary small" onClick={() => {
-                                setNewStatus(patient.status || 'Active')
-                                setModal({ type: 'status', payload: patient })
-                              }}>
-                                状态
-                              </button>
-                            ) : null}
-                            {canModifyOrCreate ? (
-                              <button type="button" className="button button-danger small" onClick={() => setModal({ type: 'delete', payload: patient })}>
-                                删除
-                              </button>
-                            ) : null}
-                          </TableActions>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <PaginationBar
-              page={pagination.page}
-              totalPages={pagination.totalPages}
-              total={pagination.total}
-              onPageChange={(page) => loadPatients(page)}
-            />
-          </>
-        ) : null}
+        <PatientTable
+          patients={patients}
+          columns={patientColumns}
+          loading={loading}
+          pagination={pagination}
+          onPageChange={loadPatients}
+        />
       </section>
 
-      <Modal open={modal.type === 'create' || modal.type === 'edit'} title={modal.type === 'edit' ? '编辑患者' : '新增患者'} onClose={() => closeModal()} wide>
-        <form className="form-grid two-column" onSubmit={submitPatient}>
-          <label className="field">
-            <span>患者姓名</span>
-            <input value={patientForm.name} onChange={(event) => setPatientForm((current) => ({ ...current, name: event.target.value }))} required />
-          </label>
-          <label className="field">
-            <span>性别</span>
-            <select value={patientForm.gender} onChange={(event) => setPatientForm((current) => ({ ...current, gender: event.target.value }))}>
-              <option value="M">男</option>
-              <option value="F">女</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>出生日期</span>
-            <input value={patientForm.birthDate} readOnly placeholder="由身份证号自动生成" />
-          </label>
-          <label className="field">
-            <span>身份证号</span>
-            <input
-              value={patientForm.idCard}
-              disabled={modal.type === 'edit'}
-              onChange={(event) => {
-                const idCard = formatIdCard(event.target.value)
-                setPatientForm((current) => ({
-                  ...current,
-                  idCard,
-                  birthDate: deriveBirthDateFromIdCard(idCard),
-                }))
-              }}
-            />
-          </label>
-          <label className="field">
-            <span>联系电话</span>
-            <input
-              value={patientForm.phone}
-              onChange={(event) => setPatientForm((current) => ({ ...current, phone: formatPhoneNumber(event.target.value) }))}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>血型</span>
-            <select
-              value={patientForm.bloodType}
-              disabled={modal.type === 'edit'}
-              onChange={(event) => setPatientForm((current) => ({ ...current, bloodType: event.target.value }))}
-            >
-              <option value="Unknown">未知</option>
-              <option value="A">A型</option>
-              <option value="B">B型</option>
-              <option value="O">O型</option>
-              <option value="AB">AB型</option>
-            </select>
-          </label>
-          <label className="field">
-            <span>患者编号</span>
-            <input
-              value={patientForm.patientId}
-              disabled={modal.type === 'edit'}
-              onChange={(event) => setPatientForm((current) => ({ ...current, patientId: event.target.value }))}
-              required
-            />
-          </label>
-          <label className="field">
-            <span>所属医院</span>
-            <input value={currentHospital?.name || patientForm.hospitalId || ''} readOnly />
-          </label>
-          <label className="field">
-            <span>科室</span>
-            <input value={currentDoctor?.deptName || currentDoctor?.deptCode || patientForm.department || ''} readOnly />
-          </label>
-          <label className="field">
-            <span>主治医生</span>
-            <input value={currentDoctor?.realName || patientForm.attendingDoctorName || '医生'} readOnly />
-          </label>
-          <label className="field field-span-2">
-            <span>主诉</span>
-            <textarea value={patientForm.chiefComplaint} onChange={(event) => setPatientForm((current) => ({ ...current, chiefComplaint: event.target.value }))} rows="3" />
-          </label>
-          <label className="field">
-            <span>首次就诊时间</span>
-            <input
-              type="datetime-local"
-              value={patientForm.firstVisitDate}
-              onChange={(event) => setPatientForm((current) => ({ ...current, firstVisitDate: event.target.value }))}
-            />
-          </label>
-          <label className="field">
-            <span>身高 (cm)</span>
-            <input type="number" value={patientForm.heightCm} onChange={(event) => setPatientForm((current) => ({ ...current, heightCm: event.target.value }))} />
-          </label>
-          <label className="field">
-            <span>体重 (kg)</span>
-            <input type="number" value={patientForm.weightKg} onChange={(event) => setPatientForm((current) => ({ ...current, weightKg: event.target.value }))} />
-          </label>
-          <label className="field field-span-2">
-            <span>过敏史</span>
-            <textarea value={patientForm.allergies} onChange={(event) => setPatientForm((current) => ({ ...current, allergies: event.target.value }))} rows="2" />
-          </label>
-          <label className="field field-span-2">
-            <span>既往病史</span>
-            <textarea value={patientForm.medicalHistory} onChange={(event) => setPatientForm((current) => ({ ...current, medicalHistory: event.target.value }))} rows="3" />
-          </label>
-          <label className="field field-span-2">
-            <span>家族病史</span>
-            <textarea value={patientForm.familyHistory} onChange={(event) => setPatientForm((current) => ({ ...current, familyHistory: event.target.value }))} rows="3" />
-          </label>
-          {formError ? <div className="alert-banner error-banner field-span-2">{formError}</div> : null}
-          <div className="field-actions field-span-2">
-            <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '保存'}
-            </button>
-          </div>
-        </form>
-      </Modal>
-
-      <Modal open={modal.type === 'view'} title="患者详情" onClose={() => closeModal()}>
+      <Modal open={modal.type === 'view'} title="患者详情" onClose={closeModal}>
         {modal.payload ? (
           <div className="detail-grid">
             <ProfileField label="病历号" value={modal.payload.patientId || modal.payload.id} />
@@ -3969,15 +2959,13 @@ function PatientManagePage() {
             <ProfileField label="血型" value={formatBloodType(modal.payload.bloodType)} />
             <ProfileField label="联系电话" value={modal.payload.phone} />
             <ProfileField label="主治医生" value={modal.payload.attendingDoctorName || modal.payload.attendingDoctorId || modal.payload.doctorId} />
-            <ProfileField label="所属医院" value={modal.payload.hospitalName || modal.payload.hospitalId} />
             <ProfileField label="状态" value={formatPatientStatus(modal.payload.status)} />
-            <ProfileField label="入院时间" value={formatDateTime(modal.payload.admissionDate)} />
-            <ProfileField label="更新时间" value={formatDateTime(modal.payload.updatedAt)} />
+            <ProfileField label="创建时间" value={formatDateTime(modal.payload.createdAt)} />
           </div>
         ) : null}
       </Modal>
 
-      <Modal open={modal.type === 'status'} title="更改患者状态" onClose={() => closeModal()}>
+      <Modal open={modal.type === 'status'} title="更改状态" onClose={closeModal}>
         <form className="form-grid" onSubmit={submitStatus}>
           <label className="field">
             <span>新状态</span>
@@ -3990,13 +2978,13 @@ function PatientManagePage() {
           {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
           <div className="field-actions">
             <button type="submit" className="button button-primary" disabled={formLoading}>
-              {formLoading ? '提交中...' : '确认更改'}
+              {formLoading ? '处理中...' : '确认更改'}
             </button>
           </div>
         </form>
       </Modal>
 
-      <Modal open={modal.type === 'delete'} title="删除患者" onClose={() => closeModal()}>
+      <Modal open={modal.type === 'delete'} title="删除患者" onClose={closeModal}>
         <div className="confirm-stack">
           <p>确定要删除患者 “{modal.payload?.name || ''}” 吗？</p>
           {formError ? <div className="alert-banner error-banner">{formError}</div> : null}
@@ -4090,6 +3078,42 @@ function PatientListPage() {
     }
   }
 
+  const patientColumns = buildPatientColumns({
+    showHospital: false,
+    extraColumns: [
+      {
+        title: '操作',
+        key: 'actions',
+        width: 230,
+        render: (_, patient) => (
+          <Space size={4} wrap>
+            <Button size="small" onClick={() => setModal({ type: 'view', payload: patient })}>
+              查看
+            </Button>
+            {canModifyOrCreate ? (
+              <Button size="small" onClick={() => navigate(`/patients?action=edit&id=${encodeURIComponent(patient.id)}`)}>
+                编辑
+              </Button>
+            ) : null}
+            {canModifyOrCreate ? (
+              <Button size="small" onClick={() => {
+                setNewStatus(patient.status || 'Active')
+                setModal({ type: 'status', payload: patient })
+              }}>
+                状态
+              </Button>
+            ) : null}
+            {canModifyOrCreate ? (
+              <Button size="small" danger onClick={() => setModal({ type: 'delete', payload: patient })}>
+                删除
+              </Button>
+            ) : null}
+          </Space>
+        ),
+      },
+    ],
+  })
+
   const closeModal = () => {
     setModal({ type: '', payload: null })
     setFormError('')
@@ -4152,76 +3176,15 @@ function PatientListPage() {
           </button>
         </div>
 
-        {loading ? <LoadingBlock /> : null}
-        {error ? <ErrorBlock message={error} /> : null}
+        {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
 
-        {!loading && !error ? (
-          <>
-            <div className="table-wrapper">
-              <table className="data-table">
-                <thead>
-                  <tr>
-                    <th>患者姓名</th>
-                    <th>性别</th>
-                    <th>年龄</th>
-                    <th>血型</th>
-                    <th>主治医生</th>
-                    <th>状态</th>
-                    <th>最近就诊</th>
-                    <th>操作</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {patients.length === 0 ? (
-                    <tr>
-                      <td colSpan="8">
-                        <EmptyBlock title="暂无患者数据" hint="进入患者管理页可以创建新的患者档案。" />
-                      </td>
-                    </tr>
-                  ) : (
-                    patients.map((patient) => (
-                      <tr key={patient.id}>
-                        <td>{patient.name}</td>
-                        <td>{formatGender(patient.gender)}</td>
-                        <td>{patient.age || calculateAge(patient.birthDate)}</td>
-                        <td>{formatBloodType(patient.bloodType)}</td>
-                        <td>{patient.attendingDoctorName || patient.attendingDoctorId || patient.doctorId || '-'}</td>
-                        <td><span className={statusClassName(patient.status)}>{formatPatientStatus(patient.status)}</span></td>
-                        <td>{formatDateTime(patient.lastVisitDate)}</td>
-                        <td>
-                          <TableActions>
-                            <button type="button" className="button button-secondary small" onClick={() => setModal({ type: 'view', payload: patient })}>
-                              查看
-                            </button>
-                            {canModifyOrCreate ? (
-                              <button type="button" className="button button-secondary small" onClick={() => navigate(`/patients?action=edit&id=${encodeURIComponent(patient.id)}`)}>
-                                编辑
-                              </button>
-                            ) : null}
-                            {canModifyOrCreate ? (
-                              <button type="button" className="button button-secondary small" onClick={() => {
-                                setNewStatus(patient.status || 'Active')
-                                setModal({ type: 'status', payload: patient })
-                              }}>
-                                状态
-                              </button>
-                            ) : null}
-                            {canModifyOrCreate ? (
-                              <button type="button" className="button button-danger small" onClick={() => setModal({ type: 'delete', payload: patient })}>
-                                删除
-                              </button>
-                            ) : null}
-                          </TableActions>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-            <PaginationBar page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={(page) => loadPatients(page)} />
-          </>
-        ) : null}
+        <PatientTable
+          patients={patients}
+          columns={patientColumns}
+          loading={loading}
+          pagination={pagination}
+          onPageChange={loadPatients}
+        />
       </section>
 
       <Modal open={modal.type === 'view'} title="患者详情" onClose={closeModal}>
@@ -4375,82 +3338,49 @@ function MetricPatientSelectorPage({ title, onPatientClick }) {
     }
   }
 
+  const columns = buildPatientColumns({
+    onView: onPatientClick,
+    viewText: '选择',
+  })
+
   return (
-    <section className="panel">
-      <div className="section-header">
-        <div>
-          <h2>{title}</h2>
-          <p>选择患者后进入对应的医学影像、分析结果或报表视图。</p>
-        </div>
-      </div>
-
-      <div className="toolbar-row">
-        <input value={searchKeyword} onChange={(event) => setSearchKeyword(event.target.value)} placeholder="搜索患者..." />
-        <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-          <option value="">全部状态</option>
-          <option value="Active">激活</option>
-          <option value="Discharged">出院</option>
-          <option value="Deceased">死亡</option>
-        </select>
-        <button type="button" className="button button-secondary" onClick={executeSearch}>
-          搜索
-        </button>
-        <button type="button" className="button button-secondary" onClick={() => loadPatients(0)}>
-          刷新
-        </button>
-      </div>
-
-      {loading ? <LoadingBlock /> : null}
-      {error ? <ErrorBlock message={error} /> : null}
-
-      {!loading && !error ? (
-        <>
-          <div className="table-wrapper">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>患者姓名</th>
-                  <th>性别</th>
-                  <th>年龄</th>
-                  <th>血型</th>
-                  <th>主治医生</th>
-                  <th>状态</th>
-                  <th>最近就诊</th>
-                  <th>操作</th>
-                </tr>
-              </thead>
-              <tbody>
-                {patients.length === 0 ? (
-                  <tr>
-                    <td colSpan="8">
-                      <EmptyBlock title="暂无患者数据" />
-                    </td>
-                  </tr>
-                ) : (
-                  patients.map((patient) => (
-                    <tr key={patient.id}>
-                      <td>{patient.name}</td>
-                      <td>{formatGender(patient.gender)}</td>
-                      <td>{patient.age || calculateAge(patient.birthDate)}</td>
-                      <td>{formatBloodType(patient.bloodType)}</td>
-                      <td>{patient.attendingDoctorName || patient.attendingDoctorId || patient.doctorId || '-'}</td>
-                      <td><span className={statusClassName(patient.status)}>{formatPatientStatus(patient.status)}</span></td>
-                      <td>{formatDateTime(patient.lastVisitDate)}</td>
-                      <td>
-                        <button type="button" className="button button-primary small" onClick={() => onPatientClick(patient)}>
-                          查看
-                        </button>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <PaginationBar page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onPageChange={(page) => loadPatients(page)} />
-        </>
-      ) : null}
-    </section>
+    <Card
+      title={title}
+      extra={(
+        <Space wrap>
+          <Input
+            allowClear
+            placeholder="搜索患者..."
+            value={searchKeyword}
+            onChange={(event) => setSearchKeyword(event.target.value)}
+            onPressEnter={executeSearch}
+            style={{ width: 200 }}
+          />
+          <Select
+            value={statusFilter}
+            onChange={setStatusFilter}
+            style={{ width: 128 }}
+            options={[
+              { value: '', label: '全部状态' },
+              { value: 'Active', label: '激活' },
+              { value: 'Discharged', label: '出院' },
+              { value: 'Deceased', label: '死亡' },
+            ]}
+          />
+          <Button onClick={executeSearch}>搜索</Button>
+          <Button onClick={() => loadPatients(0)}>刷新</Button>
+        </Space>
+      )}
+    >
+      {error ? <Alert className="state-block" type="error" showIcon message={error} /> : null}
+      <PatientTable
+        patients={patients}
+        columns={columns}
+        loading={loading}
+        pagination={pagination}
+        onPageChange={loadPatients}
+      />
+    </Card>
   )
 }
 
@@ -4699,6 +3629,7 @@ function normalizeAnalysisResult(result) {
 }
 
 function ReportListPage() {
+  const { message } = AntApp.useApp()
   const { goBack, location } = useRouter()
   const query = new URLSearchParams(location.search)
   const patientName = query.get('patientName') || '未知患者'
@@ -4787,7 +3718,7 @@ function ReportListPage() {
       }
       window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60_000)
     } catch (fetchError) {
-      window.alert(fetchError.message || '获取报表文件失败。')
+      message.error(fetchError.message || '获取报表文件失败。')
     } finally {
       setActiveReportId('')
     }
@@ -4862,6 +3793,7 @@ function ReportListPage() {
 }
 
 function MedicalImageChatPage() {
+  const { message: notifier, modal } = AntApp.useApp()
   const { goBack, location, navigate } = useRouter()
   const query = new URLSearchParams(location.search)
   const patientId = query.get('patientId') || ''
@@ -5642,7 +4574,7 @@ function MedicalImageChatPage() {
 
     const analysisPayload = buildPersistableAnalysis(targetMessage)
     if (!analysisPayload) {
-      window.alert('当前结果不包含可保存的结构化分析数据。')
+      notifier.warning('当前结果不包含可保存的结构化分析数据。')
       return
     }
 
@@ -5672,7 +4604,7 @@ function MedicalImageChatPage() {
       setMessages((current) => current.map((message) => (
         message.id === messageId ? { ...message, saving: false } : message
       )))
-      window.alert(error.message || '保存分析结果失败。')
+      notifier.error(error.message || '保存分析结果失败。')
     }
   }
 
@@ -5685,7 +4617,7 @@ function MedicalImageChatPage() {
     }
 
     if (!message.confirmed) {
-      window.alert('请先确认当前分析结果，再生成报表。')
+      notifier.warning('请先确认当前分析结果，再生成报表。')
       return
     }
 
@@ -5696,7 +4628,7 @@ function MedicalImageChatPage() {
 
     const reportPayload = buildPersistableReport(message)
     if (!reportPayload) {
-      window.alert('当前结果不包含可保存的报表数据，请先完成一次结构化分析。')
+      notifier.warning('当前结果不包含可保存的报表数据，请先完成一次结构化分析。')
       return
     }
 
@@ -5717,14 +4649,24 @@ function MedicalImageChatPage() {
       await persistConversation()
       navigate(`/metric/reports/list?patientId=${encodeURIComponent(patientId)}&patientName=${encodeURIComponent(patientName)}&generate=true`)
     } catch (error) {
-      window.alert(error.message || '生成报表失败。')
+      notifier.error(error.message || '生成报表失败。')
     } finally {
       setGeneratingReportMessageId('')
     }
   }
 
   const clearChat = async () => {
-    if (!window.confirm('确定要清空聊天记录吗？')) {
+    const confirmed = await new Promise((resolve) => {
+      modal.confirm({
+        title: '确定要清空聊天记录吗？',
+        okText: '清空',
+        okButtonProps: { danger: true },
+        cancelText: '取消',
+        onOk: () => resolve(true),
+        onCancel: () => resolve(false),
+      })
+    })
+    if (!confirmed) {
       return
     }
 
@@ -5738,7 +4680,7 @@ function MedicalImageChatPage() {
       await metricApi.clearConversationHistory(getConversationId(), getHospitalId())
     } catch (error) {
       console.error('清空对话历史失败:', error)
-      window.alert(error.message || '已清空当前界面，但删除历史记录失败。')
+      notifier.error(error.message || '已清空当前界面，但删除历史记录失败。')
     } finally {
       suppressPersistenceRef.current = false
     }

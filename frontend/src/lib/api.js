@@ -4,6 +4,24 @@ import { getGatewayOrigin, getMetricApiOrigin } from './runtimeConfig'
 const GATEWAY_ORIGIN = getGatewayOrigin()
 const API_BASE_URL = `${GATEWAY_ORIGIN}/api/auth`
 
+const APP_BASE_PATH = '/medcollab'
+
+const redirectToLogin = () => {
+  localStorage.removeItem('token')
+  localStorage.removeItem('currentUser')
+
+  const current = `${window.location.pathname}${window.location.search}`
+  const redirect = current.startsWith(APP_BASE_PATH)
+    ? current.slice(APP_BASE_PATH.length) || '/'
+    : current
+
+  if (window.location.pathname === `${APP_BASE_PATH}/login`) {
+    return
+  }
+
+  window.location.href = `${APP_BASE_PATH}/login?redirect=${encodeURIComponent(redirect)}`
+}
+
 // 请求拦截器
 const request = async (url, options = {}) => {
   const token = localStorage.getItem('token')
@@ -59,21 +77,15 @@ const request = async (url, options = {}) => {
           } else {
             // 刷新 Token 失败，说明当前 Token 已完全无效，跳转到登录页
             console.error('[API] 刷新 Token 失败，跳转到登录页')
-            // 清除认证信息
-            localStorage.removeItem('token')
-            localStorage.removeItem('currentUser')
-            // 跳转到登录页
-            window.location.href = '/login'
+            // 清除认证信息并跳转到登录页
+            redirectToLogin()
             throw new Error('登录已过期，请重新登录')
           }
         } catch (e) {
           // 刷新 Token 时发生错误，说明当前 Token 已完全无效，跳转到登录页
           console.error('[API] 刷新 Token 时发生错误，跳转到登录页:', e)
-          // 清除认证信息
-          localStorage.removeItem('token')
-          localStorage.removeItem('currentUser')
-          // 跳转到登录页
-          window.location.href = '/login'
+          // 清除认证信息并跳转到登录页
+          redirectToLogin()
           throw new Error('登录已过期，请重新登录')
         }
       }
@@ -433,21 +445,15 @@ const patientRequest = async (url, options = {}) => {
           } else {
             // 刷新 Token 失败，说明当前 Token 已完全无效，跳转到登录页
             console.error('[Patient API] 刷新 Token 失败，跳转到登录页')
-            // 清除认证信息
-            localStorage.removeItem('token')
-            localStorage.removeItem('currentUser')
-            // 跳转到登录页
-            window.location.href = '/login'
+            // 清除认证信息并跳转到登录页
+            redirectToLogin()
             throw new Error('登录已过期，请重新登录')
           }
         } catch (e) {
           // 刞新 Token 时发生错误，说明当前 Token 已完全无效，跳转到登录页
           console.error('[Patient API] 刷新 Token 时发生错误，跳转到登录页:', e)
-          // 清除认证信息
-          localStorage.removeItem('token')
-          localStorage.removeItem('currentUser')
-          // 跳转到登录页
-          window.location.href = '/login'
+          // 清除认证信息并跳转到登录页
+          redirectToLogin()
           throw new Error('登录已过期，请重新登录')
         }
       }
@@ -552,18 +558,14 @@ const refreshMetricToken = async (token) => {
 
   if (!refreshResp.ok) {
     console.error('[Metric API] 刷新 Token 失败，跳转到登录页')
-    localStorage.removeItem('token')
-    localStorage.removeItem('currentUser')
-    window.location.href = '/login'
+    redirectToLogin()
     throw new Error('登录已过期，请重新登录')
   }
 
   const refreshData = await refreshResp.json()
   const newToken = refreshData?.token
   if (!newToken) {
-    localStorage.removeItem('token')
-    localStorage.removeItem('currentUser')
-    window.location.href = '/login'
+    redirectToLogin()
     throw new Error('登录已过期，请重新登录')
   }
 
@@ -633,9 +635,7 @@ const executeMetricFetch = async (url, options = {}) => {
       }
     } catch (error) {
       console.error('[Metric API] 刷新 Token 时发生错误，跳转到登录页:', error)
-      localStorage.removeItem('token')
-      localStorage.removeItem('currentUser')
-      window.location.href = '/login'
+      redirectToLogin()
       throw new Error('登录已过期，请重新登录')
     }
   }
