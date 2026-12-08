@@ -1,4 +1,6 @@
 import {
+  Suspense,
+  lazy,
   useEffect,
   useRef,
   useState,
@@ -10,6 +12,7 @@ import {
   Button,
   Card,
   Descriptions,
+  Drawer,
   Empty,
   Form,
   Input,
@@ -30,7 +33,6 @@ import {
 import './app.css'
 import { authApi, metricApi, patientApi } from './lib/api'
 import { authStore } from './lib/auth'
-import ResearchSegmentationPage from './pages/ResearchSegmentationPage.jsx'
 import {
   getUnreadNotificationCount,
   markSystemNotificationsRead,
@@ -73,6 +75,8 @@ import {
   Modal,
 } from './components/shared'
 import { PatientTable, buildPatientColumns } from './components/PatientTable'
+import { usePagedPatients } from './hooks/usePagedPatients'
+import { MenuOutlined } from '@ant-design/icons'
 
 const ADMIN_ROLE = 'admin'
 const PUBLIC_PATHS = new Set(['/login', '/register'])
@@ -149,7 +153,10 @@ function AppRoot() {
     redirectTarget = '/dashboard'
   }
 
-  if (!redirectTarget && route.requiredRole && auth.user?.role !== route.requiredRole) {
+  const requiredRoles = route.requiredRole
+    ? (Array.isArray(route.requiredRole) ? route.requiredRole : [route.requiredRole])
+    : []
+  if (!redirectTarget && requiredRoles.length && !requiredRoles.includes(auth.user?.role)) {
     redirectTarget = '/dashboard'
   }
 
@@ -175,12 +182,18 @@ function AppRoot() {
 
   return (
     <AppShell>
-      <PageComponent key={fullPath} />
+      <Suspense fallback={<Spin className="state-block" />}>
+        <PageComponent key={fullPath} />
+      </Suspense>
     </AppShell>
   )
 }
 
 const RESEARCH_ENABLED = import.meta.env.VITE_RESEARCH_ENABLED === 'true'
+
+const LazyResearchPage = RESEARCH_ENABLED
+  ? lazy(() => import('./pages/ResearchSegmentationPage.jsx'))
+  : null
 
 function resolveRoute(pathname) {
   const routes = {
@@ -196,10 +209,15 @@ function resolveRoute(pathname) {
     '/manage/hospitals': { title: '医院科室管理', component: HospitalManagePage, requiresAuth: true, requiredRole: ADMIN_ROLE },
     '/patients': { title: '患者管理', component: PatientManagePage, requiresAuth: true },
     '/patients/list': { title: '患者列表', component: PatientListPage, requiresAuth: true },
-    '/registration': { title: '患者登记', component: RegistrationPage, requiresAuth: true },
+    '/registration': {
+      title: '患者登记',
+      component: RegistrationPage,
+      requiresAuth: true,
+      requiredRole: ['receptionist', 'nurse', ADMIN_ROLE],
+    },
     '/reports': { title: '报表管理', component: ReportManagePage, requiresAuth: true },
     ...(RESEARCH_ENABLED
-      ? { '/research/segmentation': { title: '科研分割演示', component: ResearchSegmentationPage, requiresAuth: true } }
+      ? { '/research/segmentation': { title: '科研分割演示', component: LazyResearchPage, requiresAuth: true } }
       : {}),
     '/metric/images': { title: '医学影像管理', component: MedicalImageManagePage, requiresAuth: true },
     '/metric/images/chat': { title: '医学影像分析', component: MedicalImageChatPage, requiresAuth: true },
@@ -269,6 +287,12 @@ function AppShell({ children }) {
   const auth = useAuthState()
   const [currentTime, setCurrentTime] = useState('')
   const [notificationCount, setNotificationCount] = useState(getUnreadNotificationCount())
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+      ? window.matchMedia('(max-width: 992px)').matches
+      : false
+  ))
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   useEffect(() => {
     const tick = () => {
@@ -300,6 +324,27 @@ function AppShell({ children }) {
     }
   }, [])
 
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+      return undefined
+    }
+
+    const query = window.matchMedia('(max-width: 992px)')
+    const handleChange = (event) => {
+      setIsMobile(event.matches)
+      if (!event.matches) {
+        setDrawerOpen(false)
+      }
+    }
+
+    query.addEventListener('change', handleChange)
+    return () => query.removeEventListener('change', handleChange)
+  }, [])
+
+  useEffect(() => {
+    setDrawerOpen(false)
+  }, [location.pathname])
+
   const currentUser = auth.user
   const isAdmin = currentUser?.role === ADMIN_ROLE
   const departmentInfo = currentUser
@@ -319,6 +364,15 @@ function AppShell({ children }) {
     <Layout className="app-shell">
       <Layout.Header className="shell-header">
         <div className="header-brand">
+          {isMobile ? (
+            <Button
+              className="shell-menu-toggle"
+              type="text"
+              aria-label="打开导航菜单"
+              icon={<MenuOutlined />}
+              onClick={() => setDrawerOpen(true)}
+            />
+          ) : null}
           <span className="header-brand-mark">医</span>
           <h1>医工协同创新平台</h1>
         </div>
@@ -370,15 +424,41 @@ function AppShell({ children }) {
       </div>
 
       <Layout className="shell-body">
-        <Layout.Sider className="shell-sidebar" width={240} theme="light">
-          <Menu
-            mode="inline"
-            selectedKeys={[pathname]}
-            defaultOpenKeys={['manage', 'patients', 'metric']}
-            onClick={({ key }) => navigate(key)}
-            items={sidebarItems}
-          />
-        </Layout.Sider>
+        {isMobile ? (
+          <Drawer
+            title="导航"
+            placement="left"
+            size={260}
+            open={drawerOpen}
+            onClose={() => setDrawerOpen(false)}
+            styles={{ body: { padding: 0 } }}
+          >
+            <Menu
+              mode="inline"
+              selectedKeys={[pathname]}
+              defaultOpenKeys={['manage', 'patients', 'metric']}
+              onClick={({ key }) => navigate(key)}
+              items={sidebarItems}
+            />
+          </Drawer>
+        ) : (
+          <Layout.Sider
+            className="shell-sidebar"
+            width={240}
+            theme="light"
+            collapsible
+            breakpoint="lg"
+            collapsedWidth={64}
+          >
+            <Menu
+              mode="inline"
+              selectedKeys={[pathname]}
+              defaultOpenKeys={['manage', 'patients', 'metric']}
+              onClick={({ key }) => navigate(key)}
+              items={sidebarItems}
+            />
+          </Layout.Sider>
+        )}
 
         <Layout.Content className="shell-main">
           <div className="page-content">
@@ -2607,54 +2687,21 @@ function PatientManagePage() {
   } = useCurrentMedicalContext()
   const [form] = Form.useForm()
   const [statusForm] = Form.useForm()
-  const [patients, setPatients] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
   const [searchKeyword, setSearchKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [pagination, setPagination] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
-    totalPages: 1,
-  })
   const [modal, setModal] = useState({ type: '', payload: null })
 
-  const loadPatients = async (page = pagination.page) => {
-    setLoading(true)
-    setError('')
-    try {
-      const params = { page, size: pagination.size }
-      if (statusFilter) {
-        params.status = statusFilter
-      }
-
-      const result = await patientApi.getPatients(params)
-      const parsed = parseCollectionResponse(result, 'patients', pagination.size)
-      setPatients(parsed.items)
-      setPagination((current) => ({
-        ...current,
-        page,
-        total: parsed.total,
-        totalPages: parsed.totalPages,
-      }))
-    } catch (fetchError) {
-      setError(fetchError.message || '获取患者列表失败。')
-      setPatients([])
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadPatients(0)
-  }, [])
-
-  useEffect(() => {
-    loadPatients(0)
-  }, [statusFilter])
+  const {
+    patients,
+    loading,
+    error,
+    pagination,
+    loadPatients,
+    searchPatients,
+    setError,
+  } = usePagedPatients({ statusFilter })
 
   useEffect(() => {
     const action = searchParams.get('action')
@@ -2670,36 +2717,7 @@ function PatientManagePage() {
       })
   }, [location.search])
 
-  const executeSearch = async () => {
-    if (!searchKeyword.trim()) {
-      loadPatients(0)
-      return
-    }
-
-    setLoading(true)
-    setError('')
-    try {
-      const result = await patientApi.searchPatients({
-        keyword: searchKeyword.trim(),
-        page: 0,
-        size: pagination.size,
-        ...(statusFilter ? { status: statusFilter } : {}),
-      })
-      const parsed = parseCollectionResponse(result, 'patients', pagination.size)
-      setPatients(parsed.items)
-      setPagination((current) => ({
-        ...current,
-        page: 0,
-        total: parsed.total,
-        totalPages: parsed.totalPages,
-      }))
-    } catch (fetchError) {
-      setError(fetchError.message || '搜索失败。')
-      setPatients([])
-    } finally {
-      setLoading(false)
-    }
-  }
+  const executeSearch = () => searchPatients(searchKeyword)
 
   const openCreatePatient = async () => {
     setFormError('')
@@ -3093,80 +3111,24 @@ function PatientListPage() {
   const { navigate } = useRouter()
   const auth = useAuthState()
   const canModifyOrCreate = auth.user?.role === ADMIN_ROLE || auth.user?.role === 'receptionist'
-  const [patients, setPatients] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
   const [searchKeyword, setSearchKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [pagination, setPagination] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
-    totalPages: 1,
-  })
   const [modal, setModal] = useState({ type: '', payload: null })
   const [statusForm] = Form.useForm()
 
-  const loadPatients = async (page = pagination.page) => {
-    setLoading(true)
-    setError('')
-    try {
-      const params = { page, size: pagination.size }
-      if (statusFilter) {
-        params.status = statusFilter
-      }
+  const {
+    patients,
+    loading,
+    error,
+    pagination,
+    loadPatients,
+    searchPatients,
+    setError,
+  } = usePagedPatients({ statusFilter })
 
-      const result = await patientApi.getPatients(params)
-      const parsed = parseCollectionResponse(result, 'patients', pagination.size)
-      setPatients(parsed.items)
-      setPagination((current) => ({
-        ...current,
-        page,
-        total: parsed.total,
-        totalPages: parsed.totalPages,
-      }))
-    } catch (fetchError) {
-      setError(fetchError.message || '获取患者列表失败。')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadPatients(0)
-  }, [statusFilter])
-
-  const executeSearch = async () => {
-    if (!searchKeyword.trim()) {
-      loadPatients(0)
-      return
-    }
-
-    setLoading(true)
-    setError('')
-    try {
-      const result = await patientApi.searchPatients({
-        keyword: searchKeyword.trim(),
-        page: 0,
-        size: pagination.size,
-        ...(statusFilter ? { status: statusFilter } : {}),
-      })
-      const parsed = parseCollectionResponse(result, 'patients', pagination.size)
-      setPatients(parsed.items)
-      setPagination((current) => ({
-        ...current,
-        page: 0,
-        total: parsed.total,
-        totalPages: parsed.totalPages,
-      }))
-    } catch (fetchError) {
-      setError(fetchError.message || '搜索失败。')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const executeSearch = () => searchPatients(searchKeyword)
 
   const patientColumns = buildPatientColumns({
     showHospital: false,
@@ -3361,74 +3323,16 @@ function ReportManagePage() {
 }
 
 function MetricPatientSelectorPage({ title, onPatientClick }) {
-  const [patients, setPatients] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
   const [searchKeyword, setSearchKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
-  const [pagination, setPagination] = useState({
-    page: 0,
-    size: 10,
-    total: 0,
-    totalPages: 1,
-  })
-
-  const loadPatients = async (page = pagination.page) => {
-    setLoading(true)
-    setError('')
-    try {
-      const result = await patientApi.getPatients({
-        page,
-        size: pagination.size,
-        ...(statusFilter ? { status: statusFilter } : {}),
-      })
-      const parsed = parseCollectionResponse(result, 'patients', pagination.size)
-      setPatients(parsed.items)
-      setPagination((current) => ({
-        ...current,
-        page,
-        total: parsed.total,
-        totalPages: parsed.totalPages,
-      }))
-    } catch (fetchError) {
-      setError(fetchError.message || '获取患者列表失败。')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  useEffect(() => {
-    loadPatients(0)
-  }, [statusFilter])
-
-  const executeSearch = async () => {
-    if (!searchKeyword.trim()) {
-      loadPatients(0)
-      return
-    }
-    setLoading(true)
-    setError('')
-    try {
-      const result = await patientApi.searchPatients({
-        keyword: searchKeyword.trim(),
-        page: 0,
-        size: pagination.size,
-        ...(statusFilter ? { status: statusFilter } : {}),
-      })
-      const parsed = parseCollectionResponse(result, 'patients', pagination.size)
-      setPatients(parsed.items)
-      setPagination((current) => ({
-        ...current,
-        page: 0,
-        total: parsed.total,
-        totalPages: parsed.totalPages,
-      }))
-    } catch (fetchError) {
-      setError(fetchError.message || '搜索失败。')
-    } finally {
-      setLoading(false)
-    }
-  }
+  const {
+    patients,
+    loading,
+    error,
+    pagination,
+    loadPatients,
+    searchPatients,
+  } = usePagedPatients({ statusFilter })
 
   const columns = buildPatientColumns({
     onView: onPatientClick,
@@ -3445,7 +3349,7 @@ function MetricPatientSelectorPage({ title, onPatientClick }) {
             placeholder="搜索患者..."
             value={searchKeyword}
             onChange={(event) => setSearchKeyword(event.target.value)}
-            onPressEnter={executeSearch}
+            onPressEnter={() => searchPatients(searchKeyword)}
             style={{ width: 200 }}
           />
           <Select
@@ -3459,7 +3363,7 @@ function MetricPatientSelectorPage({ title, onPatientClick }) {
               { value: 'Deceased', label: '死亡' },
             ]}
           />
-          <Button onClick={executeSearch}>搜索</Button>
+          <Button onClick={() => searchPatients(searchKeyword)}>搜索</Button>
           <Button onClick={() => loadPatients(0)}>刷新</Button>
         </Space>
       )}
