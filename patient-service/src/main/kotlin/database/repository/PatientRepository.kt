@@ -331,6 +331,47 @@ class PatientRepository {
     }
 
     /**
+     * 与分页查询同过滤条件的计数方法
+     */
+    suspend fun countAllPatients(hospitalId: String? = null): Long {
+        return transaction {
+            PatientEntity.find {
+                var condition = Patients.isDeleted eq false
+                if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                condition
+            }.count()
+        }
+    }
+
+    suspend fun countPatientsByHospital(hospitalId: String): Long {
+        return transaction {
+            PatientEntity.find {
+                (Patients.hospitalId eq hospitalId) and (Patients.isDeleted eq false)
+            }.count()
+        }
+    }
+
+    suspend fun countPatientsByDepartment(department: String, hospitalId: String? = null): Long {
+        return transaction {
+            PatientEntity.find {
+                var condition = (Patients.department eq department) and (Patients.isDeleted eq false)
+                if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                condition
+            }.count()
+        }
+    }
+
+    suspend fun countPatientsByAttendingDoctor(doctorId: String, hospitalId: String? = null): Long {
+        return transaction {
+            PatientEntity.find {
+                var condition = (Patients.attendingDoctorId eq doctorId) and (Patients.isDeleted eq false)
+                if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                condition
+            }.count()
+        }
+    }
+
+    /**
      * 计算患者年龄
      */
     private fun calculateAge(birthDate: LocalDate?): Int? {

@@ -24,6 +24,9 @@ import io.ktor.server.websocket.*
 import io.ktor.websocket.*
 import java.time.LocalDateTime
 import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import utils.JwtUtil
 
@@ -73,6 +76,23 @@ fun Application.configureRouting() {
 
             val connectionId = SystemNotificationHub.register(this, socketUser)
             SystemNotificationHub.sendSnapshot(this, socketUser)
+
+            // 应用层心跳：传输层之外再由服务端主动发 ping，便于前端/中间设备发现半开连接。
+            val heartbeat = launch {
+                while (isActive) {
+                    delay(30_000)
+                    send(
+                        Frame.Text(
+                            socketJson.encodeToString(
+                                NotificationSocketEnvelope(
+                                    type = "ping",
+                                    message = "ok",
+                                )
+                            )
+                        )
+                    )
+                }
+            }
 
             try {
                 for (frame in incoming) {
@@ -169,6 +189,7 @@ fun Application.configureRouting() {
                     }
                 }
             } finally {
+                heartbeat.cancel()
                 SystemNotificationHub.unregister(connectionId)
             }
         }

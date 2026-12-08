@@ -240,8 +240,13 @@ class UserService(
         size: Int = 20,
         role: String? = null,
         hospitalId: String? = null,
-    ): List<UserDto.UserInfo> {
-        return userRepository.findAllUsers(page, size, role, hospitalId)
+    ): UserDto.UserPageResponse {
+        return UserDto.UserPageResponse(
+            users = userRepository.findAllUsers(page, size, role, hospitalId),
+            total = userRepository.countAllUsers(role, hospitalId),
+            page = page,
+            size = size,
+        )
     }
 
     /**

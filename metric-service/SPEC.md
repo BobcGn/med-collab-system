@@ -45,3 +45,8 @@ references: [hospital-ai-boundary]
 - 科研端点要求 `doctor/admin`，nurse/receptionist 返回 403 `RESEARCH_ROLE_NOT_PERMITTED`。
 - 会话医院归属取自 JWT `hospitalId` claim，不再信任客户端传参。
 - 报告审批角色检查已存在（默认 `doctor,admin`）；`METRIC_REPORT_APPROVAL_REQUIRED` 默认关闭属于运营配置，生产部署应按机构要求开启。
+
+## 2026-12 表结构与兼容修订
+
+- `MedicalImages.status`、`AnalysisResults.status`、`Reports.status` 由 `text + default` 改为 `varchar(20) + default`，满足 MySQL 8 严格模式；既有部署在启动执行 `createMissingTablesAndColumns` 时会做列类型变更。
+- `MetricService.createMedicalImage` 返回生成的影像 ID（不再返回 `InsertStatement`），修复 POST /images 响应序列化失败；创建时写入 `patient_name`。

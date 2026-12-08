@@ -176,6 +176,26 @@ class PatientServiceAuthTest {
     }
 
     @Test
+    fun `patient detail is enriched with hospital and doctor names`(): Unit = runBlocking {
+        val patient = service.getPatientInfo("patient-own", operatorId = "doc-1")
+
+        assertEquals("医院-H-1", patient.hospitalName)
+        assertEquals("doc-1", patient.attendingDoctorName)
+    }
+
+    @Test
+    fun `patient page response reports total and enriched items`(): Unit = runBlocking {
+        val page = service.findPatientsByParams(hospitalId = "H-1", page = 0, size = 20)
+
+        assertEquals(2, page.total)
+        assertEquals(0, page.page)
+        assertEquals(20, page.size)
+        assertEquals(2, page.patients.size)
+        assertTrue(page.patients.all { it.hospitalName == "医院-H-1" })
+        assertEquals(setOf("doc-1", "doc-2"), page.patients.map { it.attendingDoctorName }.toSet())
+    }
+
+    @Test
     fun `department listing is confined to the given hospital scope`(): Unit = runBlocking {
         val patients = service.getDepartmentPatients("DEP-A", scopeHospitalId = "H-1")
 
@@ -256,5 +276,8 @@ class PatientServiceAuthTest {
 
         override suspend fun getDoctorName(doctorId: String, token: String?): String? =
             users[doctorId]?.fullName ?: doctorId
+
+        override suspend fun getHospitalName(hospitalId: String, token: String?): String? =
+            "医院-$hospitalId" 
     }
 }

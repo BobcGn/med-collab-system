@@ -13,7 +13,7 @@ object MedicalImages : IdTable<String>("medical_images") {
     val filePath = varchar("file_path", length = 512)
     val fileSize = long("file_size").nullable()
     val uploadTime = datetime("upload_time").defaultExpression(CurrentDateTime)
-    val status = text("status").default("uploaded")
+    val status = varchar("status", 20).default("uploaded")
     val isDeleted = bool("is_deleted").default(false)
     override val id = varchar("id", length = 36).entityId()
 

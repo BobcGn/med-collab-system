@@ -158,7 +158,7 @@ fun Application.configureRouting() {
                         token = token
                     )
 
-                    application.log.info("查询患者列表结果: ${patients.size} 条记录")
+                    application.log.info("查询患者列表结果: ${patients.patients.size}/${patients.total} 条记录")
                     call.respond(HttpStatusCode.OK, patients)
                 } catch (e: Exception) {
                     application.log.error("查询患者列表失败", e)

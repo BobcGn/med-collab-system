@@ -57,8 +57,9 @@ class PatientService(
         // 创建患者
         val patientId = patientRepository.createPatient(patient)
 
-        return patientRepository.findPatientById(patientId)
+        val created = patientRepository.findPatientById(patientId)
             ?: throw PatientException.CreatePatientFailedException()
+        return enrichPatientInfo(created, token)
     }
 
     /**
@@ -72,11 +73,7 @@ class PatientService(
             throw PatientException.PermissionDeniedException()
         }
 
-        // 获取医生姓名
-        val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-
-        // 填充医生姓名
-        return patient.copy(attendingDoctorName = doctorName)
+        return enrichPatientInfo(patient, token)
     }
 
     /**
@@ -95,11 +92,7 @@ class PatientService(
             throw PatientException.PermissionDeniedException()
         }
 
-        // 获取医生姓名
-        val doctorName = authClient.getDoctorName(patient.attendingDoctorId, token)
-
-        // 填充医生姓名
-        return patient.copy(attendingDoctorName = doctorName)
+        return enrichPatientInfo(patient, token)
     }
 
     /**
@@ -154,7 +147,7 @@ class PatientService(
      */
     suspend fun getHospitalPatients(hospitalId: String, page: Int = 0, size: Int = 20, token: String? = null): List<PatientDto.PatientListItem> {
         val patients = patientRepository.findPatientsByHospital(hospitalId, page, size)
-        return enrichDoctorNames(patients, token)
+        return enrichPatientItems(patients, token)
     }
 
     /**
@@ -168,7 +161,7 @@ class PatientService(
         token: String? = null,
     ): List<PatientDto.PatientListItem> {
         val patients = patientRepository.findPatientsByDepartment(department, page, size, scopeHospitalId)
-        return enrichDoctorNames(patients, token)
+        return enrichPatientItems(patients, token)
     }
 
     /**
@@ -182,7 +175,7 @@ class PatientService(
         token: String? = null,
     ): List<PatientDto.PatientListItem> {
         val patients = patientRepository.findPatientsByAttendingDoctor(doctorId, page, size, scopeHospitalId)
-        return enrichDoctorNames(patients, token)
+        return enrichPatientItems(patients, token)
     }
 
     /**
@@ -196,7 +189,7 @@ class PatientService(
         token: String? = null,
     ): List<PatientDto.PatientListItem> {
         val patients = patientRepository.searchPatients(keyword, page, size, scopeHospitalId)
-        return enrichDoctorNames(patients, token)
+        return enrichPatientItems(patients, token)
     }
 
     /**
@@ -209,7 +202,7 @@ class PatientService(
         token: String? = null,
     ): List<PatientDto.PatientListItem> {
         val patients = patientRepository.getRecentPatients(days, limit, scopeHospitalId)
-        return enrichDoctorNames(patients, token)
+        return enrichPatientItems(patients, token)
     }
 
     /**
@@ -219,7 +212,7 @@ class PatientService(
         val statistics = patientRepository.getPatientStatistics(hospitalId)
 
         // 为最近患者列表填充医生姓名
-        val recentPatientsWithDoctorName = enrichDoctorNames(statistics.recentPatients, token)
+        val recentPatientsWithDoctorName = enrichPatientItems(statistics.recentPatients, token)
 
         return statistics.copy(recentPatients = recentPatientsWithDoctorName)
     }
@@ -410,16 +403,35 @@ class PatientService(
         page: Int = 0,
         size: Int = 20,
         token: String? = null,
-    ): List<PatientDto.PatientListItem> {
-        // 根据参数调用不同的查询方法
-        val patients = when {
-            attendingDoctorId != null -> patientRepository.findPatientsByAttendingDoctor(attendingDoctorId, page, size, hospitalId)
-            department != null -> patientRepository.findPatientsByDepartment(department, page, size, hospitalId)
-            hospitalId != null -> patientRepository.findPatientsByHospital(hospitalId, page, size)
-            else -> patientRepository.findAllPatients(page, size)
+    ): PatientDto.PatientPageResponse {
+        // 根据参数调用不同的查询方法，并用相同过滤条件计算总数
+        val patients: List<PatientDto.PatientListItem>
+        val total: Long
+        when {
+            attendingDoctorId != null -> {
+                patients = patientRepository.findPatientsByAttendingDoctor(attendingDoctorId, page, size, hospitalId)
+                total = patientRepository.countPatientsByAttendingDoctor(attendingDoctorId, hospitalId)
+            }
+            department != null -> {
+                patients = patientRepository.findPatientsByDepartment(department, page, size, hospitalId)
+                total = patientRepository.countPatientsByDepartment(department, hospitalId)
+            }
+            hospitalId != null -> {
+                patients = patientRepository.findPatientsByHospital(hospitalId, page, size)
+                total = patientRepository.countPatientsByHospital(hospitalId)
+            }
+            else -> {
+                patients = patientRepository.findAllPatients(page, size)
+                total = patientRepository.countAllPatients()
+            }
         }
 
-        return enrichDoctorNames(patients, token)
+        return PatientDto.PatientPageResponse(
+            patients = enrichPatientItems(patients, token),
+            total = total.toInt(),
+            page = page,
+            size = size,
+        )
     }
 
     // ==================== 私有辅助方法 ====================
@@ -433,10 +445,23 @@ class PatientService(
     }
 
     /**
-     * 批量回填主治医生姓名，避免逐条查询造成 N+1。
-     * 批量接口失败时回退为医生 ID，保持既有降级语义。
+     * 回填单个患者的医院名与主治医生姓名；查询失败回退为 ID。
      */
-    private suspend fun enrichDoctorNames(
+    private suspend fun enrichPatientInfo(
+        patient: PatientDto.PatientInfo,
+        token: String?,
+    ): PatientDto.PatientInfo {
+        val doctor = authClient.getUserInfo(patient.attendingDoctorId, token)
+        val doctorName = doctor?.fullName ?: doctor?.username ?: patient.attendingDoctorId
+        val hospitalName = authClient.getHospitalName(patient.hospitalId, token) ?: patient.hospitalId
+        return patient.copy(attendingDoctorName = doctorName, hospitalName = hospitalName)
+    }
+
+    /**
+     * 批量回填列表项的医院名与主治医生姓名，避免逐条查询造成 N+1。
+     * 批量接口失败时回退为 ID，保持既有降级语义。
+     */
+    private suspend fun enrichPatientItems(
         patients: List<PatientDto.PatientListItem>,
         token: String?,
     ): List<PatientDto.PatientListItem> {
@@ -446,9 +471,14 @@ class PatientService(
         val doctorIds = patients.map { it.attendingDoctorId }.distinct()
         val nameById = authClient.getUserInfos(doctorIds, token)
             .associate { user -> user.id to (user.fullName ?: user.username ?: user.id) }
+        val hospitalNameById = patients.map { it.hospitalId }.distinct()
+            .associateWith { hospitalId -> authClient.getHospitalName(hospitalId, token) ?: hospitalId }
 
         return patients.map { patient ->
-            patient.copy(attendingDoctorName = nameById[patient.attendingDoctorId] ?: patient.attendingDoctorId)
+            patient.copy(
+                attendingDoctorName = nameById[patient.attendingDoctorId] ?: patient.attendingDoctorId,
+                hospitalName = hospitalNameById[patient.hospitalId],
+            )
         }
     }
 }

@@ -70,6 +70,7 @@ sealed class PatientDto {
         val department: String,
         val attendingDoctorId: String,
         val attendingDoctorName: String? = null,
+        val hospitalName: String? = null,
         val allergies: String? = null,
         val medicalHistory: String? = null,
         val familyHistory: String? = null,
@@ -92,6 +93,7 @@ sealed class PatientDto {
     data class PatientListItem(
         val id: String,
         val hospitalId: String,
+        val hospitalName: String? = null,
         val patientId: String,
         val name: String,
         val gender: Gender,
