@@ -1,4 +1,6 @@
 // 认证状态管理
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants.js'
+
 const USER_KEY = 'currentUser'
 const TOKEN_KEY = 'token'
 const AUTH_EVENT = 'medical-collab-auth-changed'
@@ -90,8 +92,11 @@ export const authStore = {
 }
 
 // 角色常量
+export { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE }
+
 export const ROLES = {
-  ADMIN: 'admin',
-  DOCTOR: 'doctor',
-  NURSE: 'nurse',
+  ADMIN: ADMIN_ROLE,
+  DOCTOR: DOCTOR_ROLE,
+  NURSE: NURSE_ROLE,
+  RECEPTIONIST: RECEPTIONIST_ROLE,
 }

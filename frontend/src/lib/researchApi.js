@@ -1,5 +1,5 @@
 import { authStore } from './auth.js'
-import { getGatewayOrigin, getMetricApiOrigin } from './runtimeConfig.js'
+import { getGatewayOrigin } from './runtimeConfig.js'
 import {
   assertResearchDataUrl,
   assertResearchId,
@@ -12,9 +12,8 @@ import {
 export const getResearchSessionKey = () => JSON.stringify([authStore.getToken(), authStore.getCurrentUser()])
 
 export function getResearchApiBase() {
-  const direct = import.meta.env?.VITE_RESEARCH_DIRECT_METRIC === 'true'
-  const origin = direct ? getMetricApiOrigin() : getGatewayOrigin()
-  return `${origin.replace(/\/+$/, '')}${direct ? '/research' : '/metric/research'}`
+  // 科研接口统一经网关转发，不再提供直连 metric-service 的绕过入口。
+  return `${getGatewayOrigin().replace(/\/+$/, '')}/metric/research`
 }
 
 export class ResearchApiError extends Error {

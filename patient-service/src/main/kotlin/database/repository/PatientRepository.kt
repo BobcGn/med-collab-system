@@ -162,11 +162,18 @@ class PatientRepository {
     /**
      * 根据科室查询患者列表
      */
-    suspend fun findPatientsByDepartment(department: String, page: Int = 0, size: Int = 20): List<PatientDto.PatientListItem> {
+    suspend fun findPatientsByDepartment(
+        department: String,
+        page: Int = 0,
+        size: Int = 20,
+        hospitalId: String? = null,
+    ): List<PatientDto.PatientListItem> {
         return try {
             transaction {
                 PatientEntity.find {
-                    (Patients.department eq department) and (Patients.isDeleted eq false)
+                    var condition = (Patients.department eq department) and (Patients.isDeleted eq false)
+                    if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                    condition
                 }
                     .limit(size)
                     .offset(page.toLong() * size)
@@ -182,11 +189,18 @@ class PatientRepository {
     /**
      * 根据主治医生ID查询患者列表
      */
-    suspend fun findPatientsByAttendingDoctor(attendingDoctorId: String, page: Int = 0, size: Int = 20): List<PatientDto.PatientListItem> {
+    suspend fun findPatientsByAttendingDoctor(
+        attendingDoctorId: String,
+        page: Int = 0,
+        size: Int = 20,
+        hospitalId: String? = null,
+    ): List<PatientDto.PatientListItem> {
         return try {
             transaction {
                 PatientEntity.find {
-                    (Patients.attendingDoctorId eq attendingDoctorId) and (Patients.isDeleted eq false)
+                    var condition = (Patients.attendingDoctorId eq attendingDoctorId) and (Patients.isDeleted eq false)
+                    if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                    condition
                 }
                     .limit(size)
                     .offset(page.toLong() * size)
@@ -202,14 +216,21 @@ class PatientRepository {
     /**
      * 搜索患者
      */
-    suspend fun searchPatients(keyword: String, page: Int = 0, size: Int = 20): List<PatientDto.PatientListItem> {
+    suspend fun searchPatients(
+        keyword: String,
+        page: Int = 0,
+        size: Int = 20,
+        hospitalId: String? = null,
+    ): List<PatientDto.PatientListItem> {
         return try {
             transaction {
                 PatientEntity.find {
-                    ((Patients.name like "%$keyword%") or
-                    (Patients.patientId like "%$keyword%") or
-                    (Patients.hospitalId like "%$keyword%")) and
-                    (Patients.isDeleted eq false)
+                    var condition = ((Patients.name like "%$keyword%") or
+                        (Patients.patientId like "%$keyword%") or
+                        (Patients.hospitalId like "%$keyword%"))
+                    condition = condition and (Patients.isDeleted eq false)
+                    if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                    condition
                 }
                     .limit(size)
                     .offset(page.toLong() * size)
@@ -225,12 +246,18 @@ class PatientRepository {
     /**
      * 获取最近就诊的患者
      */
-    suspend fun getRecentPatients(days: Int = 7, limit: Int = 20): List<PatientDto.PatientListItem> {
+    suspend fun getRecentPatients(
+        days: Int = 7,
+        limit: Int = 20,
+        hospitalId: String? = null,
+    ): List<PatientDto.PatientListItem> {
         return try {
             transaction {
                 val recentDate = LocalDateTime.now().minusDays(days.toLong())
                 PatientEntity.find {
-                    (Patients.lastVisitDate greaterEq recentDate) and (Patients.isDeleted eq false)
+                    var condition = (Patients.lastVisitDate greaterEq recentDate) and (Patients.isDeleted eq false)
+                    if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                    condition
                 }
                     .orderBy(Patients.lastVisitDate to SortOrder.DESC)
                     .limit(limit)
@@ -280,10 +307,18 @@ class PatientRepository {
     /**
      * 获取所有患者列表（分页）
      */
-    suspend fun findAllPatients(page: Int = 0, size: Int = 20): List<PatientDto.PatientListItem> {
+    suspend fun findAllPatients(
+        page: Int = 0,
+        size: Int = 20,
+        hospitalId: String? = null,
+    ): List<PatientDto.PatientListItem> {
         return try {
             transaction {
-                PatientEntity.find { Patients.isDeleted eq false }
+                PatientEntity.find {
+                    var condition = Patients.isDeleted eq false
+                    if (hospitalId != null) condition = condition and (Patients.hospitalId eq hospitalId)
+                    condition
+                }
                     .limit(size)
                     .offset(page.toLong() * size)
                     .map { entity ->

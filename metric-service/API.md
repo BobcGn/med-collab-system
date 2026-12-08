@@ -4,7 +4,7 @@
 
 相关入口：[仓库 README](../README.md) · [统一 API 参考](../docs/api-reference.md) · [分割服务 API 参考](../segmentation-service/API.md)。职责以 [metric 规格](SPEC.md)、[受控工具链规格](src/main/kotlin/aiagent/SPEC.md)、[架构](../architecture.md) 和 [医疗 AI 边界政策](../docs/hospital-ai-boundary-policy.md) 为准。
 
-> **安全与医学边界**：普通直连 CRUD、会话和文件下载没有路由级 `authenticate`；只有 AI HTTP/WS 手工验 JWT，且没有角色、医院或患者资源授权。确定性、结构化、权重已加载或生成 PDF 均不代表临床有效。research 结果仅可生成明确非诊断的科研报告。失败不得由 LLM 补写分析或报告。
+> **安全与医学边界**：`/images`、`/analyses`、`/reports`、`/conversations` 已纳入 JWT 认证；写操作（上传影像、创建分析/报表、修改/删除会话）要求 `doctor/admin`，读取允许任意已认证角色。AI HTTP/WS 入口同样要求 `doctor/admin`。会话医院归属以 JWT `hospitalId` claim 为准。确定性、结构化、权重已加载或生成 PDF 均不代表临床有效。research 结果仅可生成明确非诊断的科研报告。失败不得由 LLM 补写分析或报告。
 
 > **BREAKING CHANGE — nullable / confidence**：`GeneralMetric.confidence` 为 `Double? = null`；高亮区域 `estimatedSizeMm` 为 `Double? = null`，并增加可空像素量字段。科研成功的外层 `confidence` 为 null（WS 通常省略），不是旧的固定 95。调用方必须支持 null/缺省，不能补成 `0 mm`、95 或把前景概率当作医学置信度。
 
@@ -35,9 +35,9 @@
 WS 默认直连 `ws://localhost:8083/ws/ai-agent`（HTTPS 部署使用适配的 `wss://` 地址）。不要把 `/metric/ws/ai-agent` 写成已支持的网关 WS 入口；网关只有普通 HTTP 转发。网关自身的 `/health` 不是 metric 的数据库健康检查；独立 `/report` 前缀也不是 `/metric/reports` 的别名。
 
 - 网关 `/metric/...` 外层使用 Ktor JWT 认证，通常携带 `Authorization: Bearer <有效JWT>`；它不会代替资源级授权。
-- 直连：`/images`、`/analyses`、`/reports`、`/conversations`、`/health` 均未包在 `authenticate` 中；安装 Authentication 插件不等于这些路由已受保护。
+- 直连：`/images`、`/analyses`、`/reports`、`/conversations` 均在 `authenticate("jwt")` 内；`/health` 仍公开。写操作另有 `doctor/admin` 角色检查，非临床角色返回 403。
 - AI HTTP 和 WS 共用手工 token 提取：**非空 query `token` 优先于 Authorization**；否则读取 header，移除区分大小写的 `Bearer ` 前缀并验证。JWT 校验签名、issuer、audience、有效期，并要求能取出 subject 作为 `userId`。经网关时，仅 query token 不能替代外层认证 header。
-- `role` 只是返回的用户上下文；请求 `hospitalId/patientId/patientName` 没有与 JWT 操作者范围绑定。姓名查询也没有医院过滤，不能视为可靠的患者唯一定位或隔离。
+- `role` 同时用于写操作授权；会话（conversations）医院归属来自 JWT `hospitalId` claim，不再信任客户端 query/body。影像/分析/报表的请求 `hospitalId/patientId/patientName` 仍未与 JWT 操作者范围强绑定，姓名查询也没有医院过滤。
 - 路径参数使用 URL 编码。没有分页路由，也没有影像/分析/报告的通用 `GET /{id}`、更新或额外删除接口；DTO 中存在某种 Create/Update/Page 类型不代表有对应路由。
 
 来源：[Routing.kt](src/main/kotlin/Routing.kt)、[Security.kt](src/main/kotlin/Security.kt)、[JwtUtil.kt](../shared/src/main/kotlin/utils/JwtUtil.kt)、[网关路由](../api-gateway/src/main/kotlin/Routing.kt)、[网关配置](../api-gateway/src/main/kotlin/ServiceConfig.kt)、[转发实现](../api-gateway/src/main/kotlin/GatewayUtil.kt)。
@@ -583,7 +583,7 @@ research 使用独立的 [ResearchSegmentationPayload.kt](src/main/kotlin/aiagen
 - [App.jsx](../frontend/src/App.jsx) 的结构化结果转换未保留顶层 `intendedUse`，高亮转换未保留 `pixelCount/widthPx/heightPx`；保留的指标/报告类型或 PDF 文本不等于完整科研审计链。
 - shared 的 `AnalysisResultComplete` / `ReportComplete` 没有完整用途、区域、模型或工件审计字段。只 POST 这些 DTO，数据库不会自动保存完整工具 payload；即使 POST 完整 envelope，路由也只是提取 analysis/report。
 - [api.js](../frontend/src/lib/api.js) 默认经 `/metric`，遇 403 有直连 metric 回退，502/503 会重试一次，401 可刷新 token 后重试；这些行为不是可靠幂等策略。其成功响应 JSON 解析失败还可能返回 `[]`，不能以 UI 未报错证明服务端契约验收。
-- [ws.js](../frontend/src/lib/ws.js) 使用直连 WS 和 query token；[runtimeConfig.js](../frontend/src/lib/runtimeConfig.js) 的 HTTP/WS 地址可分别配置。日志、会话和工件可能携带身份/影像信息，不能公开真实病例、token 或服务端路径。
+- [ws.js](../frontend/src/lib/ws.js) 经网关 WS 代理并使用 query token；[runtimeConfig.js](../frontend/src/lib/runtimeConfig.js) 提供网关 HTTP/WS 地址覆盖。日志、会话和工件可能携带身份/影像信息，不能公开真实病例、token 或服务端路径。
 
 ## 12. 核对范围与未验收项
 

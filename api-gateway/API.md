@@ -2,7 +2,7 @@
 
 [模块说明](README.md) · [全局 API 索引](../docs/api-reference.md) · [身份服务 API](../auth-service/API.md) · [患者服务 API](../patient-service/API.md)
 
-本文按 `b556ebf` 工作基线静态核对网关自身路由、16 个方法/前缀转发组合和兜底路由，未启动服务或数据库，未进行转发验收。以 [SPEC](SPEC.md)、[架构](../architecture.md)和[医院 AI 职责政策](../docs/hospital-ai-boundary-policy.md)为边界；网关不拥有患者数据，不执行影像推理、生成报告或实施完整医院资源授权。
+本文按当前工作基线核对网关自身路由、HTTP/WS 转发组合和兜底路由；变更涉及认证白名单、DELETE body、WebSocket 代理与测试覆盖。以 [SPEC](SPEC.md)、[架构](../architecture.md)和[医院 AI 职责政策](../docs/hospital-ai-boundary-policy.md)为边界；网关不拥有患者数据，不执行影像推理、生成报告或实施完整医院资源授权。
 
 ## 1. 入口与协议
 
@@ -10,7 +10,7 @@
 
 - 代理不是统一 DTO API：请求字段、默认值、返回 DTO、业务错误由下游拥有，详见[身份 API](../auth-service/API.md)、[患者 API](../patient-service/API.md)及[全局索引](../docs/api-reference.md)。**没有全局 `success/data` 封装**。
 - 代理仅注册 **GET、POST、PUT、DELETE**。工具函数虽有 PATCH body 分支，[CORS](src/main/kotlin/HTTP.kt)也允许 PATCH/OPTIONS，不等于存在 PATCH 业务代理；未匹配且未被 CORS/认证等中间件提前处理的请求进入兜底，不能据 CORS 推断接口支持。
-- 没有 WebSocket 代理。通知需直连 auth 的 `/ws/notifications`，AI WebSocket 也需直连 metric；不要使用网关业务前缀构造 WS URL。
+- `/ws/notifications`（→auth）与 `/ws/ai-agent`（→metric）由网关 WebSocket 代理转发，保留原查询串（含 `?token=`）；前端统一经网关连接，也可显式直连服务端口。
 - 网关自身 JSON 使用默认 kotlinx JSON [配置](src/main/kotlin/Serialization.kt)。下游响应按字节转发，不用该配置重新序列化业务 DTO。
 
 ## 2. 网关自身端点
@@ -36,10 +36,10 @@ Monitoring 虽安装了 Micrometer 和 Prometheus registry，但 `/metrics` 没�
 
 [Security](src/main/kotlin/Security.kt)在患者、metric、report 转发路由的 `authenticate("jwt")` 中验证 HMAC256 签名、issuer、audience、有效期，再创建 JWTPrincipal；没有角色、操作者医院、患者归属或数据库账号状态检查，也未在 validate 中额外要求非空 subject。
 
-- `/api/auth` 整个前缀**不做网关 JWT 验证**，包括刷新、组织目录和用户管理路径；由 auth 下游区分公开与受保护端点，不是整个 auth 服务无需认证。
-- `/patients`、`/metric`、`/report` 前缀全部要求网关 JWT，即使某个下游端点自身公开也不自动例外。下游仍可能再验 JWT 或执行业务检查。
+- `/api/auth` 采用白名单：`POST /login`、`/register`、`/refresh`、`/resolve-account` 与 `GET /hospitals`、`/hospitals/{...}`、`/departments/{...}` 公开转发；其余 auth 用户管理路径要求网关 JWT。
+- `/patients`、`/metric` 前缀全部要求网关 JWT。下游仍会执行角色/范围检查。
 - JWT 拒绝通常为中间件 401，未自定义统一 JSON challenge；不要要求它输出 StandardResponse 或下游 `{code,message}`。
-- `ServiceConfig.isPublicPath` 中的 login/register 白名单不用于当前 Routing；`forwardToService` 的 `requireAuth` 参数也没有在函数内部实施验证，实际保护来自外层 authenticate 块。
+- 公开白名单直接体现在 `/api/auth` 路由块中；`forwardToService` 不再接受 `requireAuth` 形参，保护来自外层 `authenticate` 块。网关只做认证级校验，细粒度角色判断由下游服务执行（避免双份规则漂移）。
 
 **完整 JWT 不等于医院授权**：网关既不把 token 与 hospitalId/patientId 绑定，也不修复下游授权缺口。当前有直连路径，不应把网关验签理解为全系统唯一安全边界。
 
@@ -52,9 +52,8 @@ Monitoring 虽安装了 Micrometer 和 Prometheus registry，但 `/metrics` 没�
 | `auth` | `/api/auth` | `http://localhost:8081` / `AUTH_SERVICE_URL` | 剥 `/api/auth`，剩余路径原样交给 auth；如 `/api/auth/users` → `/users` |
 | `patient` | `/patients` | `http://localhost:8082` / `PATIENT_SERVICE_URL` | 先剥前缀再用特殊逻辑保留/补回 `/patients`；如 `/patients/{id}` → `/patients/{id}` |
 | `metric` | `/metric` | `http://localhost:8083` / `METRIC_SERVICE_URL` | 剥 `/metric`，如 `/metric/health` → `/health` |
-| `report` | `/report` | `http://localhost:8084` / `REPORT_SERVICE_URL` | 剥 `/report`，独立转向 8084；不是 metric 别名 |
 
-`/report` 是当前注册的占位转发目标；本仓库没有由该映射自动变成可用的独立 report 服务。metric 内的报告接口应按 metric 自身契约经 `/metric` 访问，不能把 `/report` 视为它的同义前缀。8084 是否有另行部署的服务，本文未验收。
+`/report` 转发规则已移除（仓库没有该服务）。metric 内的报告接口按 metric 自身契约经 `/metric` 访问。
 
 路径转换只基于字符串 substring/拼接，不做下游业务路由发现。默认 `/patients` 根转发至下游 `/patients`；其他前缀根转发至对应 baseUrl 根。查询字符串以原 queryString 追加，不重命名参数、不新增默认值、不做医院筛选。
 
@@ -67,7 +66,6 @@ Monitoring 虽安装了 Micrometer 和 Prometheus registry，但 `/metrics` 没�
 | `GET /patients?hospitalId=HOSPITAL_PLACEHOLDER&page=0&size=20` | `GET http://localhost:8082/patients?hospitalId=HOSPITAL_PLACEHOLDER&page=0&size=20` |
 | `GET /patients/statistics` | `GET http://localhost:8082/patients/statistics` |
 | `GET /metric/health` | `GET http://localhost:8083/health`（仍须网关 JWT） |
-| `GET /report/health` | `GET http://localhost:8084/health`（仅注册映射，未证明目标服务存在） |
 
 Routing 的四个入口前缀是写死的，配置的 pathPrefix 则用于截取长度；修改配置并不会自动重建路由，不能假设任意前缀覆盖均正确。baseUrl 带路径、结尾斜杠和患者特殊字符串逻辑的组合也未作端到端验证。
 
@@ -77,22 +75,14 @@ Routing 的四个入口前缀是写死的，配置的 pathPrefix 则用于截取
 
 | 方法与网关路径 | 网关 JWT | body 处理 |
 | --- | --- | --- |
-| `GET /api/auth/{...}` | 否，下游决定 | 不转发 body |
-| `POST /api/auth/{...}` | 否，下游决定 | 转发 body |
-| `PUT /api/auth/{...}` | 否，下游决定 | 转发 body |
-| `DELETE /api/auth/{...}` | 否，下游决定 | **丢弃 body** |
+| `POST /api/auth/login`、`/register`、`/refresh`、`/resolve-account` | 否 | 转发 body |
+| `GET /api/auth/hospitals`、`/hospitals/{...}`、`/departments/{...}` | 否 | 不转发 body |
+| 其余 `GET/POST/PUT/DELETE /api/auth/{...}` | 是 | 转发 body（含 DELETE） |
 | `GET /patients/{...}` | 是 | 不转发 body |
-| `POST /patients/{...}` | 是 | 转发 body |
-| `PUT /patients/{...}` | 是 | 转发 body |
-| `DELETE /patients/{...}` | 是 | **丢弃 body** |
+| `POST/PUT/DELETE /patients/{...}` | 是 | 转发 body（含 DELETE） |
 | `GET /metric/{...}` | 是 | 不转发 body |
-| `POST /metric/{...}` | 是 | 转发 body |
-| `PUT /metric/{...}` | 是 | 转发 body |
-| `DELETE /metric/{...}` | 是 | **丢弃 body** |
-| `GET /report/{...}` | 是 | 不转发 body |
-| `POST /report/{...}` | 是 | 转发 body |
-| `PUT /report/{...}` | 是 | 转发 body |
-| `DELETE /report/{...}` | 是 | **丢弃 body** |
+| `POST/PUT/DELETE /metric/{...}` | 是 | 转发 body（含 DELETE） |
+| `GET /ws/notifications`、`/ws/ai-agent` | 下游握手校验 | WebSocket 帧双向转发，保留 query |
 
 ## 5. 转发头、请求体与响应处理
 
@@ -102,15 +92,15 @@ Routing 的四个入口前缀是写死的，配置的 pathPrefix 则用于截取
 
 - 复制原 HTTP 方法和请求头，跳过 `Host/Content-Length/Connection/Keep-Alive`（大小写不敏感）；Authorization、Content-Type 等通常保留。
 - 追加 `X-Gateway: med-collab-gateway`，但未据此建立可信身份，未统一生成 X-Forwarded-For 等链路上下文。
-- 实际已注册的代理中，只有 POST/PUT 将 `receiveChannel()` 设置为下游 body；**DELETE 请求体完全丢弃**。因此 auth 的 `DELETE /users/batch`（网关 `/api/auth/users/batch`）和 patient 的 `DELETE /patients/batch` 所需裸 ID 数组无法可靠透传；下游可能因缺 body 失败，不代表批量删除已被支持或验收。
+- POST/PUT/PATCH/**DELETE** 均将 `receiveChannel()` 设置为下游 body；批量删除的裸 ID 数组可透传。
 - 网关不校验业务 DTO，也不新增分页上限、排序或 total。合法 JSON 仅表示语法成立，不表示下游鉴权或业务成功。
 
 ### 响应
 
 - CIO client 设置 `expectSuccess=false`，下游 4xx/5xx 本身不会被自动改写成网关异常；正常转发复制下游状态、允许的响应头及响应体。
-- 跳过响应 `Content-Length/Connection/Keep-Alive/Transfer-Encoding` 和一组 `Access-Control-*` 头，CORS 由网关处理。其他头会尝试复制，包括内容相关头；没有统一的业务响应包装。
+- 跳过响应 `Content-Length/Connection/Keep-Alive/Transfer-Encoding/Content-Encoding` 和一组 `Access-Control-*` 头，CORS 由网关处理。其他头会尝试复制；没有统一的业务响应包装。
 - 先 `readBytes()` 将整个响应读入内存，再 `respondBytes`，不是已证明的流式大文件代理。
-- 只要存在 Content-Encoding 头就按 **gzip** 解压，不区分实际编码值；原 Content-Encoding 头又未被过滤。编码不是 gzip、解压与头部不一致、文件下载/大响应等均可能有兼容问题；**压缩响应与文件下载仅有源码实现，未运行验收，不宣称已可正确透传**。
+- 只要存在 Content-Encoding 头就按 **gzip** 解压，不区分实际编码值；解压后不再透传 `Content-Encoding` 头。编码不是 gzip、文件下载/大响应等仍需单独验收。
 
 [HTTP 配置](src/main/kotlin/HTTP.kt)当前为 anyHost + allowCredentials，允许 Authorization、Content-Type 等常见请求头；这只是开发期 CORS 行为，不提供医院隔离，也不等于生产来源策略已验收。
 
@@ -137,4 +127,4 @@ Routing 的四个入口前缀是写死的，配置的 pathPrefix 则用于截取
 
 这不是整个系统的错误协议：JWT 401 未用此 DTO，auth/patient 的业务错误或正常 DTO 不会被统一套壳，`/test-jwt` 的异构 Map 也不是 StandardResponse。请求未找到、认证拒绝、下游业务失败和下游不可连接必须分别处理。
 
-本页只验证静态路由、配置与类型之间的对应关系及示例 JSON 语法；没有构建、启动、数据库检查、WS 代理、跨院授权、跨容器地址、压缩或文件下载的运行验收。下游日期时间、裸数组分页、过滤优先级及授权缺口请以各模块 API 为单一事实来源，网关不会替其补齐。
+本页的路由级行为（auth 白名单 401、DELETE body 透传、WS 代理）已有 `api-gateway/src/test` 下的测试覆盖；数据库、跨院授权、跨容器地址与文件下载仍以各模块验收为准。下游日期时间、裸数组分页、过滤优先级及授权缺口请以各模块 API 为单一事实来源，网关不会替其补齐。

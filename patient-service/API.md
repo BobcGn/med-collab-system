@@ -19,15 +19,16 @@
 
 | 操作 | 路由 / service 实际检查 |
 | --- | --- |
-| 创建患者 | 路由要求 JWT role 为 `admin/receptionist`；service 再向 auth 读取操作者，要求数据库角色为 `admin/receptionist`；检查目标医生为未删除/未冻结 doctor，且医生医院等于请求 hospitalId |
-| 通用更新患者 | 路由要求 JWT role 为 `admin/receptionist`；service 的 `canModifyPatient` 再要求 auth 返回操作者角色为 `admin/receptionist`；若换医生，验证该医生有效 |
-| 状态更新、转移 | 路由仅 JWT；service 的 `canModifyPatient` 要求 auth 返回角色为 `admin/receptionist`；**不是主治医生可修改**。转移另验证新医生有效 |
-| 详情、所有列表、搜索、最近就诊、统计 | 仅 JWT；未调用资源范围检查 |
-| 删除、批量删除、visit、vitals、medical | 仅 JWT，并检查患者记录存在；无额外角色/医院/主治医生授权；visit 改医生也不验证医生有效性 |
+| 创建患者 | 路由要求 JWT role 为 `admin/receptionist/doctor`；service 再向 auth 读取操作者（拒绝冻结/删除），要求数据库角色为 `admin/receptionist/doctor`；非管理员操作者医院必须等于请求 hospitalId；doctor 只能将 `attendingDoctorId` 设为本人；目标医生须为未删除/未冻结 doctor 且与患者同院 |
+| 通用更新患者 | 路由要求 JWT role 为 `admin/receptionist/doctor`；service 的 `canModifyPatient` 再向 auth 校验：admin/receptionist 可改，doctor 仅当本人是主治医生；若换医生，验证该医生有效 |
+| 状态更新、转移、visit、vitals、medical | 路由要求 JWT role 为 `admin/receptionist/doctor`；service 用 `canModifyPatient` 做主治医生/角色校验；visit 换医生验证有效性；转移额外校验新医生有效且与患者同院 |
+| 详情、医院/病历号详情 | 仅 JWT；service 用 `canAccessPatientData` 校验：管理员任意，其他角色仅本院患者 |
+| 列表、搜索、最近就诊、统计、科室/医生列表 | 仅 JWT；非管理员强制以 token 医院收敛查询范围，跨院 hospitalId 返回 403 |
+| 删除、批量删除 | 路由 + service 双重要求 JWT role 为 `admin` |
 
-创建、通用更新、状态更新、转移均未核对**操作者的医院**，查询操作者角色时也未单独拒绝冻结账号。通用更新/转移未验证新医生与患者同医院或科室；创建只核医生医院，不验证 department 与医生科室匹配。`canModifyPatient` 未使用传入的原主治医生 ID 判断权限。`canAccessPatientData` 虽存在，但未贯穿这些路由；读到指定医院 ID 的数据不表示具备该医院授权。
+非管理员写操作会核对操作者医院；读取操作者时拒绝冻结/删除账号。创建/转移验证新医生与患者同院，但不验证 department 与医生科室匹配。`canModifyPatient` 已使用原主治医生 ID 判断医生本人权限；`canAccessPatientData` 已用于详情读取。注意：JWT 中若没有 `hospitalId` claim，服务会回退向 auth 查询当前医院。
 
-AuthClient 默认直接访问 `http://localhost:8081`，路由传入原 Bearer token。用户请求失败/解析失败会转为 null：权限判断可能因此失败，医生姓名查询则回退为医生 ID；不是所有 auth 故障都会对外报 502，也不保证附加姓名成功。其批量用户辅助方法发送对象与 auth 的裸数组契约不一致，当前患者路由的姓名补充使用逐用户查询，并非该批量方法。
+AuthClient 默认直接访问 `http://localhost:8081`，路由传入原 Bearer token。用户请求失败/解析失败会转为 null：权限判断可能因此失败，医生姓名查询则回退为医生 ID；不是所有 auth 故障都会对外报 502，也不保证附加姓名成功。批量用户接口已按 auth 的裸数组契约发送，列表姓名补充改为一次批量查询，不再逐条请求。
 
 ## 2. 请求 DTO 与字段
 
@@ -183,30 +184,30 @@ patientCount/error 的 DTO 默认均为 null，空值可能省略。此路由不
 
 | 方法与路径 | body | 源码正常响应 / 实际检查 |
 | --- | --- | --- |
-| `POST /patients` | `CreatePatient` | 201 `PatientInfo`；JWT role + auth 操作者角色均须 admin/receptionist；医院+病历号已存在 409；医生无效 400/1202，医生医院不符 400/1201，无权限 403/1301 |
-| `PUT /patients/{id}` | `UpdatePatient`，body.id 必填 | 200 `{success: Boolean}`；JWT role + auth 操作者角色均须 admin/receptionist；患者不存在 404；新医生无效 400/1202；不核操作者医院或新医生医院 |
-| `DELETE /patients/{id}` | 无 | 200 `{success: Boolean}`，软删除；仅 JWT；记录不存在 404，无角色或操作者范围检查 |
-| `DELETE /patients/batch` | 裸 `String[]` | 200 `{successCount: Int}`；仅 JWT，逐项软删除，吞掉单项异常，不返回失败列表；无事务级全成全败保证 |
+| `POST /patients` | `CreatePatient` | 201 `PatientInfo`；JWT role + auth 操作者角色均须 admin/receptionist/doctor；doctor 的 `attendingDoctorId` 必须为本人才可通过；医院+病历号已存在 409；医生无效 400/1202，医生医院不符 400/1201，无权限 403/1301 |
+| `PUT /patients/{id}` | `UpdatePatient`，body.id 必填 | 200 `{success: Boolean}`；JWT role + auth 操作者角色均须 admin/receptionist/doctor；doctor 仅能改自己主治的患者；患者不存在 404；新医生无效 400/1202 |
+| `DELETE /patients/{id}` | 无 | 200 `{success: Boolean}`，软删除；JWT role + service 均要求 admin；非管理员 403；记录不存在 404 |
+| `DELETE /patients/batch` | 裸 `String[]` | 200 `{successCount: Int}`；JWT role + service 均要求 admin；逐项软删除，吞掉单项异常，不返回失败列表；无事务级全成全败保证 |
 
 软删除行为并不一致：医院+病历号详情、列表、搜索、统计排除已删除记录，但按 UUID 的 `findPatientById` **不排除已删除记录**，所以详情仍可返回 `isDeleted=true`，后续修改或重复删除仍可能执行；创建的重复检查也包含软删除记录。没有对外恢复接口。
 
-批量 DELETE 依赖 body，**当前网关丢弃 DELETE body，经网关批量删除不可靠**；不能把失败归因于这里接收对象格式。
+批量 DELETE 依赖 body；网关现已转发 DELETE body，经 `/patients/batch` 的裸 ID 数组可以到达本服务。
 
-### 4.3 详情与列表（仅 JWT，无资源范围授权）
+### 4.3 详情与列表（仅 JWT；非管理员收敛到本院）
 
 分页参数统一按 `toIntOrNull()` 读取：缺省或不可解析时 `page=0`、`size=20`，从第 0 页开始。没有统一页大小上限、非负校验或稳定排序；负值等可能触发仓储错误，而不是约定返回空页。除明确说明的 recent/统计排序外，不能依赖返回顺序。所有列表都是裸 `PatientListItem[]`，没有 total。
 
 | 方法与路径 | 查询参数 | 源码响应 / 真实查询行为 |
 | --- | --- | --- |
-| `GET /patients/{id}` | 无 | 200 `PatientInfo`，按记录 UUID；不存在 404；可能读到软删除记录 |
-| `GET /patients/hospital/{hospitalId}/{patientId}` | 无 | 200 `PatientInfo`，医院+病历号精确匹配且未删除；不存在 404 |
-| `GET /patients` | `hospitalId/department/attendingDoctorId: String?`；`status: String?`；page/size | 200 `PatientListItem[]`；实际过滤优先级见下文，不是多条件 AND |
-| `GET /patients/hospital/{hospitalId}` | page/size | 200 `PatientListItem[]`；精确医院 ID，不验证医院存在或操作者归属 |
-| `GET /patients/department/{department}` | page/size | 200 `PatientListItem[]`；精确科室字符串，**不附加医院筛选** |
-| `GET /patients/doctor/{doctorId}` | page/size | 200 `PatientListItem[]`；精确主治医生 ID，不验证该医生存在 |
-| `GET /patients/search` | `keyword: String` 必须出现；page/size | 200 `PatientListItem[]`；对 name/patientId/hospitalId 做包含式 SQL LIKE；不附加医院范围；缺关键词 400/1204，空字符串未拒绝 |
-| `GET /patients/recent` | `days: Int = 7`、`limit: Int = 20`，不可解析回退默认 | 200 `PatientListItem[]`；lastVisitDate≥服务器 now−days，未删除，按 lastVisitDate 降序，limit 条；没有医院筛选或统一上限 |
-| `GET /patients/statistics` | `hospitalId: String?`，省略为全局 | 200 `PatientStatistics`；不校验操作者医院，统计定义见第 3 节 |
+| `GET /patients/{id}` | 无 | 200 `PatientInfo`，按记录 UUID；不存在 404；非管理员读取外院患者 403；可能读到软删除记录 |
+| `GET /patients/hospital/{hospitalId}/{patientId}` | 无 | 200 `PatientInfo`，医院+病历号精确匹配且未删除；不存在 404；非管理员访问外院 hospitalId 403 |
+| `GET /patients` | `hospitalId/department/attendingDoctorId: String?`；`status: String?`；page/size | 200 `PatientListItem[]`；非管理员强制本院（跨院 hospitalId 403）；实际过滤优先级见下文，不是多条件 AND |
+| `GET /patients/hospital/{hospitalId}` | page/size | 200 `PatientListItem[]`；非管理员仅能查询本院，跨院 403 |
+| `GET /patients/department/{department}` | page/size | 200 `PatientListItem[]`；精确科室字符串；非管理员附加本院筛选 |
+| `GET /patients/doctor/{doctorId}` | page/size | 200 `PatientListItem[]`；精确主治医生 ID；非管理员附加本院筛选 |
+| `GET /patients/search` | `keyword: String` 必须出现；page/size | 200 `PatientListItem[]`；对 name/patientId/hospitalId 做包含式 SQL LIKE；非管理员附加本院筛选；缺关键词 400/1204，空字符串未拒绝 |
+| `GET /patients/recent` | `days: Int = 7`、`limit: Int = 20`，不可解析回退默认 | 200 `PatientListItem[]`；lastVisitDate≥服务器 now−days，未删除，按 lastVisitDate 降序，limit 条；非管理员附加本院筛选 |
+| `GET /patients/statistics` | `hospitalId: String?`（仅管理员），省略为全局 | 200 `PatientStatistics`；非管理员强制本院；统计定义见第 3 节 |
 
 `GET /patients` 实现只选择一个分支：
 
@@ -221,13 +222,13 @@ patientCount/error 的 DTO 默认均为 null，空值可能省略。此路由不
 
 | 方法与路径 | body | 实际授权与行为 | 源码正常响应 |
 | --- | --- | --- | --- |
-| `PUT /patients/{id}/status` | 状态 Map | JWT + auth 数据库角色 admin/receptionist；不核操作者医院；患者不存在 404，缺 status 400/1204，非法枚举 400/code=400 | 200 `{success: Boolean}` |
-| `PUT /patients/{id}/visit` | `PatientVisitUpdate` | **仅 JWT**；患者存在即可；可直接修改科室/医生 ID，不验证目标医生；即使 body 为 `{}` 也更新 lastVisitDate 为本机当前时间 | 200 `{success: Boolean}` |
-| `PUT /patients/{id}/vitals` | `PatientVitalsUpdate` | **仅 JWT**；患者存在即可；非 null 字段更新，不作护士/医生角色或范围检查 | 200 `{success: Boolean}` |
-| `PUT /patients/{id}/medical` | `PatientMedicalUpdate` | **仅 JWT**；患者存在即可；非 null 字段更新，无附加资源授权 | 200 `{success: Boolean}` |
-| `PUT /patients/{id}/transfer` | `PatientTransferRequest` | JWT + auth 数据库角色 admin/receptionist；先验证新医生有效，再检查操作者角色；不核操作者医院、新医生医院或科室归属；患者不存在 404，医生无效 400/1202 | 200 `{success: Boolean}` |
+| `PUT /patients/{id}/status` | 状态 Map | JWT 角色 + auth 数据库角色 admin/receptionist/doctor；doctor 仅限本人主治；患者不存在 404，缺 status 400/1204，非法枚举 400/code=400 | 200 `{success: Boolean}` |
+| `PUT /patients/{id}/visit` | `PatientVisitUpdate` | JWT 角色 + `canModifyPatient`；换医生时验证目标医生有效；即使 body 为 `{}` 也更新 lastVisitDate 为本机当前时间 | 200 `{success: Boolean}` |
+| `PUT /patients/{id}/vitals` | `PatientVitalsUpdate` | JWT 角色 + `canModifyPatient`；非 null 字段更新 | 200 `{success: Boolean}` |
+| `PUT /patients/{id}/medical` | `PatientMedicalUpdate` | JWT 角色 + `canModifyPatient`；非 null 字段更新 | 200 `{success: Boolean}` |
+| `PUT /patients/{id}/transfer` | `PatientTransferRequest` | JWT 角色 + `canModifyPatient`；新医生须有效且与患者同院，否则 400/1202 或 400/1201；患者不存在 404 | 200 `{success: Boolean}` |
 
-`status`/`transfer` 的 service 注释写“主治医生或管理员”，实际 AuthClient 允许的是 **admin 或 receptionist**，doctor 不因负责此患者获得写权限。另一方面，visit/vitals/medical 仅 JWT 的缺口也不能理解成被认可的授权矩阵。
+`status`/`transfer`/`visit`/`vitals`/`medical` 的统一规则：admin/receptionist 可操作；doctor 仅当本人是患者主治医生。
 
 当前[服务端 Routing](src/main/kotlin/Routing.kt)没有客户端可能声明的以下独立接口：`DELETE /patients/{id}/soft`、`PUT /patients/{id}/restore`、`PUT /patients/batch/status`、`PUT /patients/{id}/doctor`。不要把前端声明、shared DTO 或仓储函数视为已注册 HTTP API；实际删除、状态、医生变更分别以本节列出的路径为准。
 

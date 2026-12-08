@@ -44,9 +44,9 @@
 
 ## 已知限制与验证范围
 
-- 创建、通用更新要求 JWT role 和 auth 返回角色均为 `admin/receptionist`；状态更新、转移由 service 查询 auth 后要求同样角色。**不是“主治医生即可修改”**。
-- 详情、列表、搜索、统计仅 JWT；删除、批量删除及 visit/vitals/medical 修改也没有额外角色/医院范围检查。已有角色检查仍不核对操作者医院，不能宣称完整医院隔离。
+- 创建允许 `admin/receptionist/doctor`（医生只能把自己设为主治医生）；通用更新、状态、转移、visit/vitals/medical 允许 `admin/receptionist` 或患者主治医生本人。删除与批量删除仅 `admin`。
+- 详情读取消本医院范围；列表、搜索、统计对非管理员强制本院过滤。操作者状态由 auth 实时校验（拒绝冻结/删除）。
 - 通用列表有过滤优先级，部分筛选未使用；软删除的读取行为也不一致。以 [API 已知缺口](API.md) 为准，不能由 shared DTO 或前端声明推断路由存在。
-- 批量 DELETE 依赖 body，而网关会丢弃该 body。直连 `/health` 会查询数据库，但不验证 auth；网关 `/health` 不是本服务健康检查。
+- 批量 DELETE 依赖 body，网关已转发 DELETE body。直连 `/health` 会查询数据库，但不验证 auth；网关 `/health` 不是本服务健康检查。
 
 本次仅静态核对规格、API、源码、构建与资源配置，并校对文档链接及命令语法；未执行 Gradle 构建/测试、启动服务或数据库，未验收跨院授权或端到端部署。边界见[目标规格](../goal-and-requirements.md)、[架构](../architecture.md)及[医院 AI 政策](../docs/hospital-ai-boundary-policy.md)。

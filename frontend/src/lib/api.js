@@ -1,4 +1,4 @@
-import { getGatewayOrigin, getMetricApiOrigin } from './runtimeConfig'
+import { getGatewayOrigin } from './runtimeConfig.js'
 
 // API 基础配置
 const GATEWAY_ORIGIN = getGatewayOrigin()
@@ -145,6 +145,12 @@ export const authApi = {
   resolveAccount: (identifier) => request('/resolve-account', {
     method: 'POST',
     body: JSON.stringify({ identifier }),
+  }),
+
+  // 管理员创建用户（可创建任意角色，含 admin）
+  createUser: (data) => request('/users', {
+    method: 'POST',
+    body: JSON.stringify(data),
   }),
 
   // 获取当前用户信息
@@ -448,9 +454,8 @@ const patientRequest = async (url, options = {}) => {
   }
 }
 
-// Metric服务 API 配置（通过网关访问）
+// Metric服务 API 配置（统一通过网关访问，不做直连绕过）
 const METRIC_API_BASE_URL = GATEWAY_ORIGIN
-const DIRECT_METRIC_API_BASE_URL = getMetricApiOrigin()
 
 const buildServiceUrl = (baseUrl, url) => {
   if (url.startsWith('/')) {
@@ -463,15 +468,6 @@ const buildServiceUrl = (baseUrl, url) => {
     return `${baseUrl}/${url}`
   }
   return baseUrl
-}
-
-const toDirectMetricPath = (url) => {
-  if (!url.startsWith('/metric')) {
-    return url
-  }
-
-  const directPath = url.replace(/^\/metric(?=\/|$)/, '')
-  return directPath || '/'
 }
 
 const buildMetricRequestConfig = (options, token) => {
@@ -515,30 +511,18 @@ const refreshMetricToken = async (token) => {
 const executeMetricFetch = async (url, options = {}) => {
   const token = localStorage.getItem('token')
 
-  const gatewayUrl = buildServiceUrl(METRIC_API_BASE_URL, url)
-  const directMetricPath = toDirectMetricPath(url)
-  const directServiceUrl = buildServiceUrl(DIRECT_METRIC_API_BASE_URL, directMetricPath)
-  let fullUrl = gatewayUrl
-
+  const fullUrl = buildServiceUrl(METRIC_API_BASE_URL, url)
 
   const config = buildMetricRequestConfig(options, token)
 
   let retryMetric = false
   let retry502 = false
-  let retryDirectMetric = false
   let response = await fetch(fullUrl, config)
 
 
   if (!response.ok && (response.status === 502 || response.status === 503) && !retry502) {
     retry502 = true
     console.warn('[Metric API] 收到后端网关错误 (502/503)，尝试重试一次')
-    response = await fetch(fullUrl, config)
-  }
-
-  if (!response.ok && response.status === 403 && !retryDirectMetric) {
-    retryDirectMetric = true
-    fullUrl = directServiceUrl
-    console.warn('[Metric API] 网关返回 403，回退到 metric-service 直连:', fullUrl)
     response = await fetch(fullUrl, config)
   }
 
@@ -551,12 +535,6 @@ const executeMetricFetch = async (url, options = {}) => {
       }
       retryMetric = true
       response = await fetch(fullUrl, config)
-      if (!response.ok && response.status === 403 && !retryDirectMetric) {
-        retryDirectMetric = true
-        fullUrl = directServiceUrl
-        console.warn('[Metric API] 刷新 Token 后网关仍返回 403，回退到 metric-service 直连:', fullUrl)
-        response = await fetch(fullUrl, config)
-      }
     } catch (error) {
       console.error('[Metric API] 刷新 Token 时发生错误，跳转到登录页:', error)
       redirectToLogin()

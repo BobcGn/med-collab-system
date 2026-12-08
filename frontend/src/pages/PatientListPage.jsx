@@ -6,14 +6,15 @@ import { useAuthState } from '../hooks/useAuthState'
 import { usePagedPatients } from '../hooks/usePagedPatients'
 import { calculateAge, formatBloodType, formatDateTime, formatGender, formatPatientStatus } from '../lib/display'
 import { resolveDoctorLabel } from '../lib/options'
-import { ADMIN_ROLE } from '../lib/constants'
+import { ADMIN_ROLE, PATIENT_WRITE_ROLES } from '../lib/constants'
 import { Modal } from '../components/shared'
 import { PatientTable, buildPatientColumns } from '../components/PatientTable'
 
 export default function PatientListPage() {
   const { navigate } = useRouter()
   const auth = useAuthState()
-  const canModifyOrCreate = auth.user?.role === ADMIN_ROLE || auth.user?.role === 'receptionist'
+  const canModifyOrCreate = PATIENT_WRITE_ROLES.includes(auth.user?.role)
+  const canDelete = auth.user?.role === ADMIN_ROLE
   const [formLoading, setFormLoading] = useState(false)
   const [formError, setFormError] = useState('')
   const [searchKeyword, setSearchKeyword] = useState('')
@@ -58,7 +59,7 @@ export default function PatientListPage() {
                 状态
               </Button>
             ) : null}
-            {canModifyOrCreate ? (
+            {canDelete ? (
               <Popconfirm
                 title={`确定删除患者「${patient.name}」吗？`}
                 okText="删除"

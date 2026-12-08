@@ -1,9 +1,11 @@
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants.js'
+
 export function roleLabel(role) {
   const labels = {
-    admin: '管理员',
-    doctor: '医生',
-    nurse: '护士',
-    receptionist: '前台',
+    [ADMIN_ROLE]: '管理员',
+    [DOCTOR_ROLE]: '医生',
+    [NURSE_ROLE]: '护士',
+    [RECEPTIONIST_ROLE]: '前台',
   }
 
   return labels[role] || role || '未设置'

@@ -5,6 +5,7 @@ import com.auth0.jwt.algorithms.Algorithm
 import com.sun.net.httpserver.HttpServer
 import io.ktor.client.request.*
 import io.ktor.http.*
+import io.ktor.server.application.*
 import io.ktor.server.config.MapApplicationConfig
 import io.ktor.server.testing.testApplication
 import java.net.InetSocketAddress
@@ -35,7 +36,13 @@ class ResearchGatewayTest {
             configuration.put("services.$service.pathPrefix",prefix)
         }
         environment { config = configuration }
-        application { ServiceConfig.initConfig(configuration); configureSecurity(); configureSerialization(); configureRouting() }
+        application {
+            installGatewayWebSockets()
+            ServiceConfig.initConfig(configuration)
+            configureSecurity()
+            configureSerialization()
+            configureRouting()
+        }
         fun token(subject: String, expiry: Long = 60_000) = JWT.create().withIssuer("research-test").withAudience("research-test")
             .withSubject(subject).withExpiresAt(Date(System.currentTimeMillis()+expiry)).sign(Algorithm.HMAC256(secret))
         try {
@@ -53,4 +60,8 @@ class ResearchGatewayTest {
             assertEquals(4,hits.get())
         } finally { upstream.stop(0) }
     }
+}
+
+private fun io.ktor.server.application.Application.installGatewayWebSockets() {
+    install(io.ktor.server.websocket.WebSockets)
 }

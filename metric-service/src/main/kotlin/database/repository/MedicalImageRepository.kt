@@ -4,7 +4,6 @@ import database.entity.MedicalImageEntity
 import database.table.MedicalImages
 import dto.MedicalImageDto
 import org.jetbrains.exposed.sql.insert
-import org.jetbrains.exposed.sql.statements.InsertStatement
 import org.jetbrains.exposed.sql.transactions.transaction
 import java.time.format.DateTimeFormatter
 
@@ -17,7 +16,7 @@ class MedicalImageRepository {
     /**
      * 创建医学影像
      */
-    suspend fun createImage(image: MedicalImageDto.MedicalImageCreate): InsertStatement<Number> {
+    suspend fun createImage(image: MedicalImageDto.MedicalImageCreate): String {
         return try {
             transaction {
                 val id = MedicalImages.generateId()
@@ -25,12 +24,14 @@ class MedicalImageRepository {
                     it[MedicalImages.id] = id
                     it[MedicalImages.hospitalId] = image.hospitalId
                     it[MedicalImages.patientId] = image.patientId
+                    it[MedicalImages.patientName] = image.patientName
                     it[MedicalImages.imageType] = image.imageType
                     it[MedicalImages.filePath] = image.filePath
                     it[MedicalImages.fileSize] = image.fileSize
                     it[MedicalImages.status] = "uploaded"
                     it[MedicalImages.isDeleted] = false
                 }
+                id
             }
         }catch (e: Exception){
             throw Exception("创建医学影像失败")

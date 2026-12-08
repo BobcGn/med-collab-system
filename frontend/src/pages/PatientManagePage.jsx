@@ -8,7 +8,7 @@ import { usePagedPatients } from '../hooks/usePagedPatients'
 import { calculateAge, formatBloodType, formatDateTime, formatGender, formatPatientStatus } from '../lib/display'
 import { deriveBirthDateFromIdCard, formatBirthDateForBackend, formatDateTimeForBackend, formatDateTimeForInput, formatIdCard, formatPhoneNumber, validatePhoneNumber } from '../lib/validation'
 import { resolveDoctorLabel, resolveHospitalLabel, toDoctorOptions } from '../lib/options'
-import { ADMIN_ROLE } from '../lib/constants'
+import { ADMIN_ROLE, DOCTOR_ROLE, PATIENT_WRITE_ROLES } from '../lib/constants'
 import { createEmptyPatientForm } from '../lib/patientForms'
 import { useCurrentMedicalContext } from '../lib/currentMedicalContext'
 import { Modal } from '../components/shared'
@@ -19,7 +19,9 @@ export default function PatientManagePage() {
   const searchParams = new URLSearchParams(location.search)
   const auth = useAuthState()
   const isAdmin = auth.user?.role === ADMIN_ROLE
-  const canModifyOrCreate = isAdmin || auth.user?.role === 'receptionist'
+  const isDoctor = auth.user?.role === DOCTOR_ROLE
+  const canModifyOrCreate = PATIENT_WRITE_ROLES.includes(auth.user?.role)
+  const canDelete = isAdmin
   const {
     currentHospital,
     currentDoctor,
@@ -104,9 +106,12 @@ export default function PatientManagePage() {
     const department = baseForm.department || currentDoctor?.deptCode || ''
     const doctors = await loadDoctorOptions(hospitalId, department)
 
-    const preferredDoctorId = doctors.some((doctor) => (doctor.userId || doctor.id) === baseForm.doctorId)
-      ? baseForm.doctorId
-      : (doctors[0]?.userId || doctors[0]?.id || '')
+    const selfDoctorId = auth.user?.id || ''
+    const preferredDoctorId = isDoctor
+      ? selfDoctorId
+      : doctors.some((doctor) => (doctor.userId || doctor.id) === baseForm.doctorId)
+        ? baseForm.doctorId
+        : (doctors[0]?.userId || doctors[0]?.id || '')
 
     form.resetFields()
     form.setFieldsValue({
@@ -169,7 +174,7 @@ export default function PatientManagePage() {
                 状态
               </Button>
             ) : null}
-            {canModifyOrCreate ? (
+            {canDelete ? (
               <Popconfirm
                 title={`确定删除患者「${patient.name}」吗？`}
                 okText="删除"
@@ -201,11 +206,11 @@ export default function PatientManagePage() {
       const snapshotUser = authStore.getCurrentUser() || {}
       const hospitalId = (values.hospitalId || currentHospital?.id || snapshotUser.hospitalId || '').trim()
       const department = (values.department || currentDoctor?.deptCode || snapshotUser.deptCode || '').trim()
+      // 医生建档时后端只接受本人作为主治医生
       const attendingDoctorId = (
-        values.doctorId
-        || values.attendingDoctorId
-        || (auth.user?.role === 'doctor' ? currentDoctor?.id : '')
-        || ''
+        isDoctor
+          ? (auth.user?.id || '')
+          : (values.doctorId || values.attendingDoctorId || '')
       ).trim()
 
       if (!hospitalId) {
@@ -422,10 +427,11 @@ export default function PatientManagePage() {
               name="doctorId"
               label="主治医生"
               rules={[{ required: true, message: '请选择主治医生' }]}
-              extra={doctorListError || undefined}
+              extra={doctorListError || (isDoctor ? '医生建档时主治医生固定为本人' : undefined)}
               validateStatus={doctorListError ? 'warning' : undefined}
             >
               <Select
+                disabled={isDoctor}
                 placeholder={attendingDoctorOptions.length ? '请选择主治医生' : '当前科室暂无可选医生'}
                 options={attendingDoctorOptions}
                 showSearch

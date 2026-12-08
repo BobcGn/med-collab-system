@@ -4,7 +4,12 @@ import { Spin } from 'antd'
 import './app.css'
 import { RouterProvider, normalizePath, useRouter } from './lib/routeContext'
 import { useAuthState } from './hooks/useAuthState'
-import { ADMIN_ROLE, PUBLIC_PATHS } from './lib/constants'
+import {
+  ADMIN_ROLE,
+  CLINICAL_ROLES,
+  PUBLIC_PATHS,
+  RECEPTIONIST_ROLE,
+} from './lib/constants'
 import AppShell, { RESEARCH_ENABLED } from './components/AppShell'
 import ForbiddenPage from './components/ForbiddenPage'
 import NotFoundPage from './pages/NotFoundPage'
@@ -125,18 +130,25 @@ function resolveRoute(pathname) {
       title: '患者登记',
       component: RegistrationPage,
       requiresAuth: true,
-      requiredRole: ['receptionist', 'nurse', ADMIN_ROLE],
+      requiredRole: [RECEPTIONIST_ROLE, ADMIN_ROLE],
     },
     '/reports': { title: '报表管理', component: ReportManagePage, requiresAuth: true },
     ...(RESEARCH_ENABLED
-      ? { '/research/segmentation': { title: '科研分割演示', component: LazyResearchPage, requiresAuth: true } }
+      ? {
+        '/research/segmentation': {
+          title: '科研分割演示',
+          component: LazyResearchPage,
+          requiresAuth: true,
+          requiredRole: CLINICAL_ROLES,
+        },
+      }
       : {}),
-    '/metric/images': { title: '医学影像管理', component: MedicalImageManagePage, requiresAuth: true },
-    '/metric/images/chat': { title: '医学影像分析', component: MedicalImageChatPage, requiresAuth: true },
-    '/metric/analyses': { title: '分析结果管理', component: AnalysisResultManagePage, requiresAuth: true },
-    '/metric/analyses/detail': { title: '分析结果详情', component: AnalysisResultDetailPage, requiresAuth: true },
-    '/metric/reports': { title: 'Metric 报表管理', component: MetricReportManagePage, requiresAuth: true },
-    '/metric/reports/list': { title: '报表列表', component: ReportListPage, requiresAuth: true },
+    '/metric/images': { title: '医学影像管理', component: MedicalImageManagePage, requiresAuth: true, requiredRole: CLINICAL_ROLES },
+    '/metric/images/chat': { title: '医学影像分析', component: MedicalImageChatPage, requiresAuth: true, requiredRole: CLINICAL_ROLES },
+    '/metric/analyses': { title: '分析结果管理', component: AnalysisResultManagePage, requiresAuth: true, requiredRole: CLINICAL_ROLES },
+    '/metric/analyses/detail': { title: '分析结果详情', component: AnalysisResultDetailPage, requiresAuth: true, requiredRole: CLINICAL_ROLES },
+    '/metric/reports': { title: 'Metric 报表管理', component: MetricReportManagePage, requiresAuth: true, requiredRole: CLINICAL_ROLES },
+    '/metric/reports/list': { title: '报表列表', component: ReportListPage, requiresAuth: true, requiredRole: CLINICAL_ROLES },
   }
 
   return routes[pathname] || {

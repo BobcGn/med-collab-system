@@ -5,7 +5,11 @@ import { authStore } from '../lib/auth'
 import { getUnreadNotificationCount, systemNotificationEvents } from '../lib/systemNotifications'
 import { normalizePath, useRouter } from '../lib/routeContext'
 import { useAuthState } from '../hooks/useAuthState'
-import { ADMIN_ROLE } from '../lib/constants'
+import {
+  ADMIN_ROLE,
+  CLINICAL_ROLES,
+  RECEPTIONIST_ROLE,
+} from '../lib/constants'
 import { roleLabel } from '../lib/display'
 
 export const RESEARCH_ENABLED = import.meta.env.VITE_RESEARCH_ENABLED === 'true'
@@ -22,7 +26,7 @@ function buildSidebarItems({ isAdmin, role }) {
     { key: '/dashboard', label: '工作台' },
   ]
 
-  if (RESEARCH_ENABLED) {
+  if (RESEARCH_ENABLED && CLINICAL_ROLES.includes(role)) {
     items.push({ key: '/research/segmentation', label: '科研分割演示' })
   }
 
@@ -37,7 +41,7 @@ function buildSidebarItems({ isAdmin, role }) {
     })
   }
 
-  if (role === 'receptionist' || role === 'nurse') {
+  if (isAdmin || role === RECEPTIONIST_ROLE) {
     items.push({ key: '/registration', label: '患者登记' })
   }
 
@@ -51,7 +55,10 @@ function buildSidebarItems({ isAdmin, role }) {
       ],
     },
     { key: '/reports', label: '报表管理' },
-    {
+  )
+
+  if (CLINICAL_ROLES.includes(role)) {
+    items.push({
       key: 'metric',
       label: 'Metric 管理',
       children: [
@@ -59,8 +66,8 @@ function buildSidebarItems({ isAdmin, role }) {
         { key: '/metric/analyses', label: '分析结果管理' },
         { key: '/metric/reports', label: 'Metric 报表管理' },
       ],
-    },
-  )
+    })
+  }
 
   return items
 }

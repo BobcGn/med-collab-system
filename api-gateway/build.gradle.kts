@@ -39,6 +39,7 @@ dependencies {
     implementation(libs.micrometer.registry.prometheus)
 
     implementation(libs.bundles.ktor.client.base.jvm)
+    implementation(libs.ktor.client.websockets.jvm)
 
     // Shared Module
     implementation(project(":shared"))
@@ -47,4 +48,5 @@ dependencies {
     implementation(libs.logback.classic)
 
     testImplementation(libs.bundles.test.kotlin.ktor.server)
+    testImplementation(libs.ktor.client.websockets.jvm)
 }
