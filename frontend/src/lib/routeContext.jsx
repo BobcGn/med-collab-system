@@ -1,7 +1,9 @@
 import {
   createContext,
   startTransition,
+  useCallback,
   useContext,
+  useMemo,
   useSyncExternalStore,
 } from 'react'
 
@@ -67,7 +69,7 @@ export function RouterProvider({ children }) {
     getLocationSnapshot,
   )
 
-  const navigate = (to, options = {}) => {
+  const navigate = useCallback((to, options = {}) => {
     const nextUrl = new URL(to, window.location.origin)
     let nextPath = `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`
 
@@ -89,14 +91,19 @@ export function RouterProvider({ children }) {
       }
       window.dispatchEvent(new Event(LOCATION_EVENT))
     })
-  }
+  }, [])
 
-  const goBack = () => {
+  const goBack = useCallback(() => {
     window.history.back()
-  }
+  }, [])
+
+  const contextValue = useMemo(
+    () => ({ location, navigate, goBack }),
+    [location, navigate, goBack],
+  )
 
   return (
-    <RouterContext.Provider value={{ location, navigate, goBack }}>
+    <RouterContext.Provider value={contextValue}>
       {children}
     </RouterContext.Provider>
   )
