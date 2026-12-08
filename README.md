@@ -37,7 +37,7 @@
 - **Java 21**；仓库 Gradle Wrapper 为 9.2.1。
 - 建议 **Node 22.x**（已有验证使用 22.22.0）及 npm，按 `frontend/package-lock.json` 安装。
 - Python **3.11+**（若启动分割服务）；训练/绘图需 `training` extra，推理需 `unet` extra。
-- 已运行且可访问的 MySQL 协议数据库（如 MySQL/TiDB），以及本地私密配置。默认 JDBC 指向 `localhost:4000`，库名为 `med_auth`、`patient`、`analysis`，并非默认 3306。
+- 已运行且可访问的 MySQL 协议数据库（如 MySQL/TiDB），以及本地私密配置。默认 JDBC 指向 `localhost:4000`，库名为 `med_auth`、`patient`、`analysis`，并非默认 3306。三库的基线建库建表脚本见 [database/README.md](database/README.md)。
 
 启动脚本**不启动数据库服务器、不自动加载 `.env.docker`**。业务应用启动会尝试 `CREATE DATABASE IF NOT EXISTS` 和补建表/列，需要相应权限，不能当作只读检查或正式数据库迁移方案。patient 当前 AuthClient 仍固定访问 `localhost:8081`，跨容器/跨主机拓扑未整体适配。
 
