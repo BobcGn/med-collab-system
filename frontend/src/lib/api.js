@@ -1,4 +1,4 @@
-import { getGatewayOrigin } from './runtimeConfig'
+import { getGatewayOrigin } from './runtimeConfig.js'
 
 // API 基础配置
 const GATEWAY_ORIGIN = getGatewayOrigin()

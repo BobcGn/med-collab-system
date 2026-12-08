@@ -1,5 +1,5 @@
-import { trimToEmpty } from './display'
-import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants'
+import { trimToEmpty } from './display.js'
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants.js'
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const FULL_USERNAME_PATTERN = /^(ADMIN|DR|NR|RC|USR)-.+/i

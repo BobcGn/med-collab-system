@@ -1,4 +1,4 @@
-import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants'
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants.js'
 
 export function roleLabel(role) {
   const labels = {

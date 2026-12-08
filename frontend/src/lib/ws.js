@@ -1,5 +1,5 @@
-import { authStore } from './auth'
-import { getGatewayWsOrigin } from './runtimeConfig'
+import { authStore } from './auth.js'
+import { getGatewayWsOrigin } from './runtimeConfig.js'
 
 const buildWsUrl = (origin, path) => {
   const token = authStore.getToken()

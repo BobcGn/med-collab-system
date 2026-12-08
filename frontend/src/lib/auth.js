@@ -1,5 +1,5 @@
 // 认证状态管理
-import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants'
+import { ADMIN_ROLE, DOCTOR_ROLE, NURSE_ROLE, RECEPTIONIST_ROLE } from './constants.js'
 
 const USER_KEY = 'currentUser'
 const TOKEN_KEY = 'token'
