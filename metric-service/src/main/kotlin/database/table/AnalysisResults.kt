@@ -11,7 +11,7 @@ object AnalysisResults : IdTable<String>("analysis_results") {
     val patientId = varchar("patient_id", length = 36)
     val patientName = varchar("patient_name", length = 100)
     val metrics = text("metrics")
-    val status = text("status").default("pending")
+    val status = varchar("status", 20).default("pending")
     val errorMessage = text("error_message").nullable()
     val isDeleted = bool("is_deleted").default(false)
     val createdAt = datetime("created_at").defaultExpression(CurrentDateTime)

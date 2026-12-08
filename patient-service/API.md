@@ -129,6 +129,7 @@ AuthClient 默认直接访问 `http://localhost:8081`，路由传入原 Bearer t
 | `birthDate`、`phone`、`idCard` | String? = null |
 | `department`、`attendingDoctorId` | String |
 | `attendingDoctorName` | String? = null |
+| `hospitalName` | String? = null，服务端从 auth 回填，失败回退医院 ID |
 | `allergies`、`medicalHistory`、`familyHistory`、`chiefComplaint` | String? = null |
 | `heightCm` | Int? = null |
 | `weightKg` | Float? = null |
@@ -139,23 +140,24 @@ AuthClient 默认直接访问 `http://localhost:8081`，路由传入原 Bearer t
 | `updatedAt` | String? = null |
 | `isDeleted` | Boolean = false |
 
-创建返回仓储 DTO，未补 `attendingDoctorName`；详情读取会尝试从 auth 补姓名，失败时回退医生 ID。
+创建与详情读取都会从 auth 回填 `hospitalName / attendingDoctorName`，失败时回退为医院 ID / 医生 ID。
 
 ### `PatientListItem`（所有患者列表）
 
 | 字段 | 类型 / 默认 |
 | --- | --- |
 | `id`、`hospitalId`、`patientId`、`name` | String |
+| `hospitalName` | String? = null，批量回填，失败回退医院 ID |
 | `gender` | Gender |
 | `age` | Int? = null，由出生日期和服务器当前日期计算 |
 | `department`、`attendingDoctorId` | String |
-| `attendingDoctorName` | String? = null，service 尝试补姓名，失败回退医生 ID |
+| `attendingDoctorName` | String? = null，批量回填，失败回退医生 ID |
 | `bloodType` | BloodType |
 | `status` | Status |
 | `lastVisitDate` | String? = null |
 | `createdAt` | String |
 
-列表不含完整出生日期、电话、身份证或病史。`PatientPageResponse`、`PatientSearchParams` 虽存在于 shared，但**当前路由没有使用**：不能据此要求列表返回 total，或推断通用查询支持其中全部字段。
+列表不含完整出生日期、电话、身份证或病史。`GET /patients` 使用 `PatientPageResponse { patients, total, page, size }`；其他列表端点仍返回裸 `PatientListItem[]`。`PatientSearchParams` 仍未接入路由。
 
 ### `PatientStatistics`
 
@@ -195,13 +197,13 @@ patientCount/error 的 DTO 默认均为 null，空值可能省略。此路由不
 
 ### 4.3 详情与列表（仅 JWT；非管理员收敛到本院）
 
-分页参数统一按 `toIntOrNull()` 读取：缺省或不可解析时 `page=0`、`size=20`，从第 0 页开始。没有统一页大小上限、非负校验或稳定排序；负值等可能触发仓储错误，而不是约定返回空页。除明确说明的 recent/统计排序外，不能依赖返回顺序。所有列表都是裸 `PatientListItem[]`，没有 total。
+分页参数统一按 `toIntOrNull()` 读取：缺省或不可解析时 `page=0`、`size=20`，从第 0 页开始。没有统一页大小上限、非负校验或稳定排序；负值等可能触发仓储错误，而不是约定返回空页。除明确说明的 recent/统计排序外，不能依赖返回顺序。除 `GET /patients` 返回分页对象外，其余列表都是裸 `PatientListItem[]`。
 
 | 方法与路径 | 查询参数 | 源码响应 / 真实查询行为 |
 | --- | --- | --- |
 | `GET /patients/{id}` | 无 | 200 `PatientInfo`，按记录 UUID；不存在 404；非管理员读取外院患者 403；可能读到软删除记录 |
 | `GET /patients/hospital/{hospitalId}/{patientId}` | 无 | 200 `PatientInfo`，医院+病历号精确匹配且未删除；不存在 404；非管理员访问外院 hospitalId 403 |
-| `GET /patients` | `hospitalId/department/attendingDoctorId: String?`；`status: String?`；page/size | 200 `PatientListItem[]`；非管理员强制本院（跨院 hospitalId 403）；实际过滤优先级见下文，不是多条件 AND |
+| `GET /patients` | `hospitalId/department/attendingDoctorId: String?`；`status: String?`；page/size | 200 `PatientPageResponse {patients,total,page,size}`；非管理员强制本院（跨院 hospitalId 403）；实际过滤优先级见下文，不是多条件 AND |
 | `GET /patients/hospital/{hospitalId}` | page/size | 200 `PatientListItem[]`；非管理员仅能查询本院，跨院 403 |
 | `GET /patients/department/{department}` | page/size | 200 `PatientListItem[]`；精确科室字符串；非管理员附加本院筛选 |
 | `GET /patients/doctor/{doctorId}` | page/size | 200 `PatientListItem[]`；精确主治医生 ID；非管理员附加本院筛选 |

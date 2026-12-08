@@ -149,6 +149,17 @@ sealed class UserDto {
     ) : UserDto()
 
     /**
+     * 用户分页查询响应
+     */
+    @Serializable
+    data class UserPageResponse(
+        val users: List<UserInfo>,
+        val total: Long,
+        val page: Int,
+        val size: Int
+    ) : UserDto()
+
+    /**
      * 用户登录响应数据类
      */
     @Serializable

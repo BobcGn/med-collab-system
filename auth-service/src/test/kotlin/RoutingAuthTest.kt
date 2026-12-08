@@ -214,6 +214,9 @@ class RoutingAuthTest {
         val body = response.bodyAsText()
         assertTrue(body.contains("user-doctor"))
         assertFalse(body.contains("user-other"))
+        // 标准分页响应：users 数组 + total
+        assertTrue(body.contains("\"total\":"))
+        assertTrue(body.contains("\"users\":"))
     }
 
     @Test

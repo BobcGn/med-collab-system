@@ -30,3 +30,8 @@ AuthClient 当前固定 localhost:8081，网关地址配置不会改变该依赖
 - 范围规则：非管理员读取详情限本院；列表、搜索、最近就诊、统计强制以 token 医院过滤。
 - 转移校验：新主治医生必须有效且与患者同院。
 - 列表姓名回填改为一次批量调用 auth `POST /users/batch`，消除逐条 N+1。
+
+## 2026-12 响应增强
+
+- `PatientInfo`/`PatientListItem` 增加 `hospitalName`；服务端批量从 auth 回填医院名与主治医生姓名（医生名一次 `POST /users/batch`，失败回退 ID）。
+- `GET /patients` 改为 `PatientPageResponse { patients, total, page, size }`，`total` 由同过滤条件的 count 查询得出；其他列表端点保持裸数组。

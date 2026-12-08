@@ -32,3 +32,7 @@ parent: med-collab-architecture
 - `/refresh` 拒绝已冻结用户，缺少 Authorization 返回 401。
 - `POST /resolve-account` 保持公开（登录页前置依赖），响应仅保留必要身份字段；限流仍是部署侧待办。
 - `hasPermission/canAccessUserData/canPerformAction/validateUserStatus` 为已实现未接线辅助函数，路由层以显式检查为准。
+
+## 2026-12 分页响应
+
+- `GET /users` 返回 `UserPageResponse { users, total, page, size }`，`total` 使用与列表相同的 role/hospital 过滤条件；搜索与批量接口保持不变。

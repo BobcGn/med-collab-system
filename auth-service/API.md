@@ -12,7 +12,7 @@
 - JSON 请求使用 `Content-Type: application/json`。没有统一的 `success/data` 外层：响应可以是 DTO、裸数组、Map，异常多为 `{code,message}`，刷新失败另用 `{error}`。
 - [JSON 配置](src/main/kotlin/Serialization.kt)忽略未知字段、启用宽松解析和 `coerceInputValues`，`encodeDefaults=false`。下表列出 DTO 全部字段；有默认值的响应字段可能省略，不能把声明误认为每次都会输出的键。
 - 时间字段均为 `String`：数据库日期时间和通知通常由 `LocalDateTime.toString()` 等产生，没有统一时区约定，不能假设是带 `Z` 的 UTC 时间。`updatedAt` 可为 null，仓储更新未主动维护该时间。
-- 分页返回裸 `UserInfo[]`，没有 `total/page/size` 外层；未设置页大小上限或稳定排序。未分页目录、搜索、批量接口也没有统一数量上限。
+- `GET /users` 返回 `UserPageResponse { users, total, page, size }`；搜索、批量、目录接口仍返回裸 `UserInfo[]`。未设置页大小上限或稳定排序。
 
 ### 实际认证边界
 
@@ -40,6 +40,7 @@
 | `UserRegister` | `role: String` 必填；`password: String` 必填；`fullName: String` 必填；`hospitalId: String? = null`；`deptCode: String? = null`；`username: String? = null`（接收但不用于自定义用户名） |
 | `UserLogin` | `username: String`、`password: String`，均必填 |
 | `UserUpdate` | `id: String? = null`（路由用路径 ID 覆盖）；`username/fullName/passwordHash/role/hospitalId/deptCode: String? = null`；`isFrozen: Boolean? = null` |
+| `UserPageResponse` | `users: UserInfo[]`、`total: Long`、`page: Int`、`size: Int` |
 
 注册实际规则：
 
@@ -141,7 +142,7 @@
 | `GET /users/{id}` | 路径用户 ID | 200 `UserInfo`；不存在/已删除 404；非管理员读取外院用户 403 |
 | `POST /users` | `UserRegister` | 201 `UserInfo`；仅管理员，可创建任意角色（含 admin） |
 | `POST /users/batch` | body 为裸 `String[]`，例如 `["用户ID占位"]`，不是带 userIds 键的对象 | 200 `UserInfo[]`；逐 ID 查询，遗漏失败项；非管理员结果按本院过滤 |
-| `GET /users` | `page: Int = 0`、`size: Int = 20`、`role: String?`、`hospitalId: String?`（仅管理员） | 200 `UserInfo[]`；role 精确匹配，page 从 0 开始；负 page 或 size≤0 返回空数组；非管理员强制本院，跨院参数 403 |
+| `GET /users` | `page: Int = 0`、`size: Int = 20`、`role: String?`、`hospitalId: String?`（仅管理员） | 200 `UserPageResponse`；role 精确匹配，page 从 0 开始；负 page 或 size≤0 返回空数组；非管理员强制本院，跨院参数 403 |
 | `GET /users/search` | `keyword: String` 必须出现，可为空 | 200 `UserInfo[]`；对 `fullName/hospitalId/deptCode/userSeq` 做包含式 SQL LIKE；非管理员收敛本院；无分页；缺 keyword 为普通异常，500 |
 | `GET /users/doctors/{hospitalId}/{deptCode}` | 路径医院/科室 | 200 `UserInfo[]`；验证激活医院+科室，再精确筛 `role=doctor`；非管理员查询外院 403；组织无效 400/4003 |
 | `GET /users/nurses/{hospitalId}/{deptCode}` | 同上 | 200 `UserInfo[]`；筛 `role=nurse`；组织无效 400/4003 |

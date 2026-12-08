@@ -123,6 +123,21 @@ open class AuthClient(
     }
 
     /**
+     * 获取医院名称；失败返回 null，调用方回退为医院 ID。
+     */
+    open suspend fun getHospitalName(hospitalId: String, token: String? = null): String? {
+        return try {
+            httpClient.get("$baseUrl/hospitals/$hospitalId") {
+                if (token != null) {
+                    header("Authorization", "Bearer $token")
+                }
+            }.body<dto.HospitalDto.HospitalInfo>().name
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /**
      * 检查用户是否可以访问患者数据
      * 规则：
      * 1. 管理员可以访问所有患者

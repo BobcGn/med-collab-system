@@ -13,7 +13,7 @@ object Reports : IdTable<String>("reports") {
     val reportType = varchar("report_type", length = 30)
     val filePath = varchar("file_path", length = 512).nullable()
     val fileSize = long("file_size").nullable()
-    val status = text("status").default("generating")
+    val status = varchar("status", 20).default("generating")
     val errorMessage = text("error_message").nullable()
     val isDeleted = bool("is_deleted").default(false)
     val generatedAt = datetime("generated_at").nullable()

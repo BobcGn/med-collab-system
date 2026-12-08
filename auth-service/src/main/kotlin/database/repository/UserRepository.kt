@@ -411,6 +411,20 @@ class UserRepository(
     }
 
     /**
+     * 与 findAllUsers 相同过滤条件的总数
+     */
+    suspend fun countAllUsers(role: String? = null, hospitalId: String? = null): Long {
+        return transaction {
+            UserEntity.find {
+                var condition = Users.isDeleted eq false
+                if (role != null) condition = condition and (Users.role eq role)
+                if (hospitalId != null) condition = condition and (Users.hospitalId eq hospitalId)
+                condition
+            }.count()
+        }
+    }
+
+    /**
      * 搜索用户
      * @param keyword 搜索关键词（用户名或姓名）
      * @return List<UserDto.UserInfo>

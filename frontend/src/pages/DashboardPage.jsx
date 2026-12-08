@@ -4,7 +4,6 @@ import { authApi, patientApi } from '../lib/api'
 import { useRouter } from '../lib/routeContext'
 import { useAuthState } from '../hooks/useAuthState'
 import { useNotificationsSnapshot } from '../hooks/useNotificationsSnapshot'
-import { parseCollectionResponse } from '../lib/collection'
 import { roleLabel } from '../lib/display'
 import { ADMIN_ROLE } from '../lib/constants'
 
@@ -28,18 +27,18 @@ export default function DashboardPage() {
       const failures = []
 
       const tasks = [
-        patientApi.getPatients({ page: 0, size: 1000 })
+        patientApi.getStatistics()
           .then((result) => {
-            next.patients = Array.isArray(result) ? result.length : parseCollectionResponse(result, 'patients', 1000).total
+            next.patients = result?.total ?? 0
           })
           .catch((err) => failures.push(err)),
       ]
 
       if (isAdmin) {
         tasks.push(
-          authApi.getAllUsers({ page: 0, size: 1000 })
+          authApi.getUserStatistics()
             .then((result) => {
-              next.users = Array.isArray(result) ? result.length : parseCollectionResponse(result, 'users', 1000).total
+              next.users = result?.total ?? 0
             })
             .catch((err) => failures.push(err)),
           authApi.getAllHospitals()
