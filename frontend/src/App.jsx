@@ -23,6 +23,7 @@ import {
   Pagination,
   Popconfirm,
   Radio,
+  Result,
   Row,
   Select,
   Space,
@@ -79,6 +80,7 @@ import {
 } from './components/shared'
 import { PatientTable, buildPatientColumns } from './components/PatientTable'
 import { usePagedPatients } from './hooks/usePagedPatients'
+import { MissingContextGuard } from './components/MissingContextGuard'
 import {
   resolveDepartmentLabel,
   resolveDoctorLabel,
@@ -167,9 +169,10 @@ function AppRoot() {
   const requiredRoles = route.requiredRole
     ? (Array.isArray(route.requiredRole) ? route.requiredRole : [route.requiredRole])
     : []
-  if (!redirectTarget && requiredRoles.length && !requiredRoles.includes(auth.user?.role)) {
-    redirectTarget = '/dashboard'
-  }
+  const isForbidden = !redirectTarget
+    && requiredRoles.length > 0
+    && auth.isAuthenticated
+    && !requiredRoles.includes(auth.user?.role)
 
   useEffect(() => {
     if (redirectTarget) {
@@ -194,7 +197,9 @@ function AppRoot() {
   return (
     <AppShell>
       <Suspense fallback={<Spin className="state-block" />}>
-        <PageComponent key={fullPath} />
+        {isForbidden
+          ? <ForbiddenPage key={fullPath} pathname={pathname} />
+          : <PageComponent key={fullPath} />}
       </Suspense>
     </AppShell>
   )
@@ -2718,6 +2723,8 @@ function PatientManagePage() {
   const [searchKeyword, setSearchKeyword] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
   const [modal, setModal] = useState({ type: '', payload: null })
+  const [doctorList, setDoctorList] = useState([])
+  const [doctorListError, setDoctorListError] = useState('')
 
   const {
     patients,
@@ -2728,6 +2735,46 @@ function PatientManagePage() {
     searchPatients,
     setError,
   } = usePagedPatients({ statusFilter })
+
+  const watchedHospitalId = Form.useWatch('hospitalId', form)
+  const watchedDepartment = Form.useWatch('department', form)
+
+  const attendingDoctorOptions = useMemo(
+    () => toDoctorOptions(doctorList),
+    [doctorList],
+  )
+
+  useEffect(() => {
+    const hospitalId = watchedHospitalId || currentHospital?.id || ''
+    const department = watchedDepartment || currentDoctor?.deptCode || ''
+
+    if (!hospitalId || !department) {
+      setDoctorList([])
+      setDoctorListError('')
+      return undefined
+    }
+
+    let active = true
+    setDoctorListError('')
+
+    authApi.getDepartmentDoctors(hospitalId, department)
+      .then((result) => {
+        if (active) {
+          setDoctorList(Array.isArray(result) ? result : [])
+        }
+      })
+      .catch((fetchError) => {
+        if (active) {
+          setDoctorList([])
+          setDoctorListError('主治医生列表加载失败，请检查医院与科室后重试。')
+          console.error('加载主治医生列表失败:', fetchError)
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [watchedHospitalId, watchedDepartment, currentHospital?.id, currentDoctor?.deptCode])
 
   useEffect(() => {
     const action = searchParams.get('action')
@@ -2840,7 +2887,12 @@ function PatientManagePage() {
       const snapshotUser = authStore.getCurrentUser() || {}
       const hospitalId = (values.hospitalId || currentHospital?.id || snapshotUser.hospitalId || '').trim()
       const department = (values.department || currentDoctor?.deptCode || snapshotUser.deptCode || '').trim()
-      const attendingDoctorId = (values.attendingDoctorId || values.doctorId || currentDoctor?.id || snapshotUser.id || '').trim()
+      const attendingDoctorId = (
+        values.doctorId
+        || values.attendingDoctorId
+        || (auth.user?.role === 'doctor' ? currentDoctor?.id : '')
+        || ''
+      ).trim()
 
       if (!hospitalId) {
         throw new Error('无法确定所属医院，请重新登录后再试。')
@@ -3052,8 +3104,20 @@ function PatientManagePage() {
             <Form.Item label="科室">
               <Input value={currentDoctor?.deptName || currentDoctor?.deptCode || form.getFieldValue('department') || ''} readOnly />
             </Form.Item>
-            <Form.Item label="主治医生">
-              <Input value={currentDoctor?.realName || form.getFieldValue('attendingDoctorName') || '医生'} readOnly />
+            <Form.Item
+              name="doctorId"
+              label="主治医生"
+              rules={[{ required: true, message: '请选择主治医生' }]}
+              extra={doctorListError || undefined}
+              validateStatus={doctorListError ? 'warning' : undefined}
+            >
+              <Select
+                placeholder={attendingDoctorOptions.length ? '请选择主治医生' : '当前科室暂无可选医生'}
+                options={attendingDoctorOptions}
+                showSearch
+                optionFilterProp="label"
+                notFoundContent="当前科室暂无可选医生"
+              />
             </Form.Item>
           </div>
 
@@ -3466,7 +3530,8 @@ function AnalysisResultDetailPage() {
   const { goBack, location } = useRouter()
   const query = new URLSearchParams(location.search)
   const patientId = query.get('patientId') || ''
-  const patientName = query.get('patientName') || '未知患者'
+  const patientName = query.get('patientName') || ''
+  const hasContext = Boolean(patientId || patientName)
   const [patient, setPatient] = useState(null)
   const [results, setResults] = useState([])
   const [loading, setLoading] = useState(false)
@@ -3478,6 +3543,10 @@ function AnalysisResultDetailPage() {
   const pageSize = 5
 
   useEffect(() => {
+    if (!hasContext) {
+      return undefined
+    }
+
     let active = true
 
     const loadData = async () => {
@@ -3486,7 +3555,7 @@ function AnalysisResultDetailPage() {
       try {
         const [patientResult, analysisResult] = await Promise.all([
           patientId ? patientApi.getPatientById(patientId).catch(() => null) : Promise.resolve(null),
-          metricApi.getAnalysisResultsByPatientName(patientName),
+          patientName ? metricApi.getAnalysisResultsByPatientName(patientName) : Promise.resolve([]),
         ])
 
         if (!active) {
@@ -3526,6 +3595,15 @@ function AnalysisResultDetailPage() {
 
   const pagedResults = filteredResults.slice(page * pageSize, page * pageSize + pageSize)
   const totalPages = Math.max(1, Math.ceil(filteredResults.length / pageSize))
+
+  if (!hasContext) {
+    return (
+      <MissingContextGuard
+        message="缺少患者信息，无法加载分析结果"
+        detail="分析结果详情需要通过患者进入，请从患者列表选择患者后重试。"
+      />
+    )
+  }
 
   return (
     <div className="page-grid">
@@ -3696,7 +3774,8 @@ function ReportListPage() {
   const { message } = AntApp.useApp()
   const { goBack, location } = useRouter()
   const query = new URLSearchParams(location.search)
-  const patientName = query.get('patientName') || '未知患者'
+  const patientName = query.get('patientName') || ''
+  const hasContext = Boolean(patientName)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -3707,6 +3786,10 @@ function ReportListPage() {
   const pageSize = 5
 
   useEffect(() => {
+    if (!hasContext) {
+      return undefined
+    }
+
     let active = true
     setLoading(true)
     metricApi.getReportsByPatientName(patientName)
@@ -3786,6 +3869,15 @@ function ReportListPage() {
     } finally {
       setActiveReportId('')
     }
+  }
+
+  if (!hasContext) {
+    return (
+      <MissingContextGuard
+        message="缺少患者信息，无法加载报表"
+        detail="报表列表需要通过患者进入，请从患者列表选择患者后重试。"
+      />
+    )
   }
 
   return (
@@ -3878,7 +3970,8 @@ function MedicalImageChatPage() {
   const { goBack, location, navigate } = useRouter()
   const query = new URLSearchParams(location.search)
   const patientId = query.get('patientId') || ''
-  const patientName = query.get('patientName') || '未知患者'
+  const patientName = query.get('patientName') || ''
+  const hasContext = Boolean(patientId || patientName)
   const [messages, setMessages] = useState([])
   const [inputMessage, setInputMessage] = useState('')
   const [loading, setLoading] = useState(false)
@@ -4772,6 +4865,15 @@ function MedicalImageChatPage() {
   const hasConfirmedResult = Boolean(getConfirmedResultMessage())
   const isGeneratingAnyReport = Boolean(generatingReportMessageId)
 
+  if (!hasContext) {
+    return (
+      <MissingContextGuard
+        message="缺少患者信息，无法开始影像分析"
+        detail="影像分析会话必须绑定到具体患者，请从患者列表选择患者后重试。"
+      />
+    )
+  }
+
   return (
     <section className="chat-page">
       <div className="chat-topbar">
@@ -5150,6 +5252,25 @@ function MedicalImageChatPage() {
         </button>
       </div>
     </section>
+  )
+}
+
+function ForbiddenPage({ pathname }) {
+  const { navigate } = useRouter()
+  const auth = useAuthState()
+
+  return (
+    <Result
+      status="403"
+      title="无权访问该页面"
+      subTitle={`当前角色（${roleLabel(auth.user?.role)}）没有访问 ${pathname || '该页面'} 的权限。`}
+      extra={(
+        <Space>
+          <Button type="primary" onClick={() => navigate('/dashboard')}>返回工作台</Button>
+          <Button onClick={() => navigate('/help')}>查看帮助</Button>
+        </Space>
+      )}
+    />
   )
 }
 
