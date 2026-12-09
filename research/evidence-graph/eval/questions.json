@@ -1,0 +1,197 @@
+{
+  "description": "Audit-style gold questions over the research evidence graph. Answers are node ids.",
+  "questions": [
+    {
+      "id": "Q1",
+      "question": "C6 封存测试结论由哪些证据文件支撑",
+      "seeds": ["claim:C6"],
+      "expected": ["claim:C6"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md",
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+      ]
+    },
+    {
+      "id": "Q2",
+      "question": "E3 seed42 训练 run 在哪个数据划分上评测",
+      "seeds": ["run:E3-seed42"],
+      "expected": ["run:E3-seed42", "split:BUS-BRA:test:358a8a8bd19404fa"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        ".data/moe-unet/prepared-busbra/preparation-summary.json"
+      ]
+    },
+    {
+      "id": "Q3",
+      "question": "哪些评测来自 BUSI 的 augmented 模型包",
+      "seeds": [
+        "bundle:797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      ],
+      "expected": [
+        "run:busi-augmented",
+        "eval:BUSI:unet---augmentation---bfs"
+      ],
+      "evidence": [
+        "segmentation-service/var/coursework/results/summary.json",
+        "segmentation-service/var/coursework/validation-selection.json"
+      ]
+    },
+    {
+      "id": "Q4",
+      "question": "BUSI 训练 run 使用了哪些数据划分",
+      "seeds": ["run:busi-augmented"],
+      "expected": ["split:BUSI:test:f9712deabf50a408"],
+      "evidence": [
+        "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "segmentation-service/var/coursework/curated-v1/curation.json"
+      ]
+    },
+    {
+      "id": "Q5",
+      "question": "课程科研报告的用途条款约束了哪些服务端点",
+      "seeds": ["policy:2.4"],
+      "expected": [
+        "endpoint:segmentation-service:POST:/api/v1/research/segment",
+        "endpoint:segmentation-service:GET:/api/v1/models/current"
+      ],
+      "evidence": [
+        "docs/hospital-ai-boundary-policy.md",
+        "segmentation-service/API.md"
+      ]
+    },
+    {
+      "id": "Q6",
+      "question": "失败阶段条款约束了哪些分割端点",
+      "seeds": ["policy:4.4"],
+      "expected": [
+        "endpoint:segmentation-service:POST:/api/v1/segment",
+        "endpoint:segmentation-service:POST:/api/v1/segment/batch",
+        "endpoint:segmentation-service:POST:/api/v1/research/segment"
+      ],
+      "evidence": [
+        "docs/hospital-ai-boundary-policy.md",
+        "segmentation-service/API.md"
+      ]
+    },
+    {
+      "id": "Q7",
+      "question": "C19 的证据文件是否包含研究规格",
+      "seeds": ["claim:C19"],
+      "expected": ["claim:C19"],
+      "evidence": [
+        "research/moe-unet/SPEC.md",
+        "research/moe-unet/experiment-protocol.md"
+      ]
+    },
+    {
+      "id": "Q8",
+      "question": "C21 冻结来源结论指向哪些证据",
+      "seeds": ["claim:C21"],
+      "expected": ["claim:C21"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/frozen-protocol.json",
+        ".data/moe-unet/runs/busbra-controlled-v1/training-source-snapshot.json"
+      ]
+    },
+    {
+      "id": "Q9",
+      "question": "E0 seed42 的实验产物链",
+      "seeds": ["run:E0-seed42"],
+      "expected": ["run:E0-seed42"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+      ]
+    },
+    {
+      "id": "Q10",
+      "question": "BUS-BRA 数据集节点关联的划分",
+      "seeds": ["dataset:BUS-BRA:f218d0f10b0aeeb1"],
+      "expected": ["dataset:BUS-BRA:f218d0f10b0aeeb1"],
+      "evidence": ["BUSBRA/bus_data.csv"]
+    },
+    {
+      "id": "Q11",
+      "question": "C2 划分结论的证据",
+      "seeds": ["claim:C2"],
+      "expected": ["claim:C2"],
+      "evidence": [".data/moe-unet/prepared-busbra/preparation-summary.json"]
+    },
+    {
+      "id": "Q12",
+      "question": "C14 BFS 收益结论的证据",
+      "seeds": ["claim:C14"],
+      "expected": ["claim:C14"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md",
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md"
+      ]
+    },
+    {
+      "id": "Q13",
+      "question": "plain 模型包的训练 run",
+      "seeds": ["run:busi-plain"],
+      "expected": ["run:busi-plain", "split:BUSI:train:f9712deabf50a408"],
+      "evidence": [
+        "segmentation-service/var/coursework/plain/best_model/manifest.json"
+      ]
+    },
+    {
+      "id": "Q14",
+      "question": "Otsu 基线的评测属于哪个运行",
+      "seeds": ["eval:BUSI:otsu"],
+      "expected": ["eval:BUSI:otsu"],
+      "evidence": ["segmentation-service/var/coursework/results/summary.json"]
+    },
+    {
+      "id": "Q15",
+      "question": "C10 路由主导性结论的证据",
+      "seeds": ["claim:C10"],
+      "expected": ["claim:C10"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+      ]
+    },
+    {
+      "id": "Q16",
+      "question": "C15 机制干预结论的证据",
+      "seeds": ["claim:C15"],
+      "expected": ["claim:C15"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md",
+        ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv"
+      ]
+    },
+    {
+      "id": "Q17",
+      "question": "BUSI 清理数据集节点与原始记录的关系",
+      "seeds": ["dataset:BUSI:curation"],
+      "expected": ["dataset:BUSI:curation"],
+      "evidence": ["segmentation-service/var/coursework/curated-v1/curation.json"]
+    },
+    {
+      "id": "Q18",
+      "question": "E3 seed42 的 raw 与 bfs 变体评测",
+      "seeds": ["run:E3-seed42"],
+      "expected": ["eval:E3-seed42:raw"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+      ]
+    },
+    {
+      "id": "Q19",
+      "question": "C6 与 C14 是否共享同一份评测报告",
+      "seeds": ["claim:C6", "claim:C14"],
+      "expected": ["claim:C6", "claim:C14"],
+      "evidence": [
+        ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md"
+      ]
+    },
+    {
+      "id": "Q20",
+      "question": "BUS-BRA test 划分的证据来源",
+      "seeds": ["split:BUS-BRA:test:358a8a8bd19404fa"],
+      "expected": ["split:BUS-BRA:test:358a8a8bd19404fa"],
+      "evidence": [".data/moe-unet/prepared-busbra/preparation-summary.json"]
+    }
+  ]
+}

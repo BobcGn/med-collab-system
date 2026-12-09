@@ -1,0 +1,4569 @@
+{
+  "edges": [
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "relation": "BUILT_FROM",
+      "source": "bundle:2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb",
+      "target": "run:busi-plain"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training",
+        "file": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      },
+      "relation": "BUILT_FROM",
+      "source": "bundle:797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c",
+      "target": "run:busi-augmented"
+    },
+    {
+      "attributes": {
+        "limitations": "公开 Case ≠ 患者身份审计；无空 GT ⇒ 空标注误检率 N/A",
+        "location": "1875 对；1064 Case；无空 GT"
+      },
+      "provenance": {
+        "anchor": "line:11",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C1",
+      "target": "evidence:research/moe-unet/dataset-protocol.md"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不称硬 one-hot 塌缩；也不因 collapse_warning=false 称无主导",
+        "location": "见路由表"
+      },
+      "provenance": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C10",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "共享 decoder 的诊断性消融，不是独立训练/校准模型；不赋医学职责",
+        "location": "逐 seed 表"
+      },
+      "provenance": {
+        "anchor": "line:21",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C11",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "几何代理不是临床复杂度；样本量有限；无分层显著性",
+        "location": "E3−E0：large +.026822、middle +.015087、small +.002046、complex +.027525、ordinary +.012044"
+      },
+      "provenance": {
+        "anchor": "line:22",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C12",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "几何代理不是临床复杂度；样本量有限；无分层显著性",
+        "location": "E3−E0：large +.026822、middle +.015087、small +.002046、complex +.027525、ordinary +.012044"
+      },
+      "provenance": {
+        "anchor": "line:22",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C12",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md"
+    },
+    {
+      "attributes": {
+        "limitations": "有限分母；单空失败以 null 计并单列；不能把有限均值当全队列",
+        "location": "见分层层"
+      },
+      "provenance": {
+        "anchor": "line:23",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C13",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "有限分母；单空失败以 null 计并单列；不能把有限均值当全队列",
+        "location": "见分层层"
+      },
+      "provenance": {
+        "anchor": "line:23",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C13",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md"
+    },
+    {
+      "attributes": {
+        "limitations": "阈值仅由 val 选择；不是沿用旧 1024；不掩盖失败",
+        "location": "+0.0083 个百分点；逐 seed 失败"
+      },
+      "provenance": {
+        "anchor": "line:24",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C14",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "阈值仅由 val 选择；不是沿用旧 1024；不掩盖失败",
+        "location": "+0.0083 个百分点；逐 seed 失败"
+      },
+      "provenance": {
+        "anchor": "line:24",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C14",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md"
+    },
+    {
+      "attributes": {
+        "limitations": "事后探索；区间为 Case Bootstrap，不覆盖训练 seed；I4 只是一个预定静态向量",
+        "location": "Case 等权 raw Dice"
+      },
+      "provenance": {
+        "anchor": "line:25",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C15",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "事后探索；区间为 Case Bootstrap，不覆盖训练 seed；I4 只是一个预定静态向量",
+        "location": "Case 等权 raw Dice"
+      },
+      "provenance": {
+        "anchor": "line:25",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C15",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv"
+    },
+    {
+      "attributes": {
+        "limitations": "C 依赖不等于医学知识；E2 也依赖 C，说明不能只归因 Router",
+        "location": "三 run 平均"
+      },
+      "provenance": {
+        "anchor": "line:26",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C16",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv"
+    },
+    {
+      "attributes": {
+        "limitations": "点差仍负但不当成确认性发现；B 区间跨 0",
+        "location": "三 run 平均"
+      },
+      "provenance": {
+        "anchor": "line:27",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C17",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv"
+    },
+    {
+      "attributes": {
+        "limitations": "仅统计关联；面积/周长 ρ=0.922，存在混杂；不写因果或医学分工",
+        "location": "159 Case，固定三 seed 平均"
+      },
+      "provenance": {
+        "anchor": "line:28",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C18",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "禁止写“外部验证”“临床准确率”“可直接部署”",
+        "location": "封存选择 SHA `2143e427…4374`"
+      },
+      "provenance": {
+        "anchor": "line:29",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C19",
+      "target": "evidence:research/moe-unet/SPEC.md"
+    },
+    {
+      "attributes": {
+        "limitations": "禁止写“外部验证”“临床准确率”“可直接部署”",
+        "location": "封存选择 SHA `2143e427…4374`"
+      },
+      "provenance": {
+        "anchor": "line:29",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C19",
+      "target": "evidence:research/moe-unet/experiment-protocol.md"
+    },
+    {
+      "attributes": {
+        "limitations": "内部 Case 划分，不是外部队列；Case 分组不验证临床身份",
+        "location": "train 1307 图/746 Case；val 281/159；test 287/159"
+      },
+      "provenance": {
+        "anchor": "line:12",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C2",
+      "target": "evidence:.data/moe-unet/prepared-busbra/preparation-summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "最大预算相同但实际轮数不同（E1/E2 seed42 为 28 轮）",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:30",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C20",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/suite.json"
+    },
+    {
+      "attributes": {
+        "limitations": "最大预算相同但实际轮数不同（E1/E2 seed42 为 28 轮）",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:30",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C20",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/training-summary.md"
+    },
+    {
+      "attributes": {
+        "limitations": "哈希是完整性追踪，不是签名或临床认证",
+        "location": "完整哈希见复现节"
+      },
+      "provenance": {
+        "anchor": "line:31",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C21",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/frozen-protocol.json"
+    },
+    {
+      "attributes": {
+        "limitations": "哈希是完整性追踪，不是签名或临床认证",
+        "location": "完整哈希见复现节"
+      },
+      "provenance": {
+        "anchor": "line:31",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C21",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/training-source-snapshot.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不挑成功图；逐图 CSV/NPZ 保留",
+        "location": "重复模型运行记录，不是 3 个独立患者"
+      },
+      "provenance": {
+        "anchor": "line:32",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C22",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md"
+    },
+    {
+      "attributes": {
+        "limitations": "不得声称官方划分无泄漏或已修复",
+        "location": "5 折/10 折交叉计数见 preflight"
+      },
+      "provenance": {
+        "anchor": "line:13",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C3",
+      "target": "evidence:research/moe-unet/dataset-protocol.md"
+    },
+    {
+      "attributes": {
+        "limitations": "不得声称可重新复算逐图结果",
+        "location": "逐项布尔标注"
+      },
+      "provenance": {
+        "anchor": "line:40",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C30",
+      "target": "evidence:research/moe-unet/report/artifact-status.md"
+    },
+    {
+      "attributes": {
+        "limitations": "只覆盖 seed42 的 E2/E3，不能推广为 12-run 整体可复现",
+        "location": "差值全为 0"
+      },
+      "provenance": {
+        "anchor": "line:41",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C31",
+      "target": "evidence:research/moe-unet/report/reproduction-2026-12-09.md"
+    },
+    {
+      "attributes": {
+        "limitations": "划分、逐文件哈希与病理计数一致；不得声称清单哈希可复用",
+        "location": "`ea6959eb…` vs `358a8a8b…`"
+      },
+      "provenance": {
+        "anchor": "line:43",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C33",
+      "target": "evidence:.data/moe-unet/prepared-busbra-2026-12-09/manifest.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E3 多 16,515（约 0.205%）；不是完全等参数",
+        "location": "见资源表"
+      },
+      "provenance": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C4",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "验证集参与选择，不是独立测试",
+        "location": "均值，3 seed"
+      },
+      "provenance": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C5",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/training-summary.md"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md"
+    },
+    {
+      "attributes": {
+        "limitations": "n=3；不是 861 个独立病例；无显著性检验",
+        "location": "3 seed 均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C6",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "**一胜两负**；禁止写“稳定优于固定平均”或“显著提升”",
+        "location": "逐 seed 与均值"
+      },
+      "provenance": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C7",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "不能把相对 E0 的全部收益归因于路由",
+        "location": "逐 seed"
+      },
+      "provenance": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C8",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json"
+    },
+    {
+      "attributes": {
+        "limitations": "E2−E1 支持多分支相对容量对照的描述性收益，非医学语义",
+        "location": "均值±样本 SD"
+      },
+      "provenance": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "relation": "SUPPORTED_BY",
+      "source": "claim:C9",
+      "target": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "line:70",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "relation": "CONSTRAINS",
+      "source": "policy:2.4",
+      "target": "endpoint:segmentation-service:GET:/api/v1/models/current"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "line:70",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "relation": "CONSTRAINS",
+      "source": "policy:2.4",
+      "target": "endpoint:segmentation-service:POST:/api/v1/research/segment"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "line:106",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "relation": "CONSTRAINS",
+      "source": "policy:4.3",
+      "target": "endpoint:segmentation-service:POST:/api/v1/segment"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "line:114",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "relation": "CONSTRAINS",
+      "source": "policy:4.4",
+      "target": "endpoint:segmentation-service:POST:/api/v1/research/segment"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "line:114",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "relation": "CONSTRAINS",
+      "source": "policy:4.4",
+      "target": "endpoint:segmentation-service:POST:/api/v1/segment"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "line:114",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "relation": "CONSTRAINS",
+      "source": "policy:4.4",
+      "target": "endpoint:segmentation-service:POST:/api/v1/segment/batch"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E0-seed42",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E0-seed42",
+      "target": "eval:E0-seed42:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E0-seed42",
+      "target": "eval:E0-seed42:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E0-seed43",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E0-seed43",
+      "target": "eval:E0-seed43:bfs_16"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E0-seed43",
+      "target": "eval:E0-seed43:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E0-seed44",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E0-seed44",
+      "target": "eval:E0-seed44:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E0-seed44",
+      "target": "eval:E0-seed44:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E1-seed42",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E1-seed42",
+      "target": "eval:E1-seed42:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E1-seed42",
+      "target": "eval:E1-seed42:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E1-seed43",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E1-seed43",
+      "target": "eval:E1-seed43:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E1-seed43",
+      "target": "eval:E1-seed43:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E1-seed44",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E1-seed44",
+      "target": "eval:E1-seed44:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E1-seed44",
+      "target": "eval:E1-seed44:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E2-seed42",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E2-seed42",
+      "target": "eval:E2-seed42:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E2-seed42",
+      "target": "eval:E2-seed42:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E2-seed43",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E2-seed43",
+      "target": "eval:E2-seed43:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E2-seed43",
+      "target": "eval:E2-seed43:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E2-seed44",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E2-seed44",
+      "target": "eval:E2-seed44:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E2-seed44",
+      "target": "eval:E2-seed44:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E3-seed42",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E3-seed42",
+      "target": "eval:E3-seed42:bfs_64"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E3-seed42",
+      "target": "eval:E3-seed42:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E3-seed43",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E3-seed43",
+      "target": "eval:E3-seed43:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E3-seed43",
+      "target": "eval:E3-seed43:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "EVALUATED_ON",
+      "source": "run:E3-seed44",
+      "target": "split:BUS-BRA:test:358a8a8bd19404fa"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E3-seed44",
+      "target": "eval:E3-seed44:bfs_256"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/runs",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:E3-seed44",
+      "target": "eval:E3-seed44:raw"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/rows/0",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:busi-augmented",
+      "target": "eval:BUSI:otsu"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/rows/2",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:busi-augmented",
+      "target": "eval:BUSI:unet---augmentation"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/rows/3",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:busi-augmented",
+      "target": "eval:BUSI:unet---augmentation---bfs"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/rows/1",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:busi-augmented",
+      "target": "eval:BUSI:unet-baseline"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/rows/4",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "relation": "HAS_EVALUATION",
+      "source": "run:busi-augmented",
+      "target": "eval:BUSI:unet-baseline---bfs--additional-control"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      },
+      "relation": "TRAINED_ON",
+      "source": "run:busi-augmented",
+      "target": "split:BUSI:test:f9712deabf50a408"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      },
+      "relation": "TRAINED_ON",
+      "source": "run:busi-augmented",
+      "target": "split:BUSI:train:f9712deabf50a408"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      },
+      "relation": "TRAINED_ON",
+      "source": "run:busi-augmented",
+      "target": "split:BUSI:val:f9712deabf50a408"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "relation": "TRAINED_ON",
+      "source": "run:busi-plain",
+      "target": "split:BUSI:test:f9712deabf50a408"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "relation": "TRAINED_ON",
+      "source": "run:busi-plain",
+      "target": "split:BUSI:train:f9712deabf50a408"
+    },
+    {
+      "attributes": {},
+      "provenance": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "relation": "TRAINED_ON",
+      "source": "run:busi-plain",
+      "target": "split:BUSI:val:f9712deabf50a408"
+    }
+  ],
+  "nodes": [
+    {
+      "attributes": {
+        "architecture": "unet2d_v1",
+        "base_channels": 32,
+        "bundle_path": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "input_height": 256,
+        "input_width": 256,
+        "intended_use": "research",
+        "manifest_sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb",
+        "supported_image_types": "ULTRASOUND",
+        "threshold": 0.5,
+        "weights_file": "weights-a5a65e07faff6e96.pt",
+        "weights_sha256": "a5a65e07faff6e96cbdbfb5440c0cefe36d29f2403a7924b252d669f28090407"
+      },
+      "id": "bundle:2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb",
+      "label": "unet2d_v1 (plain)",
+      "source": {
+        "anchor": "pointer:/architecture",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "type": "ModelBundle"
+    },
+    {
+      "attributes": {
+        "architecture": "unet2d_v1",
+        "base_channels": 32,
+        "bundle_path": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "input_height": 256,
+        "input_width": 256,
+        "intended_use": "research",
+        "manifest_sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c",
+        "supported_image_types": "ULTRASOUND",
+        "threshold": 0.5,
+        "weights_file": "weights-b3e7d0485557007e.pt",
+        "weights_sha256": "b3e7d0485557007e75814466ecfbce9d77c2fc543b75be749e13db872778b82b"
+      },
+      "id": "bundle:797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c",
+      "label": "unet2d_v1 (augmented)",
+      "source": {
+        "anchor": "pointer:/architecture",
+        "file": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      },
+      "type": "ModelBundle"
+    },
+    {
+      "attributes": {
+        "claim_id": "C1",
+        "summary": "BUS-BRA v1.0 含 1875 对图/掩码、1064 个公开 Case，无空 GT"
+      },
+      "id": "claim:C1",
+      "label": "C1",
+      "source": {
+        "anchor": "line:11",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C10",
+        "summary": "E3 三种子 test argmax 全部为专家 3；平均权重 seed42 [.219,.244,.537]、43 [.181,.093,.726]、44 [.179,.192,.629]"
+      },
+      "id": "claim:C10",
+      "label": "C10",
+      "source": {
+        "anchor": "line:20",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C11",
+        "summary": "E3 三专家经共享 decoder 独立解码的 test Dice"
+      },
+      "id": "claim:C11",
+      "label": "C11",
+      "source": {
+        "anchor": "line:21",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C12",
+        "summary": "几何分层"
+      },
+      "id": "claim:C12",
+      "label": "C12",
+      "source": {
+        "anchor": "line:22",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C13",
+        "summary": "HD95 并非全面改善"
+      },
+      "id": "claim:C13",
+      "label": "C13",
+      "source": {
+        "anchor": "line:23",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C14",
+        "summary": "BFS 收益很小且引入失败"
+      },
+      "id": "claim:C14",
+      "label": "C14",
+      "source": {
+        "anchor": "line:24",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C15",
+        "summary": "机制干预"
+      },
+      "id": "claim:C15",
+      "label": "C15",
+      "source": {
+        "anchor": "line:25",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C16",
+        "summary": "E3 对专家 3（C）路径依赖强，残差 RMS 匹配不能挽救移除损失"
+      },
+      "id": "claim:C16",
+      "label": "C16",
+      "source": {
+        "anchor": "line:26",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C17",
+        "summary": "A/B 的常规移除损失多被残差幅值控制衰减"
+      },
+      "id": "claim:C17",
+      "label": "C17",
+      "source": {
+        "anchor": "line:27",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C18",
+        "summary": "路由权重与面积的统计关联 ρ=0.225，95% 边际区间 [0.074,0.367]"
+      },
+      "id": "claim:C18",
+      "label": "C18",
+      "source": {
+        "anchor": "line:28",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C19",
+        "summary": "无外部验证、无患者身份审计、无临床有效性；Test 已封存且未用于调参"
+      },
+      "id": "claim:C19",
+      "label": "C19",
+      "source": {
+        "anchor": "line:29",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C2",
+        "summary": "固定 seed42、按 Case 分组划分 70/15/15"
+      },
+      "id": "claim:C2",
+      "label": "C2",
+      "source": {
+        "anchor": "line:12",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C20",
+        "summary": "训练资源"
+      },
+      "id": "claim:C20",
+      "label": "C20",
+      "source": {
+        "anchor": "line:30",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C21",
+        "summary": "冻结来源"
+      },
+      "id": "claim:C21",
+      "label": "C21",
+      "source": {
+        "anchor": "line:31",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C22",
+        "summary": "BFS 失败代价"
+      },
+      "id": "claim:C22",
+      "label": "C22",
+      "source": {
+        "anchor": "line:32",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C23",
+        "summary": "分隔服务已具备模型包契约、原尺寸推理、BFS 与质量门禁；PASS 不等于临床效度"
+      },
+      "id": "claim:C23",
+      "label": "C23",
+      "source": {
+        "anchor": "line:33",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C24",
+        "summary": "BUSI 研究包可加载且权重哈希可校验；训练清单路径失效不影响加载"
+      },
+      "id": "claim:C24",
+      "label": "C24",
+      "source": {
+        "anchor": "line:34",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C25",
+        "summary": "证据图谱当前 123 节点 / 86 边，覆盖 12 个训练 run、29 个评测、C1–C22"
+      },
+      "id": "claim:C25",
+      "label": "C25",
+      "source": {
+        "anchor": "line:35",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C26",
+        "summary": "图谱每个节点与边都带文件路径 + 锚点 + SHA-256；缺失或漂移即构建失败"
+      },
+      "id": "claim:C26",
+      "label": "C26",
+      "source": {
+        "anchor": "line:36",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C27",
+        "summary": "检索评测"
+      },
+      "id": "claim:C27",
+      "label": "C27",
+      "source": {
+        "anchor": "line:37",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C28",
+        "summary": "图谱不摄入身份字段，且不可表达诊断/风险/良恶性/治疗/患者关系"
+      },
+      "id": "claim:C28",
+      "label": "C28",
+      "source": {
+        "anchor": "line:38",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C29",
+        "summary": "运行数据未接入"
+      },
+      "id": "claim:C29",
+      "label": "C29",
+      "source": {
+        "anchor": "line:39",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C3",
+        "summary": "官方 `valid_*` 存在 Case 交叉，本研究不复用"
+      },
+      "id": "claim:C3",
+      "label": "C3",
+      "source": {
+        "anchor": "line:13",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C30",
+        "summary": "MoE 12 个 checkpoint、3444 份逐图 NPZ、E3 模型包 manifest 已丢失；报告数值来自留存冻结汇总"
+      },
+      "id": "claim:C30",
+      "label": "C30",
+      "source": {
+        "anchor": "line:40",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C31",
+        "summary": "seed42 的 E2/E3 独立重训在 val 与 test 上与冻结记录的 Dice/IoU/Precision/Recall/HD95 逐位相同"
+      },
+      "id": "claim:C31",
+      "label": "C31",
+      "source": {
+        "anchor": "line:41",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C32",
+        "summary": "重训 BFS 阈值选择复现冻结结果"
+      },
+      "id": "claim:C32",
+      "label": "C32",
+      "source": {
+        "anchor": "line:42",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C33",
+        "summary": "重训数据清单 SHA 与冻结值不同，原因是清单内嵌数据副本绝对路径"
+      },
+      "id": "claim:C33",
+      "label": "C33",
+      "source": {
+        "anchor": "line:43",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C4",
+        "summary": "四组参数量"
+      },
+      "id": "claim:C4",
+      "label": "C4",
+      "source": {
+        "anchor": "line:14",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C5",
+        "summary": "验证集（281 图）raw macro Dice"
+      },
+      "id": "claim:C5",
+      "label": "C5",
+      "source": {
+        "anchor": "line:15",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C6",
+        "summary": "封存 test（287 图）raw macro Dice"
+      },
+      "id": "claim:C6",
+      "label": "C6",
+      "source": {
+        "anchor": "line:16",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C7",
+        "summary": "E3−E2 配对 raw Dice"
+      },
+      "id": "claim:C7",
+      "label": "C7",
+      "source": {
+        "anchor": "line:17",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C8",
+        "summary": "E3−E0 配对 raw Dice 三种子均为正，均值 +.015981±.004926"
+      },
+      "id": "claim:C8",
+      "label": "C8",
+      "source": {
+        "anchor": "line:18",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "claim_id": "C9",
+        "summary": "E1−E0 +.003000±.011246；E2−E1 +.007212±.008905"
+      },
+      "id": "claim:C9",
+      "label": "C9",
+      "source": {
+        "anchor": "line:19",
+        "file": "research/moe-unet/report/claims.md",
+        "sha256": "b4b71a4944b92ed710f3ef95c3593a4841242b3fa31f4aa8b0b4dfcedb2ef80f"
+      },
+      "type": "Claim"
+    },
+    {
+      "attributes": {
+        "case_count": 1064,
+        "dataset": "BUS-BRA",
+        "image_count": 1875,
+        "manifest_sha256": "f218d0f10b0aeeb14ff4b2cfed8631b2f4a7cf608e564548b35bddd55f3aafb3",
+        "split": "all"
+      },
+      "id": "dataset:BUS-BRA:f218d0f10b0aeeb1",
+      "label": "BUS-BRA dataset",
+      "source": {
+        "anchor": "row:1",
+        "file": "BUSBRA/bus_data.csv",
+        "sha256": "f218d0f10b0aeeb14ff4b2cfed8631b2f4a7cf608e564548b35bddd55f3aafb3"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "dataset": "BUSI",
+        "excluded_groups": 2,
+        "image_count": 778,
+        "patient_independence_verified": false,
+        "split": "curated"
+      },
+      "id": "dataset:BUSI:curation",
+      "label": "BUSI curated dataset",
+      "source": {
+        "anchor": "pointer:/curated_images",
+        "file": "segmentation-service/var/coursework/curated-v1/curation.json",
+        "sha256": "48b0ce5a764a3fa669a3e3e13646d7990759d4f04448c0ef180dbfa7cbadbfb6"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "GET",
+        "path": "/api/v1/models/current",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:GET:/api/v1/models/current",
+      "label": "GET /api/v1/models/current",
+      "source": {
+        "anchor": "line:18",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "GET",
+        "path": "/docs",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:GET:/docs",
+      "label": "GET /docs",
+      "source": {
+        "anchor": "line:26",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "GET",
+        "path": "/health",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:GET:/health",
+      "label": "GET /health",
+      "source": {
+        "anchor": "line:17",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "GET",
+        "path": "/openapi.json",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:GET:/openapi.json",
+      "label": "GET /openapi.json",
+      "source": {
+        "anchor": "line:28",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "GET",
+        "path": "/redoc",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:GET:/redoc",
+      "label": "GET /redoc",
+      "source": {
+        "anchor": "line:27",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": true,
+        "method": "POST",
+        "path": "/api/v1/research/segment",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:POST:/api/v1/research/segment",
+      "label": "POST /api/v1/research/segment",
+      "source": {
+        "anchor": "line:164",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "POST",
+        "path": "/api/v1/segment",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:POST:/api/v1/segment",
+      "label": "POST /api/v1/segment",
+      "source": {
+        "anchor": "line:19",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "gated_by_policy": false,
+        "method": "POST",
+        "path": "/api/v1/segment/batch",
+        "service": "segmentation-service"
+      },
+      "id": "endpoint:segmentation-service:POST:/api/v1/segment/batch",
+      "label": "POST /api/v1/segment/batch",
+      "source": {
+        "anchor": "line:20",
+        "file": "segmentation-service/API.md",
+        "sha256": "79bfdbf161b3d958b86e4369ebd61f88b0d6f80e5aa463457f43f8d4f980f566"
+      },
+      "type": "ServiceEndpoint"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positive_rate": 1.0,
+        "empty_gt_false_positives": 20,
+        "evaluation_id": "BUSI-otsu",
+        "image_count": 116,
+        "macro_dice": 0.1444462828230619,
+        "macro_iou": 0.08805000596238163,
+        "sealed": true,
+        "split": "test",
+        "variant": "Otsu"
+      },
+      "id": "eval:BUSI:otsu",
+      "label": "BUSI test: Otsu",
+      "source": {
+        "anchor": "pointer:/rows/0",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positive_rate": 0.4,
+        "empty_gt_false_positives": 8,
+        "evaluation_id": "BUSI-unet---augmentation",
+        "image_count": 116,
+        "macro_dice": 0.6365444553968045,
+        "macro_iou": 0.5463699290787672,
+        "sealed": true,
+        "split": "test",
+        "variant": "UNet + augmentation"
+      },
+      "id": "eval:BUSI:unet---augmentation",
+      "label": "BUSI test: UNet + augmentation",
+      "source": {
+        "anchor": "pointer:/rows/2",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positive_rate": 0.3,
+        "empty_gt_false_positives": 6,
+        "evaluation_id": "BUSI-unet---augmentation---bfs",
+        "image_count": 116,
+        "macro_dice": 0.655156316589363,
+        "macro_iou": 0.5659406361555903,
+        "sealed": true,
+        "split": "test",
+        "variant": "UNet + augmentation + BFS"
+      },
+      "id": "eval:BUSI:unet---augmentation---bfs",
+      "label": "BUSI test: UNet + augmentation + BFS",
+      "source": {
+        "anchor": "pointer:/rows/3",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positive_rate": 0.4,
+        "empty_gt_false_positives": 8,
+        "evaluation_id": "BUSI-unet-baseline",
+        "image_count": 116,
+        "macro_dice": 0.5985211098973883,
+        "macro_iou": 0.504810204869344,
+        "sealed": true,
+        "split": "test",
+        "variant": "UNet baseline"
+      },
+      "id": "eval:BUSI:unet-baseline",
+      "label": "BUSI test: UNet baseline",
+      "source": {
+        "anchor": "pointer:/rows/1",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positive_rate": 0.15,
+        "empty_gt_false_positives": 3,
+        "evaluation_id": "BUSI-unet-baseline---bfs--additional-control",
+        "image_count": 116,
+        "macro_dice": 0.6426906798355916,
+        "macro_iou": 0.5518013353091917,
+        "sealed": true,
+        "split": "test",
+        "variant": "UNet baseline + BFS (additional control)"
+      },
+      "id": "eval:BUSI:unet-baseline---bfs--additional-control",
+      "label": "BUSI test: UNet baseline + BFS (additional control)",
+      "source": {
+        "anchor": "pointer:/rows/4",
+        "file": "segmentation-service/var/coursework/results/summary.json",
+        "sha256": "3a303981bab70564575eea26a67b5f624b35d768686b5f60f726cf379fd8ae73"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E0-seed42-bfs_256",
+        "hd95_px_finite_only": 18.709295796564952,
+        "image_count": 287,
+        "macro_dice": 0.8685537932834783,
+        "macro_iou": 0.7908298367223608,
+        "macro_precision": 0.8786526375508814,
+        "macro_recall": 0.8829342131770084,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E0-seed42:bfs_256",
+      "label": "E0 seed 42 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/0/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E0-seed42-raw",
+        "hd95_px_finite_only": 20.708640443585757,
+        "image_count": 287,
+        "macro_dice": 0.8679500993590828,
+        "macro_iou": 0.7897670838094064,
+        "macro_precision": 0.8790016101100415,
+        "macro_recall": 0.8832197921016549,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E0-seed42:raw",
+      "label": "E0 seed 42 raw",
+      "source": {
+        "anchor": "pointer:/runs/0/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E0-seed43-bfs_16",
+        "hd95_px_finite_only": 19.4785534568748,
+        "image_count": 287,
+        "macro_dice": 0.8620617716392264,
+        "macro_iou": 0.7846703679675013,
+        "macro_precision": 0.8973143687573291,
+        "macro_recall": 0.8529174821658565,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_16"
+      },
+      "id": "eval:E0-seed43:bfs_16",
+      "label": "E0 seed 43 bfs_16",
+      "source": {
+        "anchor": "pointer:/runs/1/test/variants/bfs_16",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E0-seed43-raw",
+        "hd95_px_finite_only": 19.327663767029186,
+        "image_count": 287,
+        "macro_dice": 0.8620983224290402,
+        "macro_iou": 0.7846998097300275,
+        "macro_precision": 0.8973309703403756,
+        "macro_recall": 0.8529782573831103,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E0-seed43:raw",
+      "label": "E0 seed 43 raw",
+      "source": {
+        "anchor": "pointer:/runs/1/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E0-seed44-bfs_256",
+        "hd95_px_finite_only": 19.11872065305325,
+        "image_count": 287,
+        "macro_dice": 0.849443846866472,
+        "macro_iou": 0.77034297465059,
+        "macro_precision": 0.8732319727852907,
+        "macro_recall": 0.8524268082517426,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E0-seed44:bfs_256",
+      "label": "E0 seed 44 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/2/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E0-seed44-raw",
+        "hd95_px_finite_only": 20.315488983659794,
+        "image_count": 287,
+        "macro_dice": 0.8491950889402107,
+        "macro_iou": 0.7697843777412646,
+        "macro_precision": 0.8756814788123695,
+        "macro_recall": 0.852753128564497,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E0-seed44:raw",
+      "label": "E0 seed 44 raw",
+      "source": {
+        "anchor": "pointer:/runs/2/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E1-seed42-bfs_256",
+        "hd95_px_finite_only": 20.726448887939892,
+        "image_count": 287,
+        "macro_dice": 0.8585516488186264,
+        "macro_iou": 0.7776293533698893,
+        "macro_precision": 0.8694199203816709,
+        "macro_recall": 0.8701785517822281,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E1-seed42:bfs_256",
+      "label": "E1 seed 42 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/3/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E1-seed42-raw",
+        "hd95_px_finite_only": 20.987395604189345,
+        "image_count": 287,
+        "macro_dice": 0.857976660356197,
+        "macro_iou": 0.7764647118152898,
+        "macro_precision": 0.872021333884978,
+        "macro_recall": 0.8705263298389968,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E1-seed42:raw",
+      "label": "E1 seed 42 raw",
+      "source": {
+        "anchor": "pointer:/runs/3/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E1-seed43-bfs_256",
+        "hd95_px_finite_only": 18.446641478306802,
+        "image_count": 287,
+        "macro_dice": 0.8715886717300635,
+        "macro_iou": 0.7937356578102894,
+        "macro_precision": 0.8627092580473747,
+        "macro_recall": 0.9072691701795421,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E1-seed43:bfs_256",
+      "label": "E1 seed 43 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/4/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E1-seed43-raw",
+        "hd95_px_finite_only": 18.640155416106836,
+        "image_count": 287,
+        "macro_dice": 0.8710940401941191,
+        "macro_iou": 0.7930093211715804,
+        "macro_precision": 0.8617419911393195,
+        "macro_recall": 0.907495374884895,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E1-seed43:raw",
+      "label": "E1 seed 43 raw",
+      "source": {
+        "anchor": "pointer:/runs/4/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E1-seed44-bfs_256",
+        "hd95_px_finite_only": 23.538187902029673,
+        "image_count": 287,
+        "macro_dice": 0.8593171581620247,
+        "macro_iou": 0.7825923364555759,
+        "macro_precision": 0.8476742816721983,
+        "macro_recall": 0.8961766882431392,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E1-seed44:bfs_256",
+      "label": "E1 seed 44 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/5/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E1-seed44-raw",
+        "hd95_px_finite_only": 24.458749903183055,
+        "image_count": 287,
+        "macro_dice": 0.8591727197219783,
+        "macro_iou": 0.7822311613507428,
+        "macro_precision": 0.8486808698584702,
+        "macro_recall": 0.8968625026553769,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E1-seed44:raw",
+      "label": "E1 seed 44 raw",
+      "source": {
+        "anchor": "pointer:/runs/5/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E2-seed42-bfs_256",
+        "hd95_px_finite_only": 27.388916879948663,
+        "image_count": 287,
+        "macro_dice": 0.8606824539500368,
+        "macro_iou": 0.776860825136641,
+        "macro_precision": 0.8450756069411662,
+        "macro_recall": 0.9136366946542848,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E2-seed42:bfs_256",
+      "label": "E2 seed 42 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/6/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E2-seed42-raw",
+        "hd95_px_finite_only": 29.066955404389915,
+        "image_count": 287,
+        "macro_dice": 0.8597694523830983,
+        "macro_iou": 0.7753768024836099,
+        "macro_precision": 0.8431777121847454,
+        "macro_recall": 0.9139535025031394,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E2-seed42:raw",
+      "label": "E2 seed 42 raw",
+      "source": {
+        "anchor": "pointer:/runs/6/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E2-seed43-bfs_256",
+        "hd95_px_finite_only": 18.121603255973593,
+        "image_count": 287,
+        "macro_dice": 0.8738863736753669,
+        "macro_iou": 0.7979321929645933,
+        "macro_precision": 0.8869949680413101,
+        "macro_recall": 0.8854501648808069,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E2-seed43:bfs_256",
+      "label": "E2 seed 43 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/7/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E2-seed43-raw",
+        "hd95_px_finite_only": 20.285430567616054,
+        "image_count": 287,
+        "macro_dice": 0.8734467586054708,
+        "macro_iou": 0.7971324088131684,
+        "macro_precision": 0.8855423890665599,
+        "macro_recall": 0.8857992091323009,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E2-seed43:raw",
+      "label": "E2 seed 43 raw",
+      "source": {
+        "anchor": "pointer:/runs/7/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E2-seed44-bfs_256",
+        "hd95_px_finite_only": 22.23909926507256,
+        "image_count": 287,
+        "macro_dice": 0.8772317228074954,
+        "macro_iou": 0.800135682019451,
+        "macro_precision": 0.8545260653517676,
+        "macro_recall": 0.9259481407472602,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E2-seed44:bfs_256",
+      "label": "E2 seed 44 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/8/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E2-seed44-raw",
+        "hd95_px_finite_only": 24.451444221485467,
+        "image_count": 287,
+        "macro_dice": 0.8766622306989045,
+        "macro_iou": 0.7992523247303956,
+        "macro_precision": 0.8538822526137384,
+        "macro_recall": 0.9260510055295973,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E2-seed44:raw",
+      "label": "E2 seed 44 raw",
+      "source": {
+        "anchor": "pointer:/runs/8/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E3-seed42-bfs_64",
+        "hd95_px_finite_only": 17.418423592684874,
+        "image_count": 287,
+        "macro_dice": 0.8835429376231936,
+        "macro_iou": 0.8056253081764221,
+        "macro_precision": 0.8837709190700093,
+        "macro_recall": 0.9056116350596749,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_64"
+      },
+      "id": "eval:E3-seed42:bfs_64",
+      "label": "E3 seed 42 bfs_64",
+      "source": {
+        "anchor": "pointer:/runs/9/test/variants/bfs_64",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E3-seed42-raw",
+        "hd95_px_finite_only": 17.794101174362545,
+        "image_count": 287,
+        "macro_dice": 0.8834876325690247,
+        "macro_iou": 0.8055276665351968,
+        "macro_precision": 0.8834284312636631,
+        "macro_recall": 0.9057360576734923,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E3-seed42:raw",
+      "label": "E3 seed 42 raw",
+      "source": {
+        "anchor": "pointer:/runs/9/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E3-seed43-bfs_256",
+        "hd95_px_finite_only": 18.257288927974464,
+        "image_count": 287,
+        "macro_dice": 0.8735240688006125,
+        "macro_iou": 0.7948129825965721,
+        "macro_precision": 0.8646962539828743,
+        "macro_recall": 0.9054179663319195,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E3-seed43:bfs_256",
+      "label": "E3 seed 43 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/10/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E3-seed43-raw",
+        "hd95_px_finite_only": 19.00422214738111,
+        "image_count": 287,
+        "macro_dice": 0.8733899390548183,
+        "macro_iou": 0.7943720516354779,
+        "macro_precision": 0.8674997195361279,
+        "macro_recall": 0.9056261681281942,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E3-seed43:raw",
+      "label": "E3 seed 43 raw",
+      "source": {
+        "anchor": "pointer:/runs/10/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E3-seed44-bfs_256",
+        "hd95_px_finite_only": 19.06677233174903,
+        "image_count": 287,
+        "macro_dice": 0.8703698207295936,
+        "macro_iou": 0.7929943834530883,
+        "macro_precision": 0.8672756337932165,
+        "macro_recall": 0.8937432288839005,
+        "sealed": true,
+        "split": "test",
+        "variant": "bfs_256"
+      },
+      "id": "eval:E3-seed44:bfs_256",
+      "label": "E3 seed 44 bfs_256",
+      "source": {
+        "anchor": "pointer:/runs/11/test/variants/bfs_256",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "empty_gt_false_positives": 0,
+        "evaluation_id": "E3-seed44-raw",
+        "hd95_px_finite_only": 20.304691391216007,
+        "image_count": 287,
+        "macro_dice": 0.8703096740956191,
+        "macro_iou": 0.7927515180596255,
+        "macro_precision": 0.870303270382353,
+        "macro_recall": 0.8941123940490333,
+        "sealed": true,
+        "split": "test",
+        "variant": "raw"
+      },
+      "id": "eval:E3-seed44:raw",
+      "label": "E3 seed 44 raw",
+      "source": {
+        "anchor": "pointer:/runs/11/test/variants/raw",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "Evaluation"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/prepared-busbra-2026-12-09/manifest.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/prepared-busbra-2026-12-09/manifest.json",
+      "label": ".data/moe-unet/prepared-busbra-2026-12-09/manifest.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/prepared-busbra-2026-12-09/manifest.json",
+        "sha256": "ea6959eb67339bf6c4ad201ebea8894d017c7877b97626debd3730074299a1e3"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/prepared-busbra/preparation-summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/prepared-busbra/preparation-summary.json",
+      "label": ".data/moe-unet/prepared-busbra/preparation-summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/prepared-busbra/preparation-summary.json",
+        "sha256": "7c597458a86418f9ad1718ab5cf90134d8002b42adb66cfa6e2e6d7d0670900d"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-test-bfs256/summary.json",
+        "sha256": "77fc34a76273278d20b3bea51c8a87150722afcd9305e7c01d0821f2f9d21792"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs1/summary.json",
+        "sha256": "ef919f27b2a99205d1a414f800a319f9e847a57ad68ed7dc6785ad97a4376d08"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs16/summary.json",
+        "sha256": "cf359d69e5d47a3dbcc8ddf038ed4d94bc5f94b8e75c1566b437d83e39402788"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs256/summary.json",
+        "sha256": "dc9d3c03fe041f3e3bb6d926183a7b29af18fa8e27ceeb30f2d4c4a30bf5fdd4"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E2-seed42/eval-val-bfs64/summary.json",
+        "sha256": "5b911627538791dedea8e53f76fbff4719fbff18fe355a8083fb5f2248823b30"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-test-bfs64/summary.json",
+        "sha256": "eea420dc78bef6abf41aa18cd1b9160f04f7689e98142dd8e22d3aca45aaa4de"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs1/summary.json",
+        "sha256": "6cc4ed071694a3bd44e24df0be74bbbc00123ab84c27adf1dd4e39bb5aa3dffd"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs16/summary.json",
+        "sha256": "e6c471d253e86f806a6282e0764605947cbb4d59e8a5acba9f6950be67a347f0"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs256/summary.json",
+        "sha256": "e0e17189bd2e5bd07e5e5cc494b177b597353a1c0d041cfd04400d0275961478"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json",
+      "label": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/repro-2026-12-09/formal-E3-seed42/eval-val-bfs64/summary.json",
+        "sha256": "671c77fef823180d9821a1fc683a2148347710f86be1dcc735e57532cb55ffb7"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md",
+      "source": {
+        "anchor": "line:1",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/analysis-zh.md",
+        "sha256": "7f062026e4c32b102b34c3555bc0df22057244053c63073d1ba847f6c83b7f90"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md",
+      "source": {
+        "anchor": "line:1",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/report.md",
+        "sha256": "4c3634b1d61ada67d1a1bb9b59d6e2bfe2e4acf773e1028cd01522ef666e3365"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/frozen-protocol.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/frozen-protocol.json",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/frozen-protocol.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/frozen-protocol.json",
+        "sha256": "8024de3440dd447c1276bd46791c724771cf873aee1c173058ebd32e440679d3"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md",
+      "source": {
+        "anchor": "line:1",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/mechanism-analysis-zh.md",
+        "sha256": "dbcdce69f0a2ee0d9caf4dcfa14bc1d532d70a2726f4bd68845dbb100f9ef476"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv",
+      "source": {
+        "anchor": "line:1",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/report/tables/segmentation-fixed-three-seed.csv",
+        "sha256": "8cef31684e30ce77ae7d7921aa984639097bce9158568134da75ecd91bbd4f64"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/suite.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/suite.json",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/suite.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/suite.json",
+        "sha256": "971f3765108b3bb699d24a952e4827d64db5131f75c82a35273545f8f82899f8"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/training-source-snapshot.json",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/training-source-snapshot.json",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/training-source-snapshot.json",
+      "source": {
+        "anchor": "pointer:/",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/training-source-snapshot.json",
+        "sha256": "b111da283e3a09f3e10d1ee8fa6642cd800a96c97585947f3975f58f552cc0eb"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": ".data/moe-unet/runs/busbra-controlled-v1/training-summary.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:.data/moe-unet/runs/busbra-controlled-v1/training-summary.md",
+      "label": ".data/moe-unet/runs/busbra-controlled-v1/training-summary.md",
+      "source": {
+        "anchor": "line:1",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/training-summary.md",
+        "sha256": "530fa4f4474b6c7fac9b38ed4272e2e72f4051525421745f614c3ec771a62ebc"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": "research/moe-unet/SPEC.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:research/moe-unet/SPEC.md",
+      "label": "research/moe-unet/SPEC.md",
+      "source": {
+        "anchor": "line:1",
+        "file": "research/moe-unet/SPEC.md",
+        "sha256": "ef526ab85897c4f53fff407fdaf4897c0881ba02b23d2425dca30312e2f0d9cd"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": "research/moe-unet/dataset-protocol.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:research/moe-unet/dataset-protocol.md",
+      "label": "research/moe-unet/dataset-protocol.md",
+      "source": {
+        "anchor": "line:1",
+        "file": "research/moe-unet/dataset-protocol.md",
+        "sha256": "b9331aef087bcadce963fc5f0fff288d28886f222554d1850b19966950e29d47"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": "research/moe-unet/experiment-protocol.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:research/moe-unet/experiment-protocol.md",
+      "label": "research/moe-unet/experiment-protocol.md",
+      "source": {
+        "anchor": "line:1",
+        "file": "research/moe-unet/experiment-protocol.md",
+        "sha256": "7d7fda84f38430cf0e8f29f8706c81aa227e93668142b02127ab1d8e862079f8"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": "research/moe-unet/report/artifact-status.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:research/moe-unet/report/artifact-status.md",
+      "label": "research/moe-unet/report/artifact-status.md",
+      "source": {
+        "anchor": "line:1",
+        "file": "research/moe-unet/report/artifact-status.md",
+        "sha256": "d423d65b96abf5a69b01d66c68339a4822e358e52cf81604b4c2274b464f320f"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "path": "research/moe-unet/report/reproduction-2026-12-09.md",
+        "role": "cited_evidence"
+      },
+      "id": "evidence:research/moe-unet/report/reproduction-2026-12-09.md",
+      "label": "research/moe-unet/report/reproduction-2026-12-09.md",
+      "source": {
+        "anchor": "line:1",
+        "file": "research/moe-unet/report/reproduction-2026-12-09.md",
+        "sha256": "08e8eb43232b4f60d43c3b2f29b3dd96f19b9b8513a6375204ea9e1cbda01a90"
+      },
+      "type": "EvidenceFile"
+    },
+    {
+      "attributes": {
+        "doi": "10.1002/mp",
+        "title": "BUS-BRA: A breast ultrasound dataset for assessing computer-aided diagnosis systems",
+        "venue": "*Medical Physics* 51(5):3110–3123, 2024",
+        "year": 2024
+      },
+      "id": "paper:10.1002/mp",
+      "label": "BUS-BRA: A breast ultrasound dataset for assessing computer-aided diagnosis systems",
+      "source": {
+        "anchor": "line:690",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "doi": "10.1016/j",
+        "title": "Dataset of breast ultrasound images",
+        "venue": "*Data in Brief* 28:104863, 2020",
+        "year": 2020
+      },
+      "id": "paper:10.1016/j",
+      "label": "Dataset of breast ultrasound images",
+      "source": {
+        "anchor": "line:691",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "doi": "10.1109/3DV",
+        "title": "V-Net: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation",
+        "venue": "*3DV*, 2016",
+        "year": 2016
+      },
+      "id": "paper:10.1109/3dv",
+      "label": "V-Net: Fully Convolutional Neural Networks for Volumetric Medical Image Segmentation",
+      "source": {
+        "anchor": "line:694",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "doi": "10.1162/neco",
+        "title": "Adaptive Mixtures of Local Experts",
+        "venue": "*Neural Computation* 3(1):79–87, 1991",
+        "year": 1991
+      },
+      "id": "paper:10.1162/neco",
+      "label": "Adaptive Mixtures of Local Experts",
+      "source": {
+        "anchor": "line:692",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "doi": "10.1186/s12880-015-0068-x",
+        "title": "Metrics for evaluating 3D medical image segmentation: analysis, selection, and tool",
+        "venue": "*BMC Medical Imaging* 15:29, 2015",
+        "year": 2015
+      },
+      "id": "paper:10.1186/s12880-015-0068-x",
+      "label": "Metrics for evaluating 3D medical image segmentation: analysis, selection, and tool",
+      "source": {
+        "anchor": "line:695",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "title": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+        "venue": "*ICLR*, 2017",
+        "year": 2017
+      },
+      "id": "paper:outrageously-large-neural-networks--the-sparsely-gated-mixture-of-experts-layer",
+      "label": "Outrageously Large Neural Networks: The Sparsely-Gated Mixture-of-Experts Layer",
+      "source": {
+        "anchor": "line:693",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "title": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+        "venue": "*MICCAI*, 2015",
+        "year": 2015
+      },
+      "id": "paper:u-net--convolutional-networks-for-biomedical-image-segmentation",
+      "label": "U-Net: Convolutional Networks for Biomedical Image Segmentation",
+      "source": {
+        "anchor": "line:689",
+        "file": "research/moe-unet/report/course-report-zh.md",
+        "sha256": "f7ea9c304993dcae509857e4bfc9875c99f662da29feb9740a2be0cf71b2e7a6"
+      },
+      "type": "Paper"
+    },
+    {
+      "attributes": {
+        "rule_id": "1",
+        "section": "1",
+        "summary": "严禁 LLM 代替 U-Net 或其他确定性结构化分析工具执行医学影像分析 严禁 LLM 生成、改写、补全正式影像分析结论 严禁 LLM 在结构化分析失败时“补一个像诊断一样的答案” 将“影像分析”和“正式报告生成”严格拆分为两个受控阶段",
+        "title": "1. 目标"
+      },
+      "id": "policy:1",
+      "label": "1 1. 目标",
+      "source": {
+        "anchor": "line:12",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "2",
+        "section": "2",
+        "title": "2. 角色边界"
+      },
+      "id": "policy:2",
+      "label": "2 2. 角色边界",
+      "source": {
+        "anchor": "line:21",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "2.1",
+        "section": "2.1",
+        "summary": "读取影像输入 执行分割或确定性分析 生成结构化指标 生成高亮区域、轮廓、边界框 输出正式结构化分析结果 不负责自由文本问答 不负责面向用户的自然语言扩写",
+        "title": "2.1 U-Net / 结构化分析工具"
+      },
+      "id": "policy:2.1",
+      "label": "2.1 2.1 U-Net / 结构化分析工具",
+      "source": {
+        "anchor": "line:25",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "2.2",
+        "section": "2.2",
+        "summary": "严格消费结构化分析结果 生成正式 PDF / Markdown 报告 保持分析结果与报告字段一致 生成受控格式的图文输出 不自行重新推理影像 不凭自由文本生成分析结论",
+        "title": "2.2 报告生成工具"
+      },
+      "id": "policy:2.2",
+      "label": "2.2 2.2 报告生成工具",
+      "source": {
+        "anchor": "line:40",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "2.3",
+        "section": "2.3",
+        "summary": "对既有正式报告或结构化指标做说明 对受控输出做非诊断性的文本解释 对用户提问做范围提示与边界提醒 分割影像 生成诊断性影像分析结论 改写正式结构化分析结果 在正式分析失败时顶替 U-Net 给出“看起来像结论”的内容 生成未经结构化分析支撑的正式报告",
+        "title": "2.3 LLM"
+      },
+      "id": "policy:2.3",
+      "label": "2.3 2.3 LLM",
+      "source": {
+        "anchor": "line:54",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "2.4",
+        "section": "2.4",
+        "title": "2.4 课程科研结果与报告"
+      },
+      "id": "policy:2.4",
+      "label": "2.4 2.4 课程科研结果与报告",
+      "source": {
+        "anchor": "line:70",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "3",
+        "section": "3",
+        "title": "3. 目标受控执行约束"
+      },
+      "id": "policy:3",
+      "label": "3 3. 目标受控执行约束",
+      "source": {
+        "anchor": "line:76",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "4",
+        "section": "4",
+        "title": "4. 策略图的强制规则"
+      },
+      "id": "policy:4",
+      "label": "4 4. 策略图的强制规则",
+      "source": {
+        "anchor": "line:91",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "4.1",
+        "section": "4.1",
+        "summary": "必须包含影像路径、模态、医院ID、患者ID、患者姓名 未知模态不允许进入正式分析 自由文本说明不能直接影响正式影像结论",
+        "title": "4.1 输入阶段"
+      },
+      "id": "policy:4.1",
+      "label": "4.1 4.1 输入阶段",
+      "source": {
+        "anchor": "line:93",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "4.2",
+        "section": "4.2",
+        "summary": "只能由 U-Net 或其他确定性结构化分析工具输出结果 分析输出必须可反序列化为结构化 payload 分析结果必须与请求中的医院/患者/模态一致 分析结果若带错误信息，则禁止进入正式报告阶段",
+        "title": "4.2 分析阶段"
+      },
+      "id": "policy:4.2",
+      "label": "4.2 4.2 分析阶段",
+      "source": {
+        "anchor": "line:99",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "4.3",
+        "section": "4.3",
+        "summary": "只能消费已经通过校验的结构化分析结果 报告工具不得接受兼容模式或裸分析 DTO 作为正式报告输入 报告中的分析ID、患者ID、医院ID必须与分析结果一致 报告状态必须为 `generated` 报告正文不能为空",
+        "title": "4.3 报告阶段"
+      },
+      "id": "policy:4.3",
+      "label": "4.3 4.3 报告阶段",
+      "source": {
+        "anchor": "line:106",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "4.4",
+        "section": "4.4",
+        "summary": "只允许返回失败说明或人工复核提示 不允许触发 LLM 代替正式影像分析 不允许生成“基础 AI 结论”作为替代",
+        "title": "4.4 失败阶段"
+      },
+      "id": "policy:4.4",
+      "label": "4.4 4.4 失败阶段",
+      "source": {
+        "anchor": "line:114",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "5",
+        "section": "5",
+        "title": "5. 当前代码中的落地点"
+      },
+      "id": "policy:5",
+      "label": "5 5. 当前代码中的落地点",
+      "source": {
+        "anchor": "line:120",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "5.1",
+        "section": "5.1",
+        "summary": "`metric-service/src/main/kotlin/aiagent/strategy/StrategyGraph.kt` 受控请求受理子图 受控结构化分析子图 正式报告生成子图",
+        "title": "5.1 策略图"
+      },
+      "id": "policy:5.1",
+      "label": "5.1 5.1 策略图",
+      "source": {
+        "anchor": "line:122",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "5.2",
+        "section": "5.2",
+        "summary": "`metric-service/src/main/kotlin/Routing.kt` 图片分析只走受控结构化流水线 结构化流水线失败时，不再回退到 LLM 生成影像分析 文本讨论回复中明确声明 LLM 不执行分割、不生成诊断结论、不改写正式结果 正式报告阶段仅接收结构化分析 payload，不再接受兼容模式输入",
+        "title": "5.2 路由入口"
+      },
+      "id": "policy:5.2",
+      "label": "5.2 5.2 路由入口",
+      "source": {
+        "anchor": "line:136",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "5.3",
+        "section": "5.3",
+        "summary": "`metric-service/src/main/kotlin/aiagent/tools/SegmentationServiceClient.kt` `metric-service/src/main/kotlin/aiagent/tools/MedicalImageAnalyzerTool.kt` 旧受控工具链仅在显式启用 `METRIC_SEGMENTATION_SERVICE_ENABLED",
+        "title": "5.3 分割服务对接"
+      },
+      "id": "policy:5.3",
+      "label": "5.3 5.3 分割服务对接",
+      "source": {
+        "anchor": "line:147",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "5.4",
+        "section": "5.4",
+        "summary": "`metric-service/src/main/kotlin/Application.kt` DeepSeek/Koog 仅为后续非诊断文本能力预留，当前文本分支只是固定范围说明，不实际调用 LLM 或绑定历史报告进行多轮解释 不参与正式影像分析与正式报告生成",
+        "title": "5.4 LLM 配置"
+      },
+      "id": "policy:5.4",
+      "label": "5.4 5.4 LLM 配置",
+      "source": {
+        "anchor": "line:167",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "6",
+        "section": "6",
+        "title": "6. 医院生产环境执行原则"
+      },
+      "id": "policy:6",
+      "label": "6 6. 医院生产环境执行原则",
+      "source": {
+        "anchor": "line:176",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "7",
+        "section": "7",
+        "summary": "U-Net / 结构化工具负责分析 报告工具负责出具正式报告 LLM 只负责解释，不负责诊断，不负责分割，不负责补结论",
+        "title": "7. 最终结论"
+      },
+      "id": "policy:7",
+      "label": "7 7. 最终结论",
+      "source": {
+        "anchor": "line:186",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "rule_id": "独立MoE科研查看路径",
+        "section": "独立MoE科研查看路径",
+        "title": "独立MoE科研查看路径"
+      },
+      "id": "policy:独立MoE科研查看路径",
+      "label": "独立MoE科研查看路径 独立MoE科研查看路径",
+      "source": {
+        "anchor": "line:161",
+        "file": "docs/hospital-ai-boundary-policy.md",
+        "sha256": "9fefcc926128e712f758b5a8f7d781384b5dd86b8eb0801c88498db5f922c621"
+      },
+      "type": "PolicyRule"
+    },
+    {
+      "attributes": {
+        "best_epoch": 29,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E0-seed42",
+        "seed": 42,
+        "status": "completed",
+        "validation_macro_dice": 0.8520399907703685
+      },
+      "id": "run:E0-seed42",
+      "label": "BUS-BRA E0 seed 42",
+      "source": {
+        "anchor": "pointer:/runs/0",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 28,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E0-seed43",
+        "seed": 43,
+        "status": "completed",
+        "validation_macro_dice": 0.8549427499070041
+      },
+      "id": "run:E0-seed43",
+      "label": "BUS-BRA E0 seed 43",
+      "source": {
+        "anchor": "pointer:/runs/1",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 23,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E0-seed44",
+        "seed": 44,
+        "status": "completed",
+        "validation_macro_dice": 0.84560540516151
+      },
+      "id": "run:E0-seed44",
+      "label": "BUS-BRA E0 seed 44",
+      "source": {
+        "anchor": "pointer:/runs/2",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 20,
+        "dataset": "BUS-BRA",
+        "epochs": 28,
+        "run_id": "E1-seed42",
+        "seed": 42,
+        "status": "completed",
+        "validation_macro_dice": 0.8466428130328618
+      },
+      "id": "run:E1-seed42",
+      "label": "BUS-BRA E1 seed 42",
+      "source": {
+        "anchor": "pointer:/runs/3",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 29,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E1-seed43",
+        "seed": 43,
+        "status": "completed",
+        "validation_macro_dice": 0.8612942141027876
+      },
+      "id": "run:E1-seed43",
+      "label": "BUS-BRA E1 seed 43",
+      "source": {
+        "anchor": "pointer:/runs/4",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 30,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E1-seed44",
+        "seed": 44,
+        "status": "completed",
+        "validation_macro_dice": 0.855901908314975
+      },
+      "id": "run:E1-seed44",
+      "label": "BUS-BRA E1 seed 44",
+      "source": {
+        "anchor": "pointer:/runs/5",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 20,
+        "dataset": "BUS-BRA",
+        "epochs": 28,
+        "run_id": "E2-seed42",
+        "seed": 42,
+        "status": "completed",
+        "validation_macro_dice": 0.8565487677232891
+      },
+      "id": "run:E2-seed42",
+      "label": "BUS-BRA E2 seed 42",
+      "source": {
+        "anchor": "pointer:/runs/6",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 30,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E2-seed43",
+        "seed": 43,
+        "status": "completed",
+        "validation_macro_dice": 0.8638782522131598
+      },
+      "id": "run:E2-seed43",
+      "label": "BUS-BRA E2 seed 43",
+      "source": {
+        "anchor": "pointer:/runs/7",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 27,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E2-seed44",
+        "seed": 44,
+        "status": "completed",
+        "validation_macro_dice": 0.8634269265391669
+      },
+      "id": "run:E2-seed44",
+      "label": "BUS-BRA E2 seed 44",
+      "source": {
+        "anchor": "pointer:/runs/8",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 29,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E3-seed42",
+        "seed": 42,
+        "status": "completed",
+        "validation_macro_dice": 0.8760914365129041
+      },
+      "id": "run:E3-seed42",
+      "label": "BUS-BRA E3 seed 42",
+      "source": {
+        "anchor": "pointer:/runs/9",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 27,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E3-seed43",
+        "seed": 43,
+        "status": "completed",
+        "validation_macro_dice": 0.8674209975948952
+      },
+      "id": "run:E3-seed43",
+      "label": "BUS-BRA E3 seed 43",
+      "source": {
+        "anchor": "pointer:/runs/10",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "best_epoch": 26,
+        "dataset": "BUS-BRA",
+        "epochs": 30,
+        "run_id": "E3-seed44",
+        "seed": 44,
+        "status": "completed",
+        "validation_macro_dice": 0.8715545341469129
+      },
+      "id": "run:E3-seed44",
+      "label": "BUS-BRA E3 seed 44",
+      "source": {
+        "anchor": "pointer:/runs/11",
+        "file": ".data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/summary.json",
+        "sha256": "23cf2ed134a49abd17166e05fd19870d57744e44b4cfa5bd5af3ae12cd100b48"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "augmentation": true,
+        "best_epoch": 18,
+        "dataset": "BUSI",
+        "device": "mps",
+        "epochs": 18,
+        "precision": "float32",
+        "run_id": "busi-augmented",
+        "seed": 42,
+        "status": "completed"
+      },
+      "id": "run:busi-augmented",
+      "label": "BUSI augmented training run",
+      "source": {
+        "anchor": "pointer:/training/epoch",
+        "file": "segmentation-service/var/coursework/augmented/best_model/manifest.json",
+        "sha256": "797e2c26120063d9e5549b66def7bd139c6f14f9e38739e1df88928c337de75c"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "augmentation": false,
+        "best_epoch": 6,
+        "dataset": "BUSI",
+        "device": "mps",
+        "epochs": 6,
+        "precision": "float32",
+        "run_id": "busi-plain",
+        "seed": 42,
+        "status": "completed"
+      },
+      "id": "run:busi-plain",
+      "label": "BUSI plain training run",
+      "source": {
+        "anchor": "pointer:/training/epoch",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "type": "TrainingRun"
+    },
+    {
+      "attributes": {
+        "case_count": 159,
+        "dataset": "BUS-BRA",
+        "image_count": 287,
+        "manifest_sha256": "358a8a8bd19404fa1f4aca24fa9b2e95394a83e5d1cbc3e9306fa8ed503177b0",
+        "seed": 42,
+        "split": "test",
+        "split_unit": "Case"
+      },
+      "id": "split:BUS-BRA:test:358a8a8bd19404fa",
+      "label": "BUS-BRA test split",
+      "source": {
+        "anchor": "pointer:/counts/test/images",
+        "file": ".data/moe-unet/prepared-busbra/preparation-summary.json",
+        "sha256": "7c597458a86418f9ad1718ab5cf90134d8002b42adb66cfa6e2e6d7d0670900d"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "case_count": 746,
+        "dataset": "BUS-BRA",
+        "image_count": 1307,
+        "manifest_sha256": "358a8a8bd19404fa1f4aca24fa9b2e95394a83e5d1cbc3e9306fa8ed503177b0",
+        "seed": 42,
+        "split": "train",
+        "split_unit": "Case"
+      },
+      "id": "split:BUS-BRA:train:358a8a8bd19404fa",
+      "label": "BUS-BRA train split",
+      "source": {
+        "anchor": "pointer:/counts/train/images",
+        "file": ".data/moe-unet/prepared-busbra/preparation-summary.json",
+        "sha256": "7c597458a86418f9ad1718ab5cf90134d8002b42adb66cfa6e2e6d7d0670900d"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "case_count": 159,
+        "dataset": "BUS-BRA",
+        "image_count": 281,
+        "manifest_sha256": "358a8a8bd19404fa1f4aca24fa9b2e95394a83e5d1cbc3e9306fa8ed503177b0",
+        "seed": 42,
+        "split": "val",
+        "split_unit": "Case"
+      },
+      "id": "split:BUS-BRA:val:358a8a8bd19404fa",
+      "label": "BUS-BRA val split",
+      "source": {
+        "anchor": "pointer:/counts/val/images",
+        "file": ".data/moe-unet/prepared-busbra/preparation-summary.json",
+        "sha256": "7c597458a86418f9ad1718ab5cf90134d8002b42adb66cfa6e2e6d7d0670900d"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "dataset": "BUSI",
+        "dataset_sha256": "eecb4a4ac4f334f29ec838ecb065987a93bbf29dcf7e198b8fb081ba0b7eb6b2",
+        "image_count": 116,
+        "manifest_sha256": "f9712deabf50a40894a297f07903b91786dcdefc263369777fd51540a2a51a57",
+        "patient_independence_verified": false,
+        "seed": 42,
+        "split": "test",
+        "split_unit": "duplicate_group"
+      },
+      "id": "split:BUSI:test:f9712deabf50a408",
+      "label": "BUSI test split",
+      "source": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "dataset": "BUSI",
+        "dataset_sha256": "eecb4a4ac4f334f29ec838ecb065987a93bbf29dcf7e198b8fb081ba0b7eb6b2",
+        "image_count": 544,
+        "manifest_sha256": "f9712deabf50a40894a297f07903b91786dcdefc263369777fd51540a2a51a57",
+        "patient_independence_verified": false,
+        "seed": 42,
+        "split": "train",
+        "split_unit": "duplicate_group"
+      },
+      "id": "split:BUSI:train:f9712deabf50a408",
+      "label": "BUSI train split",
+      "source": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "type": "DatasetSplit"
+    },
+    {
+      "attributes": {
+        "dataset": "BUSI",
+        "dataset_sha256": "eecb4a4ac4f334f29ec838ecb065987a93bbf29dcf7e198b8fb081ba0b7eb6b2",
+        "image_count": 118,
+        "manifest_sha256": "f9712deabf50a40894a297f07903b91786dcdefc263369777fd51540a2a51a57",
+        "patient_independence_verified": false,
+        "seed": 42,
+        "split": "val",
+        "split_unit": "duplicate_group"
+      },
+      "id": "split:BUSI:val:f9712deabf50a408",
+      "label": "BUSI val split",
+      "source": {
+        "anchor": "pointer:/training/split_counts",
+        "file": "segmentation-service/var/coursework/plain/best_model/manifest.json",
+        "sha256": "2b6b00eb10a5b7edb8d0ef65b32b5b3dbad0d88d02bba240c1c09e3d3dade4eb"
+      },
+      "type": "DatasetSplit"
+    }
+  ],
+  "schema_version": 1
+}

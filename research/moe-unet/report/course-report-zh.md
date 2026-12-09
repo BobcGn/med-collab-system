@@ -4,9 +4,9 @@
 
 > **非诊断科研声明。** 本文只报告固定模型、固定数据划分与封存测试下的分割指标与机制观察，不提供良恶性判断、临床风险、治疗建议或患者级结论。文中“best”“显著”“收益”等词仅在明确限定的描述性意义上使用；未做显著性检验，未做外部验证，也未证明临床有效性。
 
-- 代码基线：`b9bc973`（GitHub `master`，PR #2 合并提交）
+- 代码基线：`b9bc973`（研究模块）；系统链路与图谱模块基于当前 `master`
 - 证据目录：`.data/moe-unet/runs/busbra-controlled-v1/`（Git 忽略，不随仓库分发）
-- 报告日期：2026-12-01
+- 报告日期：2026-12-08
 
 ---
 
@@ -18,7 +18,9 @@
 
 几何分层显示，E3 相对 E0 的描述性收益更多出现在 large 与 complex 层；small 层仅 +0.0020 且存在反向种子。BFS 后处理仅带来 +0.0083 个百分点的 Dice 变化，并增加空预测失败。冻结机制干预表明：动态权重相对一个预先固定的静态向量有小幅平均收益（Case Dice +0.0080，95% Case 区间 [0.0019, 0.0155]）；而把路由替换为均权造成的大幅损失（−0.1959）不能全部归因于失去动态选择。
 
-以上均为非诊断科研结论：n=3 训练种子、单一内部 Case 划分、无患者身份审计、无外部验证，不构成临床准确率或泛化能力证明。
+以上均为非诊断科研结论：n=3 训练种子、单一内部 Case 划分、无患者身份审计、无外部验证，不构成临床准确率或泛化能力证明。另在 2026-12-09 对 E2/E3 的 seed42 做了独立重训：验证与封存测试的 Dice、IoU、Precision、Recall、HD95 与冻结记录逐位相同，说明该管线可复现；重训只覆盖这两个 run，不改变原有结论。
+
+除模型实验外，本文还报告可运行的医疗系统链路与证据溯源图谱：前者把分割输出转成可追溯的结构化科研结果，后者把「结果—工件—模型包—训练—数据划分—评测—策略条款—结论—文献」连成只读图谱，支持溯源链、影响面与策略覆盖等审计查询。图谱共 147 个节点、159 条边，20 条金标审计问题在 2-hop 策略下命中率达到 1.0，引用有效率 18/18；其边界是只读、不接触数据库、不摄入任何身份字段，也不表达诊断或风险关系。
 
 **关键词：** 乳腺超声分割；U-Net；多专家结构；软路由；封存评测；非诊断科研
 
@@ -36,9 +38,29 @@ All findings are non-diagnostic: three training seeds, one internal Case-grouped
 
 ---
 
-## 1 引言
+## 1 选题与目标
 
-### 1.1 问题与假设
+### 1.1 本项目要做什么
+
+本项目面向医疗影像场景，交付三件互相咬合的工作：
+
+1. **分割模型本身**：在 BUS-BRA 乳腺超声数据上完成 U-Net 与多专家结构的受控训练、冻结评测与机制分析（本文第 3–4 章、第 7–8 章）。
+2. **可运行的系统链路**：独立 Python/FastAPI 分割服务、模型包契约、Kotlin 科研结果记录与 React 科研查看页，把模型输出变成可追溯的结构化结果（第 5 章）。
+3. **证据溯源图谱与检索**：把「结果—工件—模型包—训练—数据划分—评测—策略条款—结论—文献」连成只读图谱，支持审计查询与多跳检索（第 6 章）。
+
+课程要求「不能是纯机器学习或深度学习算法，必须与其它主题结合」，并且「必须与医疗相关」。本项目的结合点如下：
+
+| 课程主题 | 在本项目中的落点 | 章节 |
+| --- | --- | --- |
+| 计算机视觉 / 深度学习 | U-Net、多感受野专家、软路由、分割指标与几何分层 | 3、4、8 |
+| 知识图谱 | 医疗影像证据溯源图谱：节点/关系 schema、来源锚点、约束校验 | 6 |
+| 搜索策略实践 | 关键词倒排、受限 BFS、边白名单最短路径、双向影响面、策略覆盖查询 | 6 |
+| 医疗信息系统 | 分割服务、模型包契约、科研结果记录、前端查看页 | 5 |
+| 医疗边界治理 | 非诊断用途、PII 不入图、禁止诊断/风险关系 | 6、9 |
+
+本文不使用 LLM 生成或替代分析结论；所有结论只来自确定性分割、冻结评测与可复核证据。
+
+### 1.2 问题与假设
 
 U-Net 及其变体是医学影像分割的常用基线。一个自然的工程问题是：把单一编码器替换为多个具有不同感受野的并行“专家”，再由一个轻量路由器按图像分配权重，是否能在相同参数预算下带来稳定收益？在乳腺超声这类目标尺度、形态与边界复杂度差异较大的数据上，答案未必是简单的“是”。
 
@@ -50,7 +72,7 @@ U-Net 及其变体是医学影像分割的常用基线。一个自然的工程�
 
 这些是结构假设，不是医学假设。即使 H1 成立，也不意味着专家具有病灶类型或器官语义。
 
-### 1.2 贡献与边界
+### 1.3 贡献与边界
 
 本研究的贡献在于**受控比较与证据分级**，而不是提出一个更强的分割网络：
 
@@ -146,9 +168,117 @@ BFS 为原图分辨率的四连通连通域过滤：删除小于阈值的连通�
 
 主端点为 Case 等权 raw Dice（同一 Case 的多视图先平均）。区间为 10,000 次整 Case 配对 percentile Bootstrap，固定全部已训练模型，不重采样训练种子；区间是事后探索性的，不构成确认性显著性。
 
-## 5 实验设置
+## 5 系统实现
 
-### 5.1 硬件与超参数
+本节只说明系统边界与数据流；字段、默认值与错误码以各模块 `API.md`/`README.md` 为准，本文不复述契约。
+
+### 5.1 分割服务
+
+`segmentation-service` 是独立 Python/FastAPI 进程，负责栅格解码、预处理、模型执行、原尺寸概率恢复、阈值化、四连通 BFS 过滤、区域组装、质量门禁与可选的工件写入。推理与训练共用同一套预处理、BFS 与指标实现，避免线下线上口径漂移。
+
+服务不拥有账号、患者档案与报告定稿。质量门禁失败仍可能以 HTTP 200 返回结构化失败结果，调用方不能把 HTTP 200 当作分析成功。
+
+### 5.2 模型包契约
+
+模型不以裸权重部署。训练结束自动导出研究包：`manifest.json` 记录架构、输入尺寸、预处理、阈值、权重 SHA-256 与训练溯源；服务加载时校验预处理一致性、权重哈希与严格的 `state_dict` 结构，损坏即拒绝，不回退 mock 或随机权重。研究包固定 `intended_use=research`，不支持任意网络、TorchScript 或 ONNX 自动适配。
+
+BUSI 的两个研究包（无增强、成对翻转增强）位于 `segmentation-service/var/coursework/*/best_model/`，训练清单 SHA 为 `f9712dea…1a57`，测试集 116 图。
+
+### 5.3 科研结果记录与前端
+
+`metric-service` 的科研路径记录 `ResearchResult`：模型来源（架构、实验、seed、checkpoint epoch、checkpoint/训练源码/数据清单/包 manifest 四类 SHA）、设备与精度、实际推理批策略、原图宽高与源图 SHA、工件 SHA、质量门禁状态与像素几何量。身份字段（上传者、医院、可选关联患者）只在该服务内使用，不进入图谱。
+
+前端 `ResearchSegmentationPage` 提供只读查看：原尺寸 mask、缩放与坐标、质量状态与未校准数值说明。默认关闭，需要独立开关与内部 token。
+
+### 5.4 图谱工具
+
+`research/evidence-graph` 是纯标准库 CLI，只读索引上述记录，输出快照与审计查询结果。它不是服务，不接触数据库，不改动任何生产契约。
+
+## 6 证据溯源图谱与检索
+
+### 6.1 要解决的问题
+
+模型与报告的可追溯性在医疗场景里不是锦上添花。真实审计会问：
+
+- 这张科研结果由哪个模型包、哪次训练、哪份数据清单产生？
+- 某个模型包或数据清单变更后，哪些评测与结论受影响？
+- 某条边界策略条款约束了哪些服务端点？
+- 某条结论引用了哪些证据文件，这些文件现在是否仍然存在？
+
+只靠分散的 JSON 与 Markdown 无法快速回答这些问题，因此把已有记录连成带来源锚点的只读图谱。
+
+### 6.2 图模型
+
+主干关系：
+
+```
+ResearchResult --PRODUCED_BY--> ModelBundle --BUILT_FROM--> TrainingRun
+ResearchResult --HAS_ARTIFACT--> ResearchArtifact
+TrainingRun --TRAINED_ON--> DatasetSplit
+TrainingRun --HAS_EVALUATION--> Evaluation
+TrainingRun --EVALUATED_ON--> DatasetSplit
+PolicyRule --CONSTRAINS--> ServiceEndpoint
+Claim --SUPPORTED_BY--> EvidenceFile
+```
+
+节点类型共 10 种：`ResearchResult`、`ResearchArtifact`、`ModelBundle`、`TrainingRun`、`DatasetSplit`、`Evaluation`、`PolicyRule`、`ServiceEndpoint`、`EvidenceFile`、`Claim`、`Paper`。
+
+三条硬约束写进代码并被测试断言：
+
+1. **来源锚点**：每个节点和边必须携带「仓库相对路径 + `line:`/`row:`/`pointer:` 锚点 + 文件 SHA-256」。文件缺失、哈希变化或锚点越界都会让构建失败，不会产出无出处的事实。
+2. **PII 拒收**：每个节点类型的属性有白名单；`ownerId`、`hospitalId`、`patientId`、患者姓名、上传者等字段出现即构建失败。
+3. **医疗红线**：`DIAGNOSIS`、`RISK`、`MALIGNANCY`、`TREATMENT`、`PATIENT_HAS` 等关系在枚举层面不可表达；病理/BIRADS 只作为数据集聚合计数，不挂到模型或结果节点。
+
+图谱不建临床分析、报告与影像节点。临床侧接入需要先解决授权与 PII 映射，本轮明确不做。
+
+### 6.3 数据来源
+
+| 来源 | 贡献的节点 |
+| --- | --- |
+| `ResearchResult` 导出（可选） | 结果、工件、被引用的模型包 |
+| BUSI 模型包 manifest | 模型包、训练 run、三个数据划分 |
+| BUS-BRA 冻结汇总 | 12 个训练 run、29 个评测、三个数据划分 |
+| BUSI curation / BFS 选择 / 结果汇总 | 清理数据集节点、评测 |
+| `BUSBRA/bus_data.csv` | 一个聚合数据集节点（1875 图、1064 Case） |
+| `claims.md` | C1–C33 结论与 26 个证据文件 |
+| 报告参考文献 | 7 篇文献 |
+| 边界政策与分割 API | 20 条策略条款、8 个服务端点 |
+
+当前快照规模：147 个节点、159 条边。`stats` 中的 `moe_evidence_status` 如实标注哪些 MoE 产物仍然存在——12 个 checkpoint、3444 份逐图 NPZ 与 E3 模型包 manifest 已随工作树删除而丢失，图谱不会假装它们可复算。
+
+### 6.4 检索与搜索策略
+
+| 命令 | 策略 |
+| --- | --- |
+| `find <关键词>` | 倒排关键词检索，按节点类型权重与命中数排序 |
+| `filter --type T --attr k=v` | 类型 + 属性合取过滤 |
+| `neighbors <id> --depth n --edges A,B` | 受限 BFS，深度与边白名单显式 |
+| `path <a> <b> --edges A,B` | 边白名单最短路径，不可达时报错 |
+| `trace <result|claim>` | 沿溯源边向前展开证据链 |
+| `impact --bundle/--run/--manifest` | 双向可达性，区分「依赖该节点」与「该节点依赖」 |
+| `policy-coverage <section>` | 策略条款直接约束的端点 |
+
+`impact` 不穿透共享的数据划分，否则同一测试集上的不同 run 会互相“影响”，产生假阳性。
+
+### 6.5 检索评测
+
+20 条中文金标审计问题覆盖三类证据（结论、运行、策略）。评测策略在代码中固定：关键词、1-hop、2-hop，top-5。实测结果（`research/evidence-graph/eval/results.md`）：
+
+| 策略 | 命中率 | 中位耗时 (ms) |
+| --- | ---: | ---: |
+| 关键词 | 0.450 | 0.143 |
+| 1-hop | 0.950 | 0.003 |
+| 2-hop | 1.000 | 0.006 |
+
+引用有效率 18/18，即金标问题引用的证据文件全部真实存在。关键词策略明显偏低，原因是问题用中文而节点标签多为英文标识；这是检索设计上的真实局限，不是调参对象。图谱结构策略不依赖字面匹配，因此在审计问法上更稳。
+
+### 6.6 运行时接入现状
+
+本地没有 `research_results` 导出，也没有可查的 MySQL，因此图谱的运行时节点（结果、工件）目前只能由契约夹具验证。importer 定义了与 `ResearchResultDto.kt` 逐字段对齐的 JSON 契约；导出文件缺失时构建仍成功，`stats.runtime_records=0`。结果引用的模型包若本地不存在，会被建成 `referenced_only=true` 的占位节点，明确区分「存在」与「被引用但缺失」。
+
+## 7 测试过程
+
+### 7.1 硬件与超参数
 
 - 设备：Apple M5 / 32 GiB，MPS，FP32。
 - 输入 256×256，batch 2；Adam，学习率 0.001。
@@ -156,11 +286,11 @@ BFS 为原图分辨率的四连通连通域过滤：删除小于阈值的连通�
 - 最大 30 epoch，patience 8；按原图尺寸验证集 raw macro Dice 严格改善选择 best，同分保留较早 epoch。
 - 训练种子 42/43/44，固定数据清单。
 
-### 5.2 训练与试跑
+### 7.2 训练与试跑
 
 先运行四组小样本试跑（每类最前 4 个 train Case、每类最前 2 个 val Case，各 1 epoch），确认反向传播、有限 loss/梯度与原尺寸验证指标后，再串行执行 3 seed × 4 组共 12 次正式训练。试跑分数只用于检查通路，不用于估计收益。
 
-### 5.3 资源与计算量口径
+### 7.3 资源与计算量口径
 
 正式训练总计 356 个 epoch；队列 wall time 约 6 小时 05 分。E1/seed42 与 E2/seed42 实际提前停止于 28 轮，其余为 30 轮；最大预算相同，但实际轮数不完全相等。
 
@@ -173,11 +303,42 @@ BFS 为原图分辨率的四连通连通域过滤：删除小于阈值的连通�
 
 名义 MACs 只统计 Conv2d、ConvTranspose2d 与 Linear，不含 BN、激活、池化、插值与 softmax；FLOPs 按 2×MACs 报告。batch1 推理时延为 3 次 warmup + 10 次显式同步前向，不含 IO/预处理。MPS 内存是批末快照最大值，不是精确分配器峰值；macOS RSS 是进程生涯峰值。
 
-## 6 结果
+### 7.4 软件测试与门禁
+
+模型实验之外，代码层面的验证分三块：
+
+- **图谱模块**：45 个 pytest 用例，覆盖 schema 红线（PII、禁用关系、属性白名单）、来源锚点校验、构建确定性（两次构建字节一致）、检索排序/深度/边白名单/无解、影响面不穿透共享划分、策略覆盖显式映射与评测脚本；`ruff check` 通过。
+- **分割服务**：21 个测试文件，覆盖预处理、原尺寸一致、BFS、工件安全、模型包加载与用途/模态边界。仓库的 JUnit 门禁要求核心训练与模型包用例真实执行，缺 Torch 导致的跳过不算通过。
+- **研究模块**：10 个测试文件、263 个用例，覆盖数据准备、指标、路由、训练控制与评测冻结。
+
+本轮实际执行的命令与结果：
+
+| 命令 | 结果 |
+| --- | --- |
+| `python -m pytest tests -q`（evidence-graph） | 45 passed |
+| `python -m ruff check --config pyproject.toml .` | All checks passed |
+| `python -m evidence_graph.cli build` | 147 节点 / 159 边，来源校验通过 |
+| `python -m evidence_graph.cli eval --write eval/results.md` | 20 题 × 3 策略，引用有效率 18/18 |
+| `python -m pytest tests -q`（segmentation-service） | 370 passed, 1 skipped |
+| `python -m pytest tests -q`（research/moe-unet） | 263 passed |
+| BUSI 研究包冒烟加载（`augmented/best_model`） | 7,762,465 参数；CPU 前向 `(1,1,256,256)` float32 且有限 |
+
+未执行项如实标注：没有重跑 E0/E1 与 seed 43/44，没有重新评分 BUSI 测试集，也没有做浏览器端到端验收；原 MoE 逐图 NPZ 已丢失，无法用原缓存复算，复现结果来自 2026-12-09 的独立重训。
+
+### 7.5 图谱评测流程
+
+1. 用 `build` 从当前工作区重建快照，校验每个节点/边的来源与 SHA-256。
+2. 读取 `eval/questions.json` 的 20 条审计问题，每条含期望节点与证据文件。
+3. 对三种固定策略（关键词、1-hop、2-hop）各跑一遍，记录命中率与耗时。
+4. 校验金标问题引用的证据文件是否存在，写入 `eval/results.md`。
+
+策略、top-k 与指标定义写在代码常量中，不根据结果回调。
+
+## 8 运行结果与分析
 
 > 所有区间与“±”均为 3 个训练种子的均值与**样本标准差（ddof=1）**，不是病例区间，也不是显著性检验。Test 为 287 图 × 3 seed；跨 seed 计数是同一批图的重复评测，不是独立患者。
 
-### 6.1 验证集（281 图）
+### 8.1 验证集（281 图）
 
 | 模型 | Dice | IoU |
 | --- | --- | --- |
@@ -188,7 +349,7 @@ BFS 为原图分辨率的四连通连通域过滤：删除小于阈值的连通�
 
 验证集用于选择 best，因此这些数值不是独立测试结果。四种结构的相对顺序与测试集一致，但幅度不同。
 
-### 6.2 封存测试（287 图）
+### 8.2 封存测试（287 图）
 
 | 模型 | 变体 | Dice | IoU | Precision | Recall | HD95 (px, finite-only) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -205,7 +366,7 @@ BFS 为原图分辨率的四连通连通域过滤：删除小于阈值的连通�
 
 E3 的 raw Dice 均值最高，但三种子之间存在可见波动；E2 的 HD95 反而差于 E1/E0。Dice 与 HD95 不是同向指标，不能只报告 Dice。
 
-### 6.3 配对差
+### 8.3 配对差
 
 | 对比 | seed 42 | seed 43 | seed 44 | 均值 ± 样本 SD |
 | --- | --- | --- | --- | --- |
@@ -223,7 +384,7 @@ E3 的 raw Dice 均值最高，但三种子之间存在可见波动；E2 的 HD9
 - **E1−E0 符号不一致**（一个负、两个正），说明“更多参数”本身不保证收益。
 - **E3−E0 三种子均为正**（均值 +0.0160），但该对比同时改变结构、参数与优化轨迹，不能把差异归因于路由。
 
-### 6.4 路由行为
+### 8.4 路由行为
 
 | seed | 平均权重 g1/g2/g3 | 平均熵 | 归一化熵 | argmax 使用率 g1/g2/g3 | collapse_warning |
 | --- | --- | --- | --- | --- | --- |
@@ -237,7 +398,7 @@ E3 的 raw Dice 均值最高，但三种子之间存在可见波动；E2 的 HD9
 
 历史验证集上，seed43 的 30 个 epoch 中有 9 个出现第三专家平均权重 > 0.9（最高 0.9964），seed42/44 没有；best 警示为 false 不等于训练全程无阶段性集中。
 
-### 6.5 专家独立解码（诊断性消融）
+### 8.5 专家独立解码（诊断性消融）
 
 把 E3 的三个专家瓶颈特征分别送入同一个冻结共享 decoder，得到三份原尺寸概率。该操作改变了 decoder 的输入分布，因此只能作为诊断性消融：
 
@@ -251,7 +412,7 @@ E3 的 raw Dice 均值最高，但三种子之间存在可见波动；E2 的 HD9
 
 逐图平均 post-residual 余弦约 0.134–0.347（层间/模型间不同）。这些数值说明专家特征确实不同，但不证明专家 1 “没有学习”、专家 2/3 负责某种病灶，或三者构成独立校准模型。单支分数低也不等于“死专家”：decoder 是针对混合特征联合训练的。
 
-### 6.6 几何分层
+### 8.6 几何分层
 
 | 几何层 | 组 | E0 | E1 | E2 | E3 |
 | --- | --- | --- | --- | --- | --- |
@@ -268,7 +429,7 @@ E3 的 raw Dice 均值最高，但三种子之间存在可见波动；E2 的 HD9
 - Dice 改善不等于边界距离改善：complex 的 E3/E0 finite-only HD95 为 28.3724/25.8726 px，small 为 15.4410/13.9829 px，E3 均未优于 E0；ordinary 层 E3 更好（15.8634/18.2042 px）。
 - 分层阈值仅由 train 确定，测试前冻结；样本量有限，多个比较未做显著性认证，不外推到临床人群。
 
-### 6.7 失败与 HD95 分母
+### 8.7 失败与 HD95 分母
 
 | 模型 | 变体 | HD95 有限图 (42/43/44) | 单空失败 (42/43/44) | 空预测失败 (42/43/44) | 零交集 (42/43/44) |
 | --- | --- | --- | --- | --- | --- |
@@ -283,7 +444,7 @@ E3 的 raw Dice 均值最高，但三种子之间存在可见波动；E2 的 HD9
 
 HD95 的“有限图”数是该 seed 中有定义距离的图数；单空失败记 null，并在表中单列。零交集包含空预测，不能把两个计数相加当作失败总数。所有失败保留在逐图 CSV/NPZ 中，没有通过省略失败图提高 macro 值。
 
-### 6.8 BFS 后处理
+### 8.8 BFS 后处理
 
 - E3 的 Dice 仅从 0.875729 变为 0.875812（约 +0.0083 个百分点）。
 - E3 的空预测失败按 seed 从 `[0, 0, 1]` 变为 `[0, 1, 3]`；HD95 有限样本数相应减少。
@@ -293,9 +454,9 @@ HD95 的“有限图”数是该 seed 中有定义距离的图数；单空失败
 
 BFS 不能修正模型定位错误，也可能删除真实小目标。收益与失败必须同时报告。
 
-## 7 机制干预
+### 8.9 机制干预
 
-### 7.1 E3：动态权重与静态替代
+#### 8.9.1 E3：动态权重与静态替代
 
 | 条件 | Case Dice 均值 ± seed SD | 相对 I0 | 95% Case 区间 |
 | --- | --- | --- | --- |
@@ -324,13 +485,13 @@ BFS 不能修正模型定位错误，也可能删除真实小目标。收益与�
 
 I4−I0 的 159 个 Case 中，69 个改善、90 个恶化，差值中位数 −0.001211；均值收益有尾部病例影响，不是每例普遍受益。面积层 small/middle/large/mixed 的 I4 差值均值约为 −0.000590 / +0.000909 / −0.030937 / −0.008989；边界 ordinary/complex/mixed 约为 +0.000403 / −0.041455 / −0.009481。这些只是描述，没有分层确认性区间，且存在几何混杂。
 
-### 7.2 专家 3 路径依赖
+#### 8.9.2 专家 3 路径依赖
 
 - E3 移除 C 的 I3-C 为 −0.805742；残差 RMS 匹配后的 I3-RMS-C 仍为 −0.813238。
 - E2 没有高 g3，却同样依赖 C：I3-C −0.669601，I3-RMS-C −0.655099。
 - 这说明当前网络对第三专家对应的残差路径有强功能依赖；不能证明它承载独有医学知识，也不能仅归因于 Router 数值集中。
 
-### 7.3 A/B 与残差幅值
+#### 8.9.3 A/B 与残差幅值
 
 常规移除 A/B 会重归一并改变残差幅值。匹配 RMS 后：
 
@@ -342,7 +503,7 @@ I4−I0 的 159 个 Case 中，69 个改善、90 个恶化，差值中位数 −
 
 E3 的 A/B 平均差缩小到约 −0.002，说明大部分常规移除损失可由幅值变化解释；但三个 seed 的点差仍为负，且不做多重比较后的确认性结论。E2 的 B 区间跨 0。RMS 只控制一个范数，不恢复完整特征分布。
 
-### 7.4 路由权重与几何的关联
+#### 8.9.4 路由权重与几何的关联
 
 在同一验证集（159 Case）上，固定三种子平均的第三专家权重与原 g3 与面积占比的 Spearman ρ=0.225，95% 边际区间 [0.074, 0.367]；与周长 ρ=0.214 [0.063, 0.355]，紧致度 ρ=0.192 [0.032, 0.342]，长宽比 ρ=−0.116 [−0.271, 0.047]。
 
@@ -350,9 +511,9 @@ E3 的 A/B 平均差缩小到约 −0.002，说明大部分常规移除损失可
 
 面积与周长本身 ρ=0.922，且紧致度、设备、视野与视图可能混杂；权重和为 1 还有组成依赖。没有病灶实例 ID，不把连通分量数当作真实病灶数。验证集已参与选择，因此这不是独立的医学分工验证。
 
-## 8 讨论
+### 8.10 讨论
 
-### 8.1 H1：表示差异可观测，语义分工未证实
+#### 8.10.1 H1：表示差异可观测，语义分工未证实
 
 E1 与 E2 参数相同，E2−E1 的配对差三种子均为正（均值 +0.0072），支持“多分支结构相对单路径容量对照有描述性收益”。专家特征的逐图余弦差异也说明分支确实学到了不同表示。但：
 
@@ -362,7 +523,7 @@ E1 与 E2 参数相同，E2−E1 的配对差三种子均为正（均值 +0.0072
 
 因此 H1 只能得到**部分支持**：差异可观测，医学语义分工未证实。
 
-### 8.2 H2：动态路由收益不稳定
+#### 8.10.2 H2：动态路由收益不稳定
 
 E3 的平均 Dice 最高，但 E3−E2 一胜两负；且 E3 比 E2 多 16,515 参数、实际训练轮数部分不同，没有“可学习但不随图变化的全局权重”对照。因此当前证据不能区分：
 
@@ -372,18 +533,42 @@ E3 的平均 Dice 最高，但 E3−E2 一胜两负；且 E3 比 E2 多 16,515 �
 
 H2 只能得到**有限、描述性支持**：在这个固定模型与数据上，动态路由的平均值略高，但不稳定，不能称为显著或普遍更优。
 
-### 8.3 H3：收益依赖几何层
+#### 8.10.3 H3：收益依赖几何层
 
 E3 对 large/complex 的描述性收益更大，small 仅 +0.0020 且有反向 seed；HD95 在 complex/small 未优于 E0。BFS 只带来极小的 Dice 变化并增加失败。H3 得到**部分支持**：收益随几何层变化，但当前结构没有稳定解决小目标或边界距离问题。
 
-### 8.4 工程含义
+#### 8.10.4 工程含义
 
 - 多专家结构不是“免费提升”；参数匹配、路由主导与几何分层都必须报告。
 - 软路由更容易在训练中偏向某一专家；仅凭 `collapse_warning=false` 不足以证明负载均衡。
 - 后处理（BFS）必须与 raw 分开报告；小幅 Dice 收益可能以失败增加为代价。
 - 若未来用于真实业务，必须保持默认关闭、独立模型契约、质量门禁与非诊断用途；本次结果不构成上线依据。
 
-## 9 局限与边界
+### 8.11 独立重训复现（2026-12-09）
+
+为确认管线可复现，另行重训了 E2 与 E3 的 seed42，使用同一 BUS-BRA 数据、同一 Case 分组分层划分、同一超参数与同一训练代码。
+
+| 模型 | epochs / best | val raw Dice（重训） | val raw Dice（冻结） | 是否逐位相同 |
+| --- | --- | ---: | ---: | --- |
+| E2 | 28 / 20 | 0.8565487677232891 | 0.8565487677232891 | 是 |
+| E3 | 30 / 29 | 0.8760914365129041 | 0.8760914365129041 | 是 |
+
+val 上重新选择 BFS 阈值，按「macro Dice 严格最大、同分取较小」得到 E2 = 256、E3 = 64，与冻结选择一致；选择在 test 前冻结并写入 `reproduction-selection.json`。封存 test（287 图）结果：
+
+| 模型 | 变体 | Dice | IoU | Precision | Recall | HD95 (px, finite-only) |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| E2 | raw | 0.859769 | 0.775377 | 0.843178 | 0.913954 | 29.066955 |
+| E2 | bfs_256 | 0.860682 | 0.776861 | 0.845076 | 0.913637 | 27.388917 |
+| E3 | raw | 0.883488 | 0.805528 | 0.883428 | 0.905736 | 17.794101 |
+| E3 | bfs_64 | 0.883543 | 0.805625 | 0.883771 | 0.905612 | 17.418424 |
+
+与冻结记录的 Dice、IoU、Precision、Recall、HD95 逐项比较，差值全部为 0。E3 seed42 的 val 平均路由权重 `[0.223535, 0.245383, 0.531083]` 也与冻结一致，argmax 仍全部落在第三专家。
+
+新数据清单 SHA 为 `ea6959eb…a1e3`，与冻结的 `358a8a8b…77b0` 不同：清单内嵌数据副本绝对路径，而副本目录不同。划分结果、逐文件哈希与病理计数一致，因此本次只能声称「同一划分与同一训练代码」，不能声称「同一清单哈希」。新 checkpoint 的 SHA 也与冻结值不同，指标逐位相同说明数值等价，但哈希不可互认。
+
+复现的边界：只覆盖 seed42 的 E2/E3，不能推广为 12-run 整体可复现；机制干预、专家独立解码与分层分析未重跑，仍以冻结汇总为准。完整记录见 `reproduction-2026-12-09.md`。
+
+## 9 局限与医疗边界
 
 ### 9.1 统计
 
@@ -411,9 +596,25 @@ E3 对 large/complex 的描述性收益更大，small 仅 +0.0020 且有反向 s
 - 分割 Dice、权重加载成功、质量门禁 PASS 都不构成临床有效性或医院上线条件。
 - 研究报告不进入临床分析/报告登记，不生成正式 PDF，不被 LLM 结论替代。
 
-## 10 复现
+### 9.5 图谱与检索
 
-### 10.1 代码与冻结哈希
+- 图谱不含身份字段，也不建临床分析与报告节点；临床侧接入需要先解决授权与 PII 映射，本轮明确不做。
+- 运行数据未接入，结果与工件节点目前只能靠契约夹具验证，`runtime_records=0`。
+- 关键词检索对中文问法偏低（0.450），因为节点标签多为英文标识；这是设计取舍，未据结果调整评测。
+- 图谱是派生索引，任何事实仍以 `claims.md`、`API.md` 与边界政策原文为准；图谱一致性不构成合规证明。
+- MoE 逐图 NPZ 与 checkpoint 已丢失，图谱只索引留存汇总，不复算逐图指标。
+
+## 10 结论与复现
+
+### 10.1 结论
+
+在 BUS-BRA 的内部 Case 分组评测中，三专家软路由（E3）取得了最高的平均 Dice，但相对固定平均（E2）的配对差在三个种子上为一胜两负，不能支持稳定优势。E3 相对单路径 U-Net（E0）的配对差三种子均为正，但该对比混杂结构、参数与优化，不能单独归因于路由。路由在全部测试图上由第三专家取得 argmax；专家独立解码差异明显，但共享 decoder 使其只能作为诊断性消融。几何分层显示收益更多出现在 large/complex，small 与边界距离问题未被稳定解决；BFS 收益极小且增加失败。冻结机制干预表明动态权重相对一个预定静态向量有小幅平均收益，而均权替代的大幅损失不能全部归因于失去动态选择。
+
+本研究的价值在于受控协议、完整失败记录与证据分级，而不是证明某种结构在临床上更优。后续工作需要独立外部数据、更多训练种子、静态融合与门控置换等针对性对照，以及患者级身份审计；在这些完成之前，不应把本结果表述为外部验证、临床准确率或可部署能力。
+
+系统层面，分割服务、模型包契约与科研结果记录已经能把分割输出变成可追溯的结构化结果；证据溯源图谱把结论、训练、评测与策略条款连成可复核的只读索引，审计问法在 2-hop 策略下全部命中，且每条事实都能回到具体文件与行号。图谱的价值不在于新增医学结论，而在于让已有的非诊断结论可被独立核对。
+
+### 10.2 代码与冻结哈希
 
 | 项目 | 值 |
 | --- | --- |
@@ -425,7 +626,7 @@ E3 对 large/complex 的描述性收益更大，small 仅 +0.0020 且有反向 s
 
 哈希用于完整性追踪，不是数字签名、许可认证或临床批准。
 
-### 10.2 命令
+### 10.3 复现命令
 
 ```sh
 cd research/moe-unet
@@ -453,24 +654,35 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/moe-unet \
   --output .data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1
 ```
 
-### 10.3 证据索引
+证据图谱（只用标准库，复用分割服务的虚拟环境）：
 
-| 内容 | 路径 |
-| --- | --- |
-| 冻结训练记录 | `.data/moe-unet/runs/busbra-controlled-v1/suite.json`、`training-*` |
-| 封存评测报告 | `.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/report/` |
-| 逐图 test 结果 | `.data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1/test/` |
-| 机制干预 | `.data/moe-unet/runs/busbra-controlled-v1/mechanism-intervention-v1/` |
-| 数据准备与审计 | `.data/moe-unet/prepared-busbra/`、`busbra-local-audit/` |
-| 来源与许可快照 | `.data/moe-unet/source-audit/` |
+```sh
+cd research/evidence-graph
+P=../../segmentation-service/.venv/bin/python
+$P -m pytest tests -q
+$P -m evidence_graph.cli build
+$P -m evidence_graph.cli trace claim:C6
+$P -m evidence_graph.cli impact --run E3-seed42
+$P -m evidence_graph.cli eval --write eval/results.md
+```
 
-## 11 结论
+### 10.4 证据索引
 
-在 BUS-BRA 的内部 Case 分组评测中，三专家软路由（E3）取得了最高的平均 Dice，但相对固定平均（E2）的配对差在三个种子上为一胜两负，不能支持稳定优势。E3 相对单路径 U-Net（E0）的配对差三种子均为正，但该对比混杂结构、参数与优化，不能单独归因于路由。路由在全部测试图上由第三专家取得 argmax；专家独立解码差异明显，但共享 decoder 使其只能作为诊断性消融。几何分层显示收益更多出现在 large/complex，small 与边界距离问题未被稳定解决；BFS 收益极小且增加失败。冻结机制干预表明动态权重相对一个预定静态向量有小幅平均收益，而均权替代的大幅损失不能全部归因于失去动态选择。
+| 内容 | 路径 | 当前状态 |
+| --- | --- | --- |
+| 冻结训练汇总 | `.data/moe-unet/runs/busbra-controlled-v1/{suite,training-summary,frozen-protocol}.json/md` | 在 |
+| 封存评测汇总 | `.../evaluation-raw-bfs-v1/report/` | 在 |
+| 机制干预表与图 | `.../mechanism-intervention-v1/` | 在 |
+| 逐图 test NPZ（3444 份）与 `test/` 目录 | `.../evaluation-raw-bfs-v1/test/` | **已丢失** |
+| 12 个 best checkpoint | 原 run 目录 | **已丢失** |
+| `post-evaluation-audit/`、`frozen-validation-selection.json` | 原 run 目录 | **已丢失** |
+| 数据准备摘要 | `.data/moe-unet/prepared-busbra/preparation-summary.json` | 在；完整 manifest 不在 |
+| BUSI 研究包与权重 | `segmentation-service/var/coursework/*/best_model/` | 在 |
+| BUSI 评测与 BFS 选择 | `segmentation-service/var/coursework/{results,validation-selection}.json` | 在 |
+| 图谱快照与来源摘要 | `research/evidence-graph/snapshot/` | 可重建 |
+| 仓库外备份 | `~/Backups/med-collab-coursework-2026-12-09`（7032 文件、1.2 GB） | 7030/7030 SHA-256 校验通过 |
 
-本研究的价值在于受控协议、完整失败记录与证据分级，而不是证明某种结构在临床上更优。后续工作需要独立外部数据、更多训练种子、静态融合与门控置换等针对性对照，以及患者级身份审计；在这些完成之前，不应把本结果表述为外部验证、临床准确率或可部署能力。
-
----
+丢失项在 `research/moe-unet/report/artifact-status.md` 中记录；报告中的数值来自上述仍存在的冻结汇总，不依赖已丢失的 NPZ 重新计算。
 
 ## 参考文献
 
@@ -519,4 +731,53 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/moe-unet \
 | I3-RMS-B | 0.864514 ± 0.007131 | +0.002074 | [−0.000846, +0.005184] |
 | I3-RMS-C | 0.207341 ± 0.104071 | −0.655099 | [−0.689077, −0.620828] |
 
-E2 的 I1 与 I4 是 I0 的别名，未重复推理；E2 训练所得均权模型本身保持 0.862440，不能用 E3 的 I1 崩降证明均权架构本质不可行。
+E2 的 I1 与 I4 是 I0 的别名，未重复推理；E2 训练所得均权模型本身保持 0.862440，不能用 E3 的 I1 崩降证明均权架构本质上不可行。
+
+## 附录 D：图谱 schema 与示例查询
+
+### D.1 节点属性白名单（节选）
+
+| 节点 | 关键属性 |
+| --- | --- |
+| ResearchResult | `result_id`、`created_at`、`quality_status`、`image_width/height`、`source_image_sha256`、模型溯源 SHA、`device`、`dtype`、`min_region_pixels` |
+| ModelBundle | `architecture`、`manifest_sha256`、`weights_sha256`、`threshold`、`base_channels`、`input_height/width`、`intended_use`、`referenced_only` |
+| TrainingRun | `run_id`、`dataset`、`seed`、`epochs`、`best_epoch`、`validation_macro_dice`、`status` |
+| DatasetSplit | `dataset`、`split`、`image_count`、`case_count`、`manifest_sha256`、`split_unit`、`seed` |
+| Evaluation | `evaluation_id`、`split`、`variant`、`macro_dice/iou/precision/recall`、`hd95_px_finite_only`、`sealed` |
+| PolicyRule | `rule_id`、`title`、`summary`、`section` |
+| ServiceEndpoint | `method`、`path`、`service`、`gated_by_policy` |
+| EvidenceFile | `path`、`role` |
+| Claim | `claim_id`、`summary`（≤120 字） |
+| Paper | `title`、`doi`、`year`、`venue` |
+
+`ownerId`、`hospitalId`、`patientId`、患者姓名与上传者字段不在任何白名单内。
+
+### D.2 示例查询与输出
+
+溯源链（结论 C6 → 证据文件）：
+
+```
+$ python -m evidence_graph.cli trace claim:C6
+0  ROOT           Claim        claim:C6
+1  SUPPORTED_BY   EvidenceFile evidence:.../evaluation-raw-bfs-v1/report/report.md
+1  SUPPORTED_BY   EvidenceFile evidence:.../evaluation-raw-bfs-v1/report/summary.json
+```
+
+影响面（训练 run → 评测与数据划分）：
+
+```
+$ python -m evidence_graph.cli impact --run E3-seed42
+1  outgoing  HAS_EVALUATION  Evaluation   eval:E3-seed42:bfs_64
+1  outgoing  HAS_EVALUATION  Evaluation   eval:E3-seed42:raw
+1  outgoing  EVALUATED_ON   DatasetSplit split:BUS-BRA:test:358a8a8bd19404fa
+```
+
+策略覆盖（课程科研条款）：
+
+```
+$ python -m evidence_graph.cli policy-coverage 2.4
+ServiceEndpoint  endpoint:segmentation-service:POST:/api/v1/research/segment
+ServiceEndpoint  endpoint:segmentation-service:GET:/api/v1/models/current
+```
+
+图谱整体导出为 Mermaid：`python -m evidence_graph.cli export --format mermaid`。

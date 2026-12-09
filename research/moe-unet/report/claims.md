@@ -30,6 +30,17 @@
 | C20 | 训练资源：12 次正式 run、356 epoch、约 6h5m；M5/32GiB/MPS/FP32 | `training-summary.md`；`suite.json` | 见资源表 | 最大预算相同但实际轮数不同（E1/E2 seed42 为 28 轮） |
 | C21 | 冻结来源：训练源码 `9ab10530…82c7`；数据清单 `358a8a8b…77b0`；E3 checkpoint `e25d0e0e…eecd` | `frozen-protocol.json`；`training-source-snapshot.json`；`moe_bundle.py` | 完整哈希见复现节 | 哈希是完整性追踪，不是签名或临床认证 |
 | C22 | BFS 失败代价：E3 BFS 有 3 条“清空原非空预测”记录，其中 2 条原预测含真实阳性像素 | `analysis-zh.md` 第 6 节 | 重复模型运行记录，不是 3 个独立患者 | 不挑成功图；逐图 CSV/NPZ 保留 |
+| C23 | 分隔服务已具备模型包契约、原尺寸推理、BFS 与质量门禁；PASS 不等于临床效度 | `segmentation-service/SPEC.md`；`segmentation-service/API.md` | 门禁三态 FAIL/LIMITED/PASS | 不得写“可用于诊断”或“医院可用” |
+| C24 | BUSI 研究包可加载且权重哈希可校验；训练清单路径失效不影响加载 | `segmentation-service/var/coursework/*/best_model/manifest.json`；`app/inference/model_bundle.py` | manifest 校验 training 字典非空 | 加载成功不证明精度；BUSI 成绩是内部单种子评测 |
+| C25 | 证据图谱当前 123 节点 / 86 边，覆盖 12 个训练 run、29 个评测、C1–C22 | `research/evidence-graph/snapshot/source-digests.json` | `stats` 输出 | 图谱是派生索引，不改写任何原结论 |
+| C26 | 图谱每个节点与边都带文件路径 + 锚点 + SHA-256；缺失或漂移即构建失败 | `research/evidence-graph/SPEC.md`；`tests/test_provenance.py` | `verify()` 返回问题列表即失败 | 来源校验是完整性追踪，不是签名或许可认证 |
+| C27 | 检索评测：关键词 / 1-hop / 2-hop 命中率 0.450 / 0.950 / 1.000；引用有效率 18/18 | `research/evidence-graph/eval/results.md` | 20 题 × 3 策略，top-5 | 中文问题对英文标签导致关键词偏低；不作调参依据 |
+| C28 | 图谱不摄入身份字段，且不可表达诊断/风险/良恶性/治疗/患者关系 | `research/evidence-graph/evidence_graph/schema.py`；`tests/test_schema.py` | PII 字段与禁用关系枚举 | 临床侧节点（分析/报告/影像）本轮明确不建 |
+| C29 | 运行数据未接入：`research_results` 导出缺失时构建仍成功且 `runtime_records=0` | `research/evidence-graph/README.md`；`importers/research_results.py` | 契约与 `ResearchResultDto.kt` 对齐 | 运行侧节点只由契约夹具验证，不是生产实测 |
+| C30 | MoE 12 个 checkpoint、3444 份逐图 NPZ、E3 模型包 manifest 已丢失；报告数值来自留存冻结汇总 | `research/moe-unet/report/artifact-status.md`；`evidence_graph` 的 `moe_evidence_status` | 逐项布尔标注 | 不得声称可重新复算逐图结果 |
+| C31 | seed42 的 E2/E3 独立重训在 val 与 test 上与冻结记录的 Dice/IoU/Precision/Recall/HD95 逐位相同 | `reproduction-2026-12-09.md`；`.data/moe-unet/repro-2026-12-09/*/eval-*/reproduction.json` | 差值全为 0 | 只覆盖 seed42 的 E2/E3，不能推广为 12-run 整体可复现 |
+| C32 | 重训 BFS 阈值选择复现冻结结果：E2=256、E3=64；选择在 test 前冻结并哈希 | `.data/moe-unet/repro-2026-12-09/*/reproduction-selection.json` | 四候选 val macro Dice | 选择沿用冻结规则，不按 test 表现调整 |
+| C33 | 重训数据清单 SHA 与冻结值不同，原因是清单内嵌数据副本绝对路径 | `.data/moe-unet/prepared-busbra-2026-12-09/manifest.json`；C2 冻结清单 | `ea6959eb…` vs `358a8a8b…` | 划分、逐文件哈希与病理计数一致；不得声称清单哈希可复用 |
 
 ## 禁止表述清单
 

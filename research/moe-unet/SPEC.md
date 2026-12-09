@@ -29,3 +29,9 @@ E0独立复现UNet2D；E1串联普通瓶颈残差块匹配E2参数预算；E2使
 HD95以像素为单位，单空失败显式保留，不通过丢弃失败伪造均值。BUS-BRA无空GT，该队列的空标注误检率必须为null/N/A。面积比例25/75分位与紧致度75分位仅由train预定义几何分层，不以test结果改口径。每个test图保留raw/BFS预测和GT；专家完整瓶颈特征及共享decoder独立解码作为诊断性消融保存，不声称专家是独立训练或具医学语义的模型。
 
 计算量明确为Conv/ConvTranspose/Linear名义MACs及2FLOPs/MAC，不包含全部算子；时延明确warmup、同步、batch与是否含IO。MPS批末内存快照最大值不冒充全机或精确分配器峰值。Case分组一致性不等于临床患者身份审计；本数据用于训练后也不再是独立外部验证队列。
+
+## 证据现状与隔离课程模块
+
+本模块的训练源码、配置与协议可版本化；数据副本、checkpoint、逐图NPZ与生成图件位于Git忽略目录，不随仓库分发。12个best checkpoint、3444份逐图test NPZ、post-evaluation-audit与E3模型包manifest已因工作树删除而丢失；留存的是冻结汇总、机制干预表与图件，报告数值据此写成，逐图结果不再可复算。现状与影响归 `research/moe-unet/report/artifact-status.md`，本目录不复制第二份清单。
+
+课程知识图谱/检索不进入训练输入、不产生诊断或风险关系，由独立只读模块 `research/evidence-graph` 实现：它索引本模块与其他模块的溯源记录，可从结论追到证据文件、从训练run追到评测与数据划分。

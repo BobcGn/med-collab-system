@@ -54,7 +54,7 @@ PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=research/moe-unet \
  --output .data/moe-unet/runs/busbra-controlled-v1/evaluation-raw-bfs-v1
 ```
 
-已有输出或suite级test开始标记时拒绝自动重复。test开始前的选择、权重、数据、源码和协议哈希全部写入冻结记录。每个test图的Raw/BFS结果与E2/E3完整专家特征/共享decoder概率保存为本地NPZ，三种子汇总保留缺失值与全部失败。尚未实际运行的评测、课程知识图谱和外部验证均不虚报完成。
+已有输出或suite级test开始标记时拒绝自动重复。test开始前的选择、权重、数据、源码和协议哈希全部写入冻结记录。每个test图的Raw/BFS结果与E2/E3完整专家特征/共享decoder概率保存为本地NPZ，三种子汇总保留缺失值与全部失败。尚未实际运行的评测和外部验证均不虚报完成。课程知识图谱/检索已作为独立只读模块 `research/evidence-graph` 落地（不进入训练输入、不产生诊断关系）；其运行数据接入仍未完成，见该模块 README。
 
 ## 引用
 
